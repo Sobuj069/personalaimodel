@@ -28,7 +28,7 @@ class IntegrationController extends Controller
         if (isset($data['owner_name'])) {
             AssistantSetting::setValue('owner_name', $data['owner_name']);
         }
-        if (! empty($data['gemini_api_key'])) {
+        if (! empty($data['gemini_api_key']) && strlen(trim($data['gemini_api_key'])) >= 25) {
             AssistantSetting::setValue('gemini_api_key', trim($data['gemini_api_key']), true);
         }
         if (! empty($data['gemini_model'])) {
@@ -37,7 +37,7 @@ class IntegrationController extends Controller
         if (array_key_exists('custom_instructions', $data)) {
             AssistantSetting::setValue('custom_instructions', $data['custom_instructions'] ?? '');
         }
-        if (! empty($data['telegram_bot_token'])) {
+        if (! empty($data['telegram_bot_token']) && str_contains($data['telegram_bot_token'], ':')) {
             AssistantSetting::setValue('telegram_bot_token', trim($data['telegram_bot_token']), true);
         }
         if (array_key_exists('telegram_chat_id', $data)) {

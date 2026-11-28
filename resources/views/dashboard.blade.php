@@ -305,7 +305,7 @@
                         </div>
                         <div>
                             <label class="text-xs text-slate-400 block mb-1">Gemini API Key (leave blank to keep current active key)</label>
-                            <input name="gemini_api_key" type="password" placeholder="Already configured in .env (enter new key only to replace)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm">
+                            <input name="gemini_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Already configured — click here only to enter a new key" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm">
                         </div>
                         <div>
                             <label class="text-xs text-slate-400 block mb-1">Personal Rules / Custom Instructions</label>
@@ -337,7 +337,7 @@
                             </div>
                             <div>
                                 <label class="text-xs text-slate-400 block mb-1">Google OAuth Client Secret</label>
-                                <input name="google_client_secret" type="password" placeholder="Enter client secret to update" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm">
+                                <input name="google_client_secret" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Click only to update client secret" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm">
                             </div>
                         </div>
                     </div>
@@ -354,7 +354,7 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                             <div>
                                 <label class="text-xs text-slate-400 block mb-1">Bot Token (from @BotFather)</label>
-                                <input name="telegram_bot_token" type="password" placeholder="123456:ABC-DEF..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm">
+                                <input name="telegram_bot_token" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Already configured — click only to replace" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm">
                             </div>
                             <div>
                                 <label class="text-xs text-slate-400 block mb-1">Your Telegram Chat ID</label>
