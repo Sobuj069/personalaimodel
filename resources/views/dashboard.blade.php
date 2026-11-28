@@ -487,7 +487,7 @@
                     <form id="settings-form" class="space-y-5">
                         <div class="hud-card p-5 space-y-3">
                             <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">◈ Q.U.B.I.T. Neural Core & Persona</div>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <div>
                                     <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">OPERATOR NAME</label>
                                     <input name="owner_name" value="{{ $ownerName }}" class="w-full px-3 py-2 hud-input text-sm">
@@ -499,6 +499,17 @@
                                             <option value="{{ $modelId }}" @selected($currentModel === $modelId)>{{ $label }}</option>
                                         @endforeach
                                     </select>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">NEURAL FEMALE VOICE (HD TTS)</label>
+                                    <div class="flex gap-1.5">
+                                        <select id="voice-select" name="gemini_tts_voice" class="flex-1 px-2.5 py-2 hud-input text-sm">
+                                            @foreach ($availableVoices as $voiceId => $voiceLabel)
+                                                <option value="{{ $voiceId }}" @selected($currentVoice === $voiceId)>{{ $voiceLabel }}</option>
+                                            @endforeach
+                                        </select>
+                                        <button type="button" onclick="previewSelectedVoice()" title="Test Voice" class="px-2.5 py-2 hud-btn text-xs font-mono-hud">▶</button>
+                                    </div>
                                 </div>
                             </div>
                             <div>
@@ -715,24 +726,68 @@
             while (log.children.length > 14) log.removeChild(log.lastChild);
         }
 
+        let currentAudio = null;
+
+        function stopAudioPlayback() {
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio = null;
+            }
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            setQubitMode('idle', 'STANDBY // READY');
+        }
+
         function toggleVoiceReply() {
             voiceReplyEnabled = !voiceReplyEnabled;
             document.getElementById('voice-toggle-icon').textContent = voiceReplyEnabled ? '🔊' : '🔇';
-            document.getElementById('voice-toggle-label').textContent = voiceReplyEnabled ? 'VOICE ON' : 'VOICE OFF';
-            showToast(voiceReplyEnabled ? 'Q.U.B.I.T. Voice Synthesis Enabled' : 'Voice Synthesis Muted', 'info');
-            if (!voiceReplyEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+            document.getElementById('voice-toggle-label').textContent = voiceReplyEnabled ? 'HD VOICE ON' : 'VOICE OFF';
+            showToast(voiceReplyEnabled ? 'Q.U.B.I.T. HD Female Neural Voice Enabled' : 'Voice Muted', 'info');
+            if (!voiceReplyEnabled) stopAudioPlayback();
         }
 
-        function speakText(text) {
-            if (!voiceReplyEnabled || !('speechSynthesis' in window)) return;
-            window.speechSynthesis.cancel();
-            const clean = String(text).replace(/[*_`#]/g, '').slice(0, 400);
-            const utter = new SpeechSynthesisUtterance(clean);
-            utter.rate = 1.03;
-            utter.pitch = 0.92;
-            utter.onstart = () => setQubitMode('speaking', 'SPEAKING // AUDIO');
-            utter.onend = () => setQubitMode('idle', 'STANDBY // READY');
-            window.speechSynthesis.speak(utter);
+        async function speakText(text, forcePlay = false, overrideVoice = null) {
+            if (!forcePlay && !voiceReplyEnabled) return;
+            stopAudioPlayback();
+            setQubitMode('busy', 'SYNTHESIZING // VOICE');
+            pushTelemetry('Synthesizing HD female voice...');
+
+            const payload = { text: String(text) };
+            if (overrideVoice) payload.voice = overrideVoice;
+
+            const res = await api('/api/tts', { method: 'POST', body: payload });
+            if (res.ok && res.audio_base64) {
+                const audio = new Audio(`data:${res.mime_type || 'audio/wav'};base64,${res.audio_base64}`);
+                currentAudio = audio;
+                audio.onplay = () => setQubitMode('speaking', 'SPEAKING // HD VOICE');
+                audio.onended = () => { currentAudio = null; setQubitMode('idle', 'STANDBY // READY'); };
+                audio.onerror = () => { currentAudio = null; setQubitMode('idle', 'STANDBY // READY'); };
+                audio.play().catch(() => {
+                    showToast('Browser blocked autoplay — click 🔊 on the message to play.', 'info');
+                    setQubitMode('idle', 'STANDBY // READY');
+                });
+                pushTelemetry(`Playing HD voice (${res.voice || 'Aoede'})`);
+            } else {
+                setQubitMode('idle', 'STANDBY // READY');
+                if (forcePlay) showToast(res.error || 'Voice synthesis failed', 'error');
+            }
+        }
+
+        function previewSelectedVoice() {
+            const v = document.getElementById('voice-select')?.value || 'Aoede';
+            speakText('Hello Boss! Ami Qubit, apnar personal AI assistant. Amar voice ekhon ekdom clear ebong natural.', true, v);
+        }
+
+        function formatBubbleText(raw) {
+            let safe = esc(raw);
+            // Remove ugly markdown horizontal rules & ### heading hashes
+            safe = safe.replace(/^#{1,6}\s*/gm, '');
+            safe = safe.replace(/^[-*_]{3,}\s*$/gm, '');
+            // Format [text](url) links
+            safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" class="text-[#ffe594] underline hover:text-white">$1</a>');
+            // Format **bold** and `code`
+            safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-[#ffe594] font-semibold">$1</strong>');
+            safe = safe.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 bg-[#090704] border border-[#d4af37]/30 text-[#ffe28a] font-mono-hud text-xs">$1</code>');
+            return safe.trim();
         }
 
         function startVoiceInput() {
@@ -861,7 +916,7 @@
                     </div>`;
                 return;
             }
-            container.innerHTML = state.messages.map(m => {
+            container.innerHTML = state.messages.map((m, idx) => {
                 const isUser = m.role === 'user';
                 const toolsHtml = (m.tool_calls && m.tool_calls.length)
                     ? `<div class="mt-2.5 pt-2 border-t border-[#d4af37]/25 flex flex-wrap gap-1.5">` +
@@ -875,8 +930,11 @@
                                 ? 'bg-gradient-to-r from-[#d4af37]/25 to-[#9c741a]/25 border border-[#f5d061]/55 text-amber-50 shadow-[0_0_16px_rgba(212,175,55,0.14)]'
                                 : 'hud-card text-amber-50'
                         }">
-                            <div class="text-[10px] font-mono-hud uppercase tracking-widest mb-1 ${isUser ? 'text-[#ffe28a]/85 text-right' : 'text-[#f5d061]'}">${isUser ? 'OPERATOR' : 'Q.U.B.I.T. // NEURAL RESPONSE'}</div>
-                            <div class="whitespace-pre-wrap break-words">${esc(m.content)}</div>${toolsHtml}
+                            <div class="flex items-center justify-between gap-3 mb-1">
+                                <span class="text-[10px] font-mono-hud uppercase tracking-widest ${isUser ? 'text-[#ffe28a]/85' : 'text-[#f5d061]'}">${isUser ? 'OPERATOR' : 'Q.U.B.I.T. // NEURAL RESPONSE'}</span>
+                                ${!isUser ? `<button type="button" onclick="speakText(state.messages[${idx}].content, true)" title="Listen in HD Female Voice" class="text-[11px] font-mono-hud px-1.5 py-0.5 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/30 text-[#ffe28a]">🔊</button>` : ''}
+                            </div>
+                            <div class="whitespace-pre-wrap break-words">${isUser ? esc(m.content) : formatBubbleText(m.content)}</div>${toolsHtml}
                         </div>
                     </div>`;
             }).join('');

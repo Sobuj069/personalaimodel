@@ -33,7 +33,9 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'availableModels' => GeminiAgentService::AVAILABLE_MODELS,
+            'availableVoices' => GeminiAgentService::AVAILABLE_VOICES,
             'currentModel' => $gemini->getModel(),
+            'currentVoice' => $gemini->getTtsVoice(),
             'geminiConfigured' => ! empty($gemini->getApiKey()),
             'googleConnected' => $google->isConnected(),
             'googleHasCredentials' => $google->hasCredentials(),

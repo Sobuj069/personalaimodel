@@ -18,6 +18,7 @@ class IntegrationController extends Controller
             'owner_name' => ['nullable', 'string', 'max:80'],
             'gemini_api_key' => ['nullable', 'string', 'max:300'],
             'gemini_model' => ['nullable', 'string', 'max:80'],
+            'gemini_tts_voice' => ['nullable', 'string', 'max:40'],
             'custom_instructions' => ['nullable', 'string', 'max:4000'],
             'telegram_bot_token' => ['nullable', 'string', 'max:300'],
             'telegram_chat_id' => ['nullable', 'string', 'max:100'],
@@ -36,6 +37,9 @@ class IntegrationController extends Controller
         }
         if (! empty($data['gemini_model'])) {
             AssistantSetting::setValue('gemini_model', $data['gemini_model']);
+        }
+        if (! empty($data['gemini_tts_voice'])) {
+            AssistantSetting::setValue('gemini_tts_voice', $data['gemini_tts_voice']);
         }
         if (array_key_exists('custom_instructions', $data)) {
             AssistantSetting::setValue('custom_instructions', $data['custom_instructions'] ?? '');

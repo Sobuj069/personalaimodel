@@ -25,9 +25,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/api/state', [DashboardController::class, 'state'])->name('api.state');
 
-    // AI Chat
+    // AI Chat & Neural Voice (TTS)
     Route::post('/api/chat', [ChatController::class, 'send'])->name('api.chat.send');
     Route::post('/api/chat/clear', [ChatController::class, 'clear'])->name('api.chat.clear');
+    Route::post('/api/tts', [ChatController::class, 'tts'])->name('api.tts');
 
     // Tasks & Notifications
     Route::post('/api/tasks', [TaskController::class, 'store'])->name('api.tasks.store');

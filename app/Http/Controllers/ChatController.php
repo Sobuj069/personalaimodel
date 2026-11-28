@@ -30,4 +30,18 @@ class ChatController extends Controller
 
         return response()->json(['ok' => true]);
     }
+
+    public function tts(Request $request, GeminiAgentService $agent): JsonResponse
+    {
+        @set_time_limit(60);
+
+        $data = $request->validate([
+            'text' => ['required', 'string', 'max:2000'],
+            'voice' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        $res = $agent->synthesizeSpeech($data['text'], $data['voice'] ?? null);
+
+        return response()->json($res, $res['ok'] ? 200 : 422);
+    }
 }

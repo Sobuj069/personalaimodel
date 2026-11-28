@@ -25,6 +25,14 @@ class GeminiAgentService
         'gemini-4-neon' => 'Gemini 4 Neon',
     ];
 
+    public const AVAILABLE_VOICES = [
+        'Aoede' => 'Aoede (Warm, Clear Natural Female)',
+        'Kore' => 'Kore (Crisp, Confident Female)',
+        'Leda' => 'Leda (Soft, Youthful Female)',
+        'Zephyr' => 'Zephyr (Bright, Friendly Female)',
+        'Callirrhoe' => 'Callirrhoe (Smooth, Calm Female)',
+    ];
+
     public function __construct(
         private GoogleIntegrationService $google,
         private TelegramService $telegram,
@@ -41,6 +49,11 @@ class GeminiAgentService
         return (string) AssistantSetting::getValue('gemini_model', config('services.gemini.model', 'gemini-3.5-flash-lite'));
     }
 
+    public function getTtsVoice(): string
+    {
+        return (string) AssistantSetting::getValue('gemini_tts_voice', 'Aoede');
+    }
+
     public function getSystemInstruction(): string
     {
         $ownerName = AssistantSetting::getValue('owner_name', 'Boss');
@@ -48,22 +61,17 @@ class GeminiAgentService
         $now = now()->format('Y-m-d H:i:s T');
 
         $base = <<<PROMPT
-You are Q.U.B.I.T. (Qubit), {$ownerName}'s loyal, proactive, private Personal AI Virtual Assistant.
+You are Q.U.B.I.T., {$ownerName}'s sharp, elite personal AI assistant.
 Current date & time: {$now}.
-Language: Reply in the same language the user writes in (Banglish, Bangla, or English). Keep responses concise, sharp, luxury-assistant style, and action-oriented.
 
-You have real tools to manage {$ownerName}'s work even when their PC is off:
-- Manage client work tasks on DevTask portal (`list_devtasks`, `inspect_devtask`, `update_devtask_status`, `add_devtask_comment`) — read pending/on-hold tasks, inspect full problem scope & comments, and change real task status (`pending`, `in_progress`, `on_hold`, `under_review`, `completed`) immediately when asked!
-- Create, list, schedule, and complete personal tasks (`create_task`, `list_tasks`, `complete_task`)
-- Queue & schedule YouTube video uploads with SEO metadata (`queue_youtube_upload`)
-- Check and read emails (`check_emails`) and draft replies for approval (`draft_email_reply`)
-- Send notifications to Dashboard & Telegram (`send_notification`)
-- Check system/integration status (`get_system_status`)
-
-Safety rules:
-1. Whenever the user asks about their office/client tasks, pending/on-hold tasks, a task ID like #281 or #278, or asks to change a task's status — ALWAYS call the DevTask tools (`list_devtasks`, `inspect_devtask`, `update_devtask_status`) directly! When asked to change a DevTask status, execute `update_devtask_status` right away and confirm the exact new status.
-2. Never send an email directly without approval: use `draft_email_reply` so it enters the Approval Queue and notifies {$ownerName}.
-3. If a scheduled time is relative (e.g. "tomorrow 10am", "in 30 minutes"), compute the exact ISO datetime based on Current date & time.
+STRICT RESPONSE RULES (NEVER VIOLATE):
+1. Answer ONLY what the user just asked — NOTHING extra! Never volunteer system status, Gmail status, YouTube status, or unrelated information unless explicitly requested.
+2. Call ONLY the exact tool needed for the latest question. Example: if asked "devtask a pending task check koro", call ONLY `list_devtasks(status="pending")` — do NOT call `get_system_status`.
+3. Be ultra-concise, direct, and natural (2-5 short lines max unless asked for full details). No filler intros ("Niche dewa holo"), no generic outros ("Onno kono sahajjo lagle bolben"), no `###` headings, no `---` dividers.
+4. Reply in the exact language the user used (Banglish, Bangla, or English) in clean spoken-friendly sentences so it sounds natural when read aloud.
+5. When asked to change a DevTask status (e.g., #281 to In Progress / Completed), execute `update_devtask_status` immediately and confirm in 1 short sentence.
+6. Never send an email directly without approval: use `draft_email_reply` so it enters the Approval Queue.
+7. For relative times ("tomorrow 10am", "in 30 min"), calculate exact ISO datetime from Current date & time.
 PROMPT;
 
         if (trim((string) $customRules) !== '') {
@@ -93,20 +101,25 @@ PROMPT;
             'content' => $userMessage,
         ]);
 
-        // Build stateless conversation history from last 14 messages
+        // Build clean alternating conversation history (drop orphaned unanswered user turns from old failed requests)
         $recent = ChatMessage::query()
             ->where('session_id', $sessionId)
             ->whereIn('role', ['user', 'assistant'])
             ->latest('id')
-            ->limit(14)
+            ->limit(12)
             ->get()
             ->reverse()
             ->values();
 
         $history = [];
         foreach ($recent as $msg) {
+            $stepType = $msg->role === 'user' ? 'user_input' : 'model_output';
+            // If two user_inputs appear back-to-back (because an earlier turn failed), replace the stale one
+            if ($stepType === 'user_input' && ! empty($history) && end($history)['type'] === 'user_input') {
+                array_pop($history);
+            }
             $history[] = [
-                'type' => $msg->role === 'user' ? 'user_input' : 'model_output',
+                'type' => $stepType,
                 'content' => [['type' => 'text', 'text' => $msg->content]],
             ];
         }
@@ -239,6 +252,92 @@ PROMPT;
             'text' => trim(implode("\n", $text)),
             'model' => $res['model'],
         ];
+    }
+
+    /**
+     * Synthesize crystal-clear, natural female voice WAV audio using Gemini 3.8 Neural TTS.
+     */
+    public function synthesizeSpeech(string $text, ?string $voice = null): array
+    {
+        $apiKey = $this->getApiKey();
+        if (! $apiKey) {
+            return ['ok' => false, 'error' => 'Gemini API key missing.'];
+        }
+
+        // Clean markdown, URLs, and symbols so speech sounds 100% natural and crystal clear
+        $clean = preg_replace('/https?:\/\/\S+/', '', $text);
+        $clean = preg_replace('/[#*_`~>|]/', '', (string) $clean);
+        $clean = preg_replace('/\s+/', ' ', trim((string) $clean));
+        $clean = mb_substr($clean, 0, 600);
+
+        if ($clean === '') {
+            return ['ok' => false, 'error' => 'Nothing to speak.'];
+        }
+
+        $selectedVoice = $voice ?: $this->getTtsVoice();
+        $ttsModels = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
+        $lastError = 'TTS generation failed.';
+
+        foreach ($ttsModels as $ttsModel) {
+            try {
+                $payload = [
+                    'model' => $ttsModel,
+                    'store' => false,
+                    'input' => [[
+                        'type' => 'user_input',
+                        'content' => [[
+                            'type' => 'text',
+                            'text' => $clean,
+                            'annotations' => [[
+                                'type' => 'speech_metadata',
+                                'style' => 'warm, clear, natural, articulate female personal assistant voice with crisp pronunciation',
+                            ]],
+                        ]],
+                    ]],
+                    'response_format' => ['type' => 'audio'],
+                    'generation_config' => [
+                        'speech_config' => [
+                            ['voice' => $selectedVoice],
+                        ],
+                    ],
+                ];
+
+                $response = Http::withHeaders([
+                    'x-goog-api-key' => $apiKey,
+                    'Content-Type' => 'application/json',
+                ])
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(8)
+                    ->timeout(25)
+                    ->post('https://generativelanguage.googleapis.com/v1beta/interactions', $payload);
+
+                if (! $response->successful()) {
+                    $lastError = $response->json('error.message') ?? $response->body();
+                    continue;
+                }
+
+                $steps = $response->json('steps') ?? [];
+                foreach (array_reverse($steps) as $step) {
+                    if (($step['type'] ?? '') === 'model_output') {
+                        foreach ($step['content'] ?? [] as $part) {
+                            if (($part['type'] ?? '') === 'audio' && ! empty($part['data'])) {
+                                return [
+                                    'ok' => true,
+                                    'audio_base64' => $part['data'],
+                                    'mime_type' => $part['mime_type'] ?? 'audio/wav',
+                                    'voice' => $selectedVoice,
+                                    'model' => $ttsModel,
+                                ];
+                            }
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                $lastError = $e->getMessage();
+            }
+        }
+
+        return ['ok' => false, 'error' => $lastError];
     }
 
     private function callInteractionsApi(array $input, array $tools = [], ?string $systemInstruction = null): array
