@@ -39,11 +39,13 @@
             background: repeating-linear-gradient(0deg, rgba(212, 175, 55, 0.014) 0px, rgba(212, 175, 55, 0.014) 1px, transparent 1px, transparent 3px);
         }
 
-        /* Luxury Obsidian + 24K Gold HUD Panels */
+        /* Luxury Holographic Glass + 24K Gold HUD Panels (Lets Iron Man HUD Shine Through!) */
         .hud-card {
-            background: linear-gradient(155deg, rgba(22, 17, 9, 0.90), rgba(10, 8, 4, 0.95));
-            border: 1px solid rgba(212, 175, 55, 0.25);
-            box-shadow: 0 4px 26px rgba(0, 0, 0, 0.55), 0 0 22px rgba(212, 175, 55, 0.06), inset 0 0 18px rgba(212, 175, 55, 0.035);
+            background: linear-gradient(155deg, rgba(18, 13, 6, 0.62), rgba(8, 6, 3, 0.72));
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.32);
+            box-shadow: 0 4px 26px rgba(0, 0, 0, 0.45), 0 0 22px rgba(212, 175, 55, 0.08), inset 0 0 18px rgba(212, 175, 55, 0.045);
             position: relative;
         }
         .hud-card::before, .hud-card::after {
@@ -139,11 +141,12 @@
         ::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.42); border-radius: 2px; }
     </style>
 </head>
-<body class="h-screen overflow-hidden flex flex-col select-none md:select-auto">
+<body class="h-screen overflow-hidden flex flex-col select-none md:select-auto relative">
+    @include('partials.qubit-hud-bg')
     <div class="scanlines"></div>
 
     <!-- TOP LUXURY GOLD TELEMETRY HUD BAR -->
-    <header class="h-14 px-4 bg-[#0b0804]/95 border-b border-[#d4af37]/35 flex items-center justify-between gap-3 shrink-0 z-20 shadow-[0_0_28px_rgba(212,175,55,0.10)]">
+    <header class="h-14 px-4 bg-[#0b0804]/75 backdrop-blur-md border-b border-[#d4af37]/40 flex items-center justify-between gap-3 shrink-0 z-20 shadow-[0_0_28px_rgba(212,175,55,0.14)]">
         <div class="flex items-center gap-3 min-w-0">
             <div class="relative w-8 h-8 flex items-center justify-center shrink-0">
                 <div class="qubit-ring-1 absolute inset-0 rounded-full border border-dashed border-[#f5d061]"></div>
@@ -199,10 +202,10 @@
     </header>
 
     <!-- BODY: LEFT TACTICAL RAIL + CENTER WORKSPACE + RIGHT QUBIT CORE HUD -->
-    <div class="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
+    <div class="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden relative z-10">
 
         <!-- Left Navigation Rail -->
-        <aside class="w-full md:w-56 bg-[#0a0804]/92 border-b md:border-b-0 md:border-r border-[#d4af37]/25 flex md:flex-col shrink-0 z-10">
+        <aside class="w-full md:w-56 bg-[#0a0804]/65 backdrop-blur-md border-b md:border-b-0 md:border-r border-[#d4af37]/30 flex md:flex-col shrink-0 z-10">
             <div class="hidden md:block px-4 pt-4 pb-2 text-[10px] font-mono-hud tracking-[0.22em] text-[#d4af37]/75 uppercase">
                 // QUANTUM MODULES
             </div>
@@ -546,7 +549,7 @@
         </main>
 
         <!-- RIGHT QUANTUM QUBIT GOLD CORE TELEMETRY PANEL -->
-        <aside class="hidden lg:flex w-72 bg-[#0a0804]/92 border-l border-[#d4af37]/25 flex-col p-4 gap-4 shrink-0 overflow-y-auto">
+        <aside class="hidden lg:flex w-72 bg-[#0a0804]/62 backdrop-blur-md border-l border-[#d4af37]/30 flex-col p-4 gap-4 shrink-0 overflow-y-auto">
             <!-- Animated 24K Gold Quantum Core -->
             <div id="qubit-core-box" class="hud-card p-5 flex flex-col items-center text-center">
                 <div class="text-[10px] font-mono-hud tracking-[0.25em] text-[#f5d061]/85 uppercase mb-3">

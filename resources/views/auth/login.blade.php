@@ -30,9 +30,11 @@
         .font-mono-hud { font-family: 'JetBrains Mono', monospace; }
 
         .hud-panel {
-            background: linear-gradient(160deg, rgba(20, 15, 7, 0.94), rgba(9, 7, 4, 0.97));
-            border: 1px solid rgba(212, 175, 55, 0.34);
-            box-shadow: 0 0 48px rgba(212, 175, 55, 0.14), inset 0 0 28px rgba(212, 175, 55, 0.06);
+            background: linear-gradient(160deg, rgba(18, 13, 5, 0.68), rgba(8, 6, 3, 0.78));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(245, 208, 97, 0.42);
+            box-shadow: 0 0 55px rgba(212, 175, 55, 0.20), inset 0 0 30px rgba(212, 175, 55, 0.08);
             clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
         }
         .gold-btn {
@@ -61,18 +63,19 @@
     </style>
 </head>
 <body class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+    @include('partials.qubit-hud-bg')
     <div class="scanline"></div>
 
-    <div class="fixed top-4 left-5 right-5 flex justify-between text-[11px] font-mono-hud text-amber-300/60 tracking-widest pointer-events-none">
-        <span>QUBIT.OS // LUXURY QUANTUM HUD v4.2</span>
+    <div class="fixed top-4 left-5 right-5 flex justify-between text-[11px] font-mono-hud text-amber-300/75 tracking-widest pointer-events-none z-20">
+        <span>QUBIT.OS // MARK-85 QUANTUM HUD</span>
         <span>VAULT: AES-256-GCM // ONLINE</span>
     </div>
-    <div class="fixed bottom-4 left-5 right-5 flex justify-between text-[11px] font-mono-hud text-amber-300/50 tracking-widest pointer-events-none">
+    <div class="fixed bottom-4 left-5 right-5 flex justify-between text-[11px] font-mono-hud text-amber-300/65 tracking-widest pointer-events-none z-20">
         <span>NEURAL ENGINE: GEMINI INTERACTIONS</span>
         <span id="hud-clock">00:00:00</span>
     </div>
 
-    <div class="w-full max-w-md relative">
+    <div class="w-full max-w-md relative z-10">
         <!-- Rich Gold Corner Brackets -->
         <div class="pointer-events-none absolute -top-2 -left-2 w-6 h-6 border-t-2 border-l-2 border-[#f5d061]"></div>
         <div class="pointer-events-none absolute -top-2 -right-2 w-6 h-6 border-t-2 border-r-2 border-[#f5d061]"></div>
