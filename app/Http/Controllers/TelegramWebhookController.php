@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AssistantSetting;
 use App\Services\GeminiAgentService;
 use App\Services\TelegramService;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,13 @@ class TelegramWebhookController extends Controller
         $chatId = (string) ($message['chat']['id'] ?? '');
         $allowedChatId = $telegram->getChatId();
 
-        // Protect personal assistant: only respond to configured owner chat ID if set
+        // Auto-bind first owner who messages the bot if Chat ID is not set yet
+        if (! $allowedChatId && $chatId !== '') {
+            AssistantSetting::setValue('telegram_chat_id', $chatId);
+            $allowedChatId = $chatId;
+        }
+
+        // Protect personal assistant: only respond to configured owner chat ID
         if ($allowedChatId && $chatId !== $allowedChatId) {
             return response()->json(['ok' => true]);
         }
