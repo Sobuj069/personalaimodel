@@ -8,15 +8,17 @@ use App\Models\ChatMessage;
 use App\Models\EmailItem;
 use App\Models\YoutubeUpload;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class GeminiAgentService
 {
     public const AVAILABLE_MODELS = [
-        'gemini-3.6-flash' => 'Gemini 3.6 Flash (Fast & Reliable)',
+        'gemini-3.5-flash-lite' => 'Gemini 3.5 Flash-Lite (Fastest & High Free Quota)',
+        'gemini-3.1-flash-lite' => 'Gemini 3.1 Flash-Lite (High Free Quota)',
+        'gemini-3.6-flash' => 'Gemini 3.6 Flash (20/day Free Tier)',
         'gemini-3.8-flash' => 'Gemini 3.8 Flash (Latest Flash)',
-        'gemini-3.7-flash' => 'Gemini 3.7 Flash',
         'gemini-3.5-flash' => 'Gemini 3.5 Flash',
         'gemini-4-hydrogen' => 'Gemini 4 Hydrogen',
         'gemini-4-neon' => 'Gemini 4 Neon',
@@ -34,7 +36,7 @@ class GeminiAgentService
 
     public function getModel(): string
     {
-        return (string) AssistantSetting::getValue('gemini_model', config('services.gemini.model', 'gemini-3.6-flash'));
+        return (string) AssistantSetting::getValue('gemini_model', config('services.gemini.model', 'gemini-3.5-flash-lite'));
     }
 
     public function getSystemInstruction(): string
@@ -244,10 +246,27 @@ PROMPT;
         }
 
         $primaryModel = $this->getModel();
-        $candidates = array_values(array_unique(array_merge(
+        $allCandidates = array_values(array_unique(array_merge(
             [$primaryModel],
-            ['gemini-3.6-flash', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-3.8-flash']
+            [
+                'gemini-3.5-flash-lite',
+                'gemini-3.1-flash-lite',
+                'gemini-3.6-flash',
+                'gemini-3.5-flash',
+                'gemini-3.8-flash',
+                'gemini-3.7-flash',
+                'gemini-4-hydrogen',
+            ]
         )));
+
+        // Skip models recently rate-limited (unless all are on cooldown)
+        $candidates = array_values(array_filter(
+            $allCandidates,
+            fn (string $m) => ! Cache::has("gemini_cooldown_{$m}")
+        ));
+        if (empty($candidates)) {
+            $candidates = $allCandidates;
+        }
 
         $lastError = 'Gemini API request failed.';
 
@@ -256,6 +275,9 @@ PROMPT;
                 'model' => $model,
                 'store' => false,
                 'system_instruction' => $systemInstruction ?? $this->getSystemInstruction(),
+                'generation_config' => [
+                    'thinking_level' => 'low',
+                ],
                 'input' => $input,
             ];
 
@@ -270,7 +292,7 @@ PROMPT;
                 ])
                     ->withOptions(['force_ip_resolve' => 'v4'])
                     ->connectTimeout(8)
-                    ->timeout(22)
+                    ->timeout(25)
                     ->post('https://generativelanguage.googleapis.com/v1beta/interactions', $payload);
 
                 if ($response->successful()) {
@@ -284,8 +306,14 @@ PROMPT;
                 $errMsg = $response->json('error.message') ?? $response->body();
                 $lastError = "({$model}) {$errMsg}";
 
-                // Retry next fallback model only on temporary overload / unavailable / not found
-                if (in_array($response->status(), [404, 429, 500, 503], true)) {
+                // Put rate-limited models on temporary cooldown and fail over immediately
+                if ($response->status() === 429) {
+                    Cache::put("gemini_cooldown_{$model}", true, now()->addMinutes(10));
+                    Log::warning('Gemini model rate-limited; cooling down', ['model' => $model]);
+                    continue;
+                }
+
+                if (in_array($response->status(), [404, 500, 503], true)) {
                     Log::warning('Gemini model fallback triggered', ['model' => $model, 'status' => $response->status()]);
                     continue;
                 }
