@@ -11,6 +11,8 @@ class ChatController extends Controller
 {
     public function send(Request $request, GeminiAgentService $agent): JsonResponse
     {
+        @set_time_limit(120);
+
         $data = $request->validate([
             'message' => ['required', 'string', 'max:6000'],
             'session_id' => ['nullable', 'string', 'max:64'],

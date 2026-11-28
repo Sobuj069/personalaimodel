@@ -267,7 +267,11 @@ PROMPT;
                 $response = Http::withHeaders([
                     'x-goog-api-key' => $apiKey,
                     'Content-Type' => 'application/json',
-                ])->timeout(45)->post('https://generativelanguage.googleapis.com/v1beta/interactions', $payload);
+                ])
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(8)
+                    ->timeout(22)
+                    ->post('https://generativelanguage.googleapis.com/v1beta/interactions', $payload);
 
                 if ($response->successful()) {
                     return [

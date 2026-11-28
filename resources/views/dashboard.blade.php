@@ -807,15 +807,13 @@
                     : '';
                 return `
                     <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
-                        <div class="max-w-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
+                        <div class="max-w-2xl px-4 py-3 text-sm leading-relaxed ${
                             isUser
                                 ? 'bg-gradient-to-r from-[#d4af37]/25 to-[#9c741a]/25 border border-[#f5d061]/55 text-amber-50 shadow-[0_0_16px_rgba(212,175,55,0.14)]'
                                 : 'hud-card text-amber-50'
                         }">
-                            <div class="text-[10px] font-mono-hud uppercase tracking-widest mb-1 ${isUser ? 'text-[#ffe28a]/85 text-right' : 'text-[#f5d061]'}">
-                                ${isUser ? 'OPERATOR' : 'Q.U.B.I.T. // NEURAL RESPONSE'}
-                            </div>
-                            <div>${esc(m.content)}</div>${toolsHtml}
+                            <div class="text-[10px] font-mono-hud uppercase tracking-widest mb-1 ${isUser ? 'text-[#ffe28a]/85 text-right' : 'text-[#f5d061]'}">${isUser ? 'OPERATOR' : 'Q.U.B.I.T. // NEURAL RESPONSE'}</div>
+                            <div class="whitespace-pre-wrap break-words">${esc(m.content)}</div>${toolsHtml}
                         </div>
                     </div>`;
             }).join('');
