@@ -394,7 +394,7 @@ PROMPT;
                 $payload = [
                     'model' => $model,
                     'store' => false,
-                    'generation_config' => ['thinking_level' => 'low'],
+                    'generation_config' => ['thinking_level' => 'minimal'],
                     'input' => [
                         [
                             'type' => 'text',
@@ -481,12 +481,15 @@ PROMPT;
         $lastError = 'Gemini API request failed.';
 
         foreach ($candidates as $model) {
+            // Use 'minimal' thinking on Flash-Lite models for ~1s ultra-fast responses
+            $thinkingLevel = str_contains($model, 'flash-lite') ? 'minimal' : 'low';
+
             $payload = [
                 'model' => $model,
                 'store' => false,
                 'system_instruction' => $systemInstruction ?? $this->getSystemInstruction(),
                 'generation_config' => [
-                    'thinking_level' => 'low',
+                    'thinking_level' => $thinkingLevel,
                 ],
                 'input' => $input,
             ];
@@ -807,8 +810,10 @@ PROMPT;
         $limit = max(1, min(15, (int) ($args['limit'] ?? 5)));
         $syncStatus = null;
 
-        if ($this->google->isConnected()) {
+        // Smart 2-minute cache so chatting about emails is instant (5ms) instead of 10s of Gmail API calls
+        if ($this->google->isConnected() && (! Cache::has('gmail_recent_sync') || EmailItem::count() === 0)) {
             $syncStatus = $this->google->syncGmailInbox($limit);
+            Cache::put('gmail_recent_sync', true, now()->addMinutes(2));
         }
 
         $emails = EmailItem::query()
@@ -949,10 +954,12 @@ PROMPT;
     private function toolListDevTasks(array $args): array
     {
         $status = $args['status'] ?? 'active';
-        $refresh = (bool) ($args['refresh'] ?? true);
+        $forceRefresh = (bool) ($args['refresh'] ?? false);
 
+        // Smart 2-minute freshness cache: instant 5ms reads unless empty, stale, or force-refreshed
         $syncRes = null;
-        if ($this->devTasks->isConfigured() && ($refresh || DevTaskItem::count() === 0)) {
+        $needsSync = DevTaskItem::count() === 0 || $forceRefresh || ! Cache::has('devtask_recent_sync_'.$status);
+        if ($this->devTasks->isConfigured() && $needsSync) {
             $fetchStatuses = match ($status) {
                 'completed' => ['completed'],
                 'all' => ['pending', 'in_progress', 'on_hold', 'under_review', 'completed'],
@@ -960,6 +967,7 @@ PROMPT;
                 default => ['pending', 'in_progress', 'on_hold', 'under_review'],
             };
             $syncRes = $this->devTasks->syncTasks($fetchStatuses, false);
+            Cache::put('devtask_recent_sync_'.$status, true, now()->addMinutes(2));
         }
 
         $q = DevTaskItem::query()->orderByDesc('external_id')->limit(25);

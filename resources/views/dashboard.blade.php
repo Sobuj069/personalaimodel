@@ -1305,18 +1305,35 @@
             setQubitMode('busy', 'PROCESSING // QUANTUM');
             pushTelemetry('Directive received');
 
+            if (!state) state = { messages: [] };
             state.messages.push({ role: 'user', content: msg });
+            // Show instant live thinking indicator bubble
+            state.messages.push({ role: 'assistant', content: '⚡ Q.U.B.I.T. executing directive...', _pending: true });
             renderChat();
 
             const res = await api('/api/chat', { method: 'POST', body: { message: msg } });
             btn.disabled = false;
             btn.textContent = 'EXECUTE';
 
+            // Remove pending placeholder
+            if (state.messages.length && state.messages[state.messages.length - 1]._pending) {
+                state.messages.pop();
+            }
+
             if (!res.ok) {
                 showToast(res.error || 'Neural Core Error', 'error');
                 setQubitMode('idle', 'STANDBY // ERROR');
                 pushTelemetry('Error: ' + (res.error || 'Failed').slice(0, 40));
+                renderChat();
             } else {
+                // Render AI response INSTANTLY without waiting for a second loadState() round-trip!
+                state.messages.push(res.message || {
+                    role: 'assistant',
+                    content: res.reply,
+                    tool_calls: res.tools_used || [],
+                });
+                renderChat();
+
                 if (res.tools_used && res.tools_used.length) {
                     res.tools_used.forEach(t => pushTelemetry('Tool executed: ' + t.name));
                 } else {
@@ -1324,8 +1341,10 @@
                 }
                 setQubitMode('idle', 'STANDBY // READY');
                 speakText(res.reply);
+
+                // Refresh badges/tasks silently in background
+                loadState();
             }
-            await loadState();
         });
 
         async function clearChat() {
