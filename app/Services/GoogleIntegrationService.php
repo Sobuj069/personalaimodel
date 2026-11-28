@@ -1,0 +1,358 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AssistantSetting;
+use App\Models\EmailItem;
+use App\Models\YoutubeUpload;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+
+class GoogleIntegrationService
+{
+    public const SCOPES = [
+        'https://www.googleapis.com/auth/gmail.readonly',
+        'https://www.googleapis.com/auth/gmail.send',
+        'https://www.googleapis.com/auth/gmail.modify',
+        'https://www.googleapis.com/auth/youtube.upload',
+        'https://www.googleapis.com/auth/youtube.readonly',
+        'https://www.googleapis.com/auth/drive.readonly',
+    ];
+
+    public function getClientId(): ?string
+    {
+        return AssistantSetting::getValue('google_client_id', config('services.google.client_id'));
+    }
+
+    public function getClientSecret(): ?string
+    {
+        return AssistantSetting::getValue('google_client_secret', config('services.google.client_secret'));
+    }
+
+    public function getRedirectUri(): string
+    {
+        return config('services.google.redirect_uri') ?: url('/integrations/google/callback');
+    }
+
+    public function hasCredentials(): bool
+    {
+        return ! empty($this->getClientId()) && ! empty($this->getClientSecret());
+    }
+
+    public function isConnected(): bool
+    {
+        return ! empty(AssistantSetting::getValue('google_refresh_token'))
+            || ! empty(AssistantSetting::getValue('google_access_token'));
+    }
+
+    public function getAuthUrl(): ?string
+    {
+        if (! $this->hasCredentials()) {
+            return null;
+        }
+
+        $params = http_build_query([
+            'client_id' => $this->getClientId(),
+            'redirect_uri' => $this->getRedirectUri(),
+            'response_type' => 'code',
+            'scope' => implode(' ', self::SCOPES),
+            'access_type' => 'offline',
+            'prompt' => 'consent',
+        ]);
+
+        return 'https://accounts.google.com/o/oauth2/v2/auth?'.$params;
+    }
+
+    public function exchangeCodeForTokens(string $code): array
+    {
+        $response = Http::asForm()->timeout(20)->post('https://oauth2.googleapis.com/token', [
+            'code' => $code,
+            'client_id' => $this->getClientId(),
+            'client_secret' => $this->getClientSecret(),
+            'redirect_uri' => $this->getRedirectUri(),
+            'grant_type' => 'authorization_code',
+        ]);
+
+        $data = $response->json() ?? [];
+        if (! $response->successful() || empty($data['access_token'])) {
+            return ['ok' => false, 'error' => $data['error_description'] ?? $data['error'] ?? 'OAuth token exchange failed'];
+        }
+
+        $this->saveTokens($data);
+
+        return ['ok' => true];
+    }
+
+    public function getValidAccessToken(): ?string
+    {
+        $accessToken = AssistantSetting::getValue('google_access_token');
+        $expiresAt = AssistantSetting::getValue('google_token_expires_at');
+
+        if ($accessToken && $expiresAt && Carbon::parse($expiresAt)->isFuture()) {
+            return $accessToken;
+        }
+
+        $refreshToken = AssistantSetting::getValue('google_refresh_token');
+        if (! $refreshToken || ! $this->hasCredentials()) {
+            return $accessToken;
+        }
+
+        $response = Http::asForm()->timeout(20)->post('https://oauth2.googleapis.com/token', [
+            'client_id' => $this->getClientId(),
+            'client_secret' => $this->getClientSecret(),
+            'refresh_token' => $refreshToken,
+            'grant_type' => 'refresh_token',
+        ]);
+
+        $data = $response->json() ?? [];
+        if ($response->successful() && ! empty($data['access_token'])) {
+            $this->saveTokens($data);
+
+            return $data['access_token'];
+        }
+
+        Log::warning('Google token refresh failed', ['response' => $data]);
+
+        return null;
+    }
+
+    private function saveTokens(array $data): void
+    {
+        AssistantSetting::setValue('google_access_token', $data['access_token'], true);
+        if (! empty($data['refresh_token'])) {
+            AssistantSetting::setValue('google_refresh_token', $data['refresh_token'], true);
+        }
+        $expiresIn = (int) ($data['expires_in'] ?? 3500);
+        AssistantSetting::setValue('google_token_expires_at', now()->addSeconds(max(60, $expiresIn - 60))->toIso8601String());
+    }
+
+    public function syncGmailInbox(int $limit = 10): array
+    {
+        $token = $this->getValidAccessToken();
+        if (! $token) {
+            return ['ok' => false, 'error' => 'Google account not connected. Connect Gmail in Integrations tab.'];
+        }
+
+        $listResponse = Http::withToken($token)->timeout(20)
+            ->get('https://gmail.googleapis.com/gmail/v1/users/me/messages', [
+                'q' => 'in:inbox is:unread',
+                'maxResults' => $limit,
+            ]);
+
+        if (! $listResponse->successful()) {
+            return ['ok' => false, 'error' => $listResponse->json('error.message') ?? 'Failed to fetch Gmail list'];
+        }
+
+        $messages = $listResponse->json('messages') ?? [];
+        $synced = 0;
+
+        foreach ($messages as $msg) {
+            $msgId = $msg['id'] ?? null;
+            if (! $msgId || EmailItem::where('gmail_message_id', $msgId)->exists()) {
+                continue;
+            }
+
+            $detail = Http::withToken($token)->timeout(20)
+                ->get("https://gmail.googleapis.com/gmail/v1/users/me/messages/{$msgId}", ['format' => 'full'])
+                ->json();
+
+            if (! is_array($detail)) {
+                continue;
+            }
+
+            $headers = collect($detail['payload']['headers'] ?? [])
+                ->mapWithKeys(fn ($h) => [strtolower($h['name']) => $h['value']]);
+
+            $fromRaw = $headers->get('from', 'unknown@example.com');
+            [$fromName, $fromEmail] = $this->parseFromHeader($fromRaw);
+            $body = $this->extractPlainBody($detail['payload'] ?? []) ?: ($detail['snippet'] ?? '');
+
+            EmailItem::create([
+                'gmail_message_id' => $msgId,
+                'thread_id' => $detail['threadId'] ?? null,
+                'from_email' => $fromEmail,
+                'from_name' => $fromName,
+                'subject' => $headers->get('subject', '(No Subject)'),
+                'snippet' => $detail['snippet'] ?? '',
+                'body' => mb_substr($body, 0, 8000),
+                'status' => 'unread',
+                'received_at' => isset($detail['internalDate'])
+                    ? Carbon::createFromTimestampMs((int) $detail['internalDate'])
+                    : now(),
+            ]);
+            $synced++;
+        }
+
+        return ['ok' => true, 'synced' => $synced, 'total_unread' => count($messages)];
+    }
+
+    public function sendEmailReply(EmailItem $email, string $replyText): array
+    {
+        $token = $this->getValidAccessToken();
+        if (! $token) {
+            // Allow local simulation mode when Google is not connected yet
+            if (! $email->gmail_message_id) {
+                $email->update(['ai_draft_reply' => $replyText, 'status' => 'replied']);
+
+                return ['ok' => true, 'simulated' => true, 'message' => 'Simulated reply sent (connect Google OAuth for live Gmail sending).'];
+            }
+
+            return ['ok' => false, 'error' => 'Google account not connected.'];
+        }
+
+        $subject = str_starts_with(strtolower($email->subject), 're:') ? $email->subject : 'Re: '.$email->subject;
+        $rawLines = [
+            "To: {$email->from_email}",
+            "Subject: {$subject}",
+            'Content-Type: text/plain; charset=utf-8',
+            'MIME-Version: 1.0',
+            '',
+            $replyText,
+        ];
+        $raw = rtrim(strtr(base64_encode(implode("\r\n", $rawLines)), '+/', '-_'), '=');
+
+        $payload = ['raw' => $raw];
+        if ($email->thread_id) {
+            $payload['threadId'] = $email->thread_id;
+        }
+
+        $response = Http::withToken($token)->timeout(20)
+            ->post('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', $payload);
+
+        if (! $response->successful()) {
+            return ['ok' => false, 'error' => $response->json('error.message') ?? 'Gmail send failed'];
+        }
+
+        $email->update(['ai_draft_reply' => $replyText, 'status' => 'replied']);
+
+        return ['ok' => true, 'message_id' => $response->json('id')];
+    }
+
+    public function uploadVideoToYouTube(YoutubeUpload $upload): array
+    {
+        $token = $this->getValidAccessToken();
+        if (! $token) {
+            return ['ok' => false, 'error' => 'Google account not connected. Connect YouTube in Integrations tab first.'];
+        }
+
+        $localFile = null;
+        $isTempFile = false;
+
+        if ($upload->video_source === 'google_drive' && $upload->drive_file_id) {
+            $download = Http::withToken($token)->timeout(180)
+                ->get("https://www.googleapis.com/drive/v3/files/{$upload->drive_file_id}", ['alt' => 'media']);
+
+            if (! $download->successful()) {
+                return ['ok' => false, 'error' => 'Failed to download video from Google Drive (check file ID & permissions).'];
+            }
+
+            $tempRel = 'youtube_temp/drive_'.$upload->id.'_'.time().'.mp4';
+            Storage::disk('local')->put($tempRel, $download->body());
+            $localFile = Storage::disk('local')->path($tempRel);
+            $isTempFile = true;
+        } elseif ($upload->video_path && Storage::disk('local')->exists($upload->video_path)) {
+            $localFile = Storage::disk('local')->path($upload->video_path);
+        }
+
+        if (! $localFile || ! file_exists($localFile)) {
+            return ['ok' => false, 'error' => 'Video file not found on server or Google Drive.'];
+        }
+
+        $upload->update(['status' => 'uploading', 'error_message' => null]);
+
+        try {
+            $fileSize = filesize($localFile);
+            $mime = mime_content_type($localFile) ?: 'video/mp4';
+
+            $metadata = [
+                'snippet' => [
+                    'title' => mb_substr($upload->title, 0, 100),
+                    'description' => $upload->description ?? '',
+                    'tags' => $upload->tags ?? [],
+                    'categoryId' => '22',
+                ],
+                'status' => [
+                    'privacyStatus' => $upload->privacy_status ?: 'private',
+                ],
+            ];
+
+            $init = Http::withToken($token)
+                ->withHeaders([
+                    'X-Upload-Content-Length' => (string) $fileSize,
+                    'X-Upload-Content-Type' => $mime,
+                    'Content-Type' => 'application/json; charset=UTF-8',
+                ])
+                ->timeout(30)
+                ->post('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', $metadata);
+
+            $uploadUrl = $init->header('Location');
+            if (! $init->successful() || ! $uploadUrl) {
+                $err = $init->json('error.message') ?? 'Failed to initialize YouTube upload session.';
+                $upload->update(['status' => 'failed', 'error_message' => $err]);
+
+                return ['ok' => false, 'error' => $err];
+            }
+
+            $binary = file_get_contents($localFile);
+            $put = Http::withToken($token)
+                ->withHeaders([
+                    'Content-Type' => $mime,
+                    'Content-Length' => (string) $fileSize,
+                ])
+                ->timeout(300)
+                ->withBody($binary, $mime)
+                ->put($uploadUrl);
+
+            if (! $put->successful()) {
+                $err = $put->json('error.message') ?? 'YouTube video binary upload failed.';
+                $upload->update(['status' => 'failed', 'error_message' => $err]);
+
+                return ['ok' => false, 'error' => $err];
+            }
+
+            $videoId = $put->json('id');
+            $upload->update([
+                'status' => 'uploaded',
+                'youtube_video_id' => $videoId,
+                'error_message' => null,
+            ]);
+
+            return ['ok' => true, 'youtube_video_id' => $videoId, 'url' => "https://youtu.be/{$videoId}"];
+        } catch (\Throwable $e) {
+            $upload->update(['status' => 'failed', 'error_message' => $e->getMessage()]);
+
+            return ['ok' => false, 'error' => $e->getMessage()];
+        } finally {
+            if ($isTempFile && $localFile && file_exists($localFile)) {
+                @unlink($localFile);
+            }
+        }
+    }
+
+    private function parseFromHeader(string $from): array
+    {
+        if (preg_match('/^(.*?)<(.+?)>$/', trim($from), $m)) {
+            return [trim($m[1], " \"'"), trim($m[2])];
+        }
+
+        return [null, trim($from)];
+    }
+
+    private function extractPlainBody(array $payload): string
+    {
+        if (($payload['mimeType'] ?? '') === 'text/plain' && ! empty($payload['body']['data'])) {
+            return base64_decode(strtr($payload['body']['data'], '-_', '+/')) ?: '';
+        }
+
+        foreach ($payload['parts'] ?? [] as $part) {
+            $found = $this->extractPlainBody($part);
+            if ($found !== '') {
+                return $found;
+            }
+        }
+
+        return '';
+    }
+}

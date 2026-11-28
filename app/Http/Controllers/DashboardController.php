@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AssistantNotification;
+use App\Models\AssistantSetting;
+use App\Models\AssistantTask;
+use App\Models\ChatMessage;
+use App\Models\EmailItem;
+use App\Models\YoutubeUpload;
+use App\Services\GeminiAgentService;
+use App\Services\GoogleIntegrationService;
+use App\Services\TelegramService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\View\View;
+
+class DashboardController extends Controller
+{
+    public function index(
+        GeminiAgentService $gemini,
+        GoogleIntegrationService $google,
+        TelegramService $telegram,
+    ): View {
+        // Ensure a cron secret exists for free external ping services like cron-job.org
+        $cronToken = AssistantSetting::getValue('cron_secret_token');
+        if (! $cronToken) {
+            $cronToken = bin2hex(random_bytes(16));
+            AssistantSetting::setValue('cron_secret_token', $cronToken);
+        }
+
+        return view('dashboard', [
+            'availableModels' => GeminiAgentService::AVAILABLE_MODELS,
+            'currentModel' => $gemini->getModel(),
+            'geminiConfigured' => ! empty($gemini->getApiKey()),
+            'googleConnected' => $google->isConnected(),
+            'googleHasCredentials' => $google->hasCredentials(),
+            'googleAuthUrl' => $google->getAuthUrl(),
+            'googleRedirectUri' => $google->getRedirectUri(),
+            'telegramConfigured' => $telegram->isConfigured(),
+            'ownerName' => AssistantSetting::getValue('owner_name', auth()->user()->name ?? 'Boss'),
+            'customInstructions' => AssistantSetting::getValue('custom_instructions', ''),
+            'telegramChatId' => AssistantSetting::getValue('telegram_chat_id', ''),
+            'googleClientId' => AssistantSetting::getValue('google_client_id', ''),
+            'cronUrl' => url('/cron/run?token='.$cronToken),
+            'telegramWebhookUrl' => url('/telegram/webhook'),
+        ]);
+    }
+
+    public function state(
+        GeminiAgentService $gemini,
+        GoogleIntegrationService $google,
+        TelegramService $telegram,
+    ): JsonResponse {
+        return response()->json([
+            'ok' => true,
+            'status' => [
+                'gemini' => ! empty($gemini->getApiKey()),
+                'model' => $gemini->getModel(),
+                'google' => $google->isConnected(),
+                'telegram' => $telegram->isConfigured(),
+            ],
+            'stats' => [
+                'pending_tasks' => AssistantTask::whereIn('status', ['pending', 'scheduled'])->count(),
+                'awaiting_approval' => AssistantTask::where('status', 'awaiting_approval')->count(),
+                'completed_tasks' => AssistantTask::where('status', 'completed')->count(),
+                'unread_emails' => EmailItem::whereIn('status', ['unread', 'summarized', 'draft_ready'])->count(),
+                'youtube_queue' => YoutubeUpload::whereIn('status', ['draft', 'scheduled'])->count(),
+                'unread_notifications' => AssistantNotification::where('is_read', false)->count(),
+            ],
+            'messages' => ChatMessage::where('session_id', 'default')->latest('id')->limit(40)->get()->reverse()->values(),
+            'tasks' => AssistantTask::latest('id')->limit(40)->get(),
+            'emails' => EmailItem::latest('id')->limit(30)->get(),
+            'youtube_uploads' => YoutubeUpload::latest('id')->limit(25)->get(),
+            'notifications' => AssistantNotification::latest('id')->limit(30)->get(),
+        ]);
+    }
+}

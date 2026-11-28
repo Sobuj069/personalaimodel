@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AssistantSetting;
+use App\Services\GoogleIntegrationService;
+use App\Services\TaskRunnerService;
+use App\Services\TelegramService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class IntegrationController extends Controller
+{
+    public function saveSettings(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'owner_name' => ['nullable', 'string', 'max:80'],
+            'gemini_api_key' => ['nullable', 'string', 'max:300'],
+            'gemini_model' => ['nullable', 'string', 'max:80'],
+            'custom_instructions' => ['nullable', 'string', 'max:4000'],
+            'telegram_bot_token' => ['nullable', 'string', 'max:300'],
+            'telegram_chat_id' => ['nullable', 'string', 'max:100'],
+            'google_client_id' => ['nullable', 'string', 'max:300'],
+            'google_client_secret' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        if (isset($data['owner_name'])) {
+            AssistantSetting::setValue('owner_name', $data['owner_name']);
+        }
+        if (! empty($data['gemini_api_key'])) {
+            AssistantSetting::setValue('gemini_api_key', trim($data['gemini_api_key']), true);
+        }
+        if (! empty($data['gemini_model'])) {
+            AssistantSetting::setValue('gemini_model', $data['gemini_model']);
+        }
+        if (array_key_exists('custom_instructions', $data)) {
+            AssistantSetting::setValue('custom_instructions', $data['custom_instructions'] ?? '');
+        }
+        if (! empty($data['telegram_bot_token'])) {
+            AssistantSetting::setValue('telegram_bot_token', trim($data['telegram_bot_token']), true);
+        }
+        if (array_key_exists('telegram_chat_id', $data)) {
+            AssistantSetting::setValue('telegram_chat_id', trim((string) ($data['telegram_chat_id'] ?? '')));
+        }
+        if (array_key_exists('google_client_id', $data)) {
+            AssistantSetting::setValue('google_client_id', trim((string) ($data['google_client_id'] ?? '')));
+        }
+        if (! empty($data['google_client_secret'])) {
+            AssistantSetting::setValue('google_client_secret', trim($data['google_client_secret']), true);
+        }
+
+        return response()->json(['ok' => true, 'message' => 'Settings saved securely!']);
+    }
+
+    public function testTelegram(TelegramService $telegram): JsonResponse
+    {
+        $res = $telegram->sendMessage("🤖 <b>Personal AI Assistant Connected!</b>\nApnar Telegram notification ar remote control ready ache.");
+
+        return response()->json($res, $res['ok'] ? 200 : 422);
+    }
+
+    public function detectTelegramChatId(TelegramService $telegram): JsonResponse
+    {
+        $res = $telegram->detectOwnerChatId();
+
+        return response()->json($res, $res['ok'] ? 200 : 422);
+    }
+
+    public function googleRedirect(GoogleIntegrationService $google): RedirectResponse
+    {
+        $url = $google->getAuthUrl();
+        if (! $url) {
+            return redirect()->route('dashboard')->with('error', 'Please save Google Client ID & Client Secret in Settings first.');
+        }
+
+        return redirect()->away($url);
+    }
+
+    public function googleCallback(Request $request, GoogleIntegrationService $google): RedirectResponse
+    {
+        if ($request->has('error')) {
+            return redirect()->route('dashboard')->with('error', 'Google authorization cancelled: '.$request->string('error'));
+        }
+
+        $code = (string) $request->query('code', '');
+        if ($code === '') {
+            return redirect()->route('dashboard')->with('error', 'Missing authorization code from Google.');
+        }
+
+        $res = $google->exchangeCodeForTokens($code);
+        if (! $res['ok']) {
+            return redirect()->route('dashboard')->with('error', $res['error'] ?? 'Failed to connect Google.');
+        }
+
+        return redirect()->route('dashboard')->with('success', 'Google account (Gmail + YouTube + Drive) connected successfully!');
+    }
+
+    public function disconnectGoogle(): JsonResponse
+    {
+        AssistantSetting::whereIn('key', ['google_access_token', 'google_refresh_token', 'google_token_expires_at'])->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function cronRun(Request $request, TaskRunnerService $runner): JsonResponse
+    {
+        $expected = AssistantSetting::getValue('cron_secret_token');
+        $provided = (string) $request->query('token', '');
+
+        if (! $expected || ! hash_equals((string) $expected, $provided)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized cron token'], 403);
+        }
+
+        $summary = $runner->runDueTasks();
+
+        return response()->json(['ok' => true, 'executed_at' => now()->toIso8601String(), 'summary' => $summary]);
+    }
+}

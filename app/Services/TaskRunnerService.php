@@ -1,0 +1,160 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AssistantTask;
+use App\Models\EmailItem;
+use App\Models\YoutubeUpload;
+use Illuminate\Support\Facades\Log;
+
+class TaskRunnerService
+{
+    public function __construct(
+        private GoogleIntegrationService $google,
+        private TelegramService $telegram,
+    ) {}
+
+    public function runDueTasks(): array
+    {
+        $summary = [
+            'tasks_processed' => 0,
+            'tasks_completed' => 0,
+            'tasks_failed' => 0,
+            'youtube_processed' => 0,
+        ];
+
+        $dueTasks = AssistantTask::query()
+            ->whereIn('status', ['pending', 'scheduled'])
+            ->where('requires_approval', false)
+            ->where(function ($q) {
+                $q->whereNull('scheduled_at')
+                    ->orWhere('scheduled_at', '<=', now());
+            })
+            ->orderBy('scheduled_at')
+            ->limit(20)
+            ->get();
+
+        foreach ($dueTasks as $task) {
+            $summary['tasks_processed']++;
+            $ok = $this->executeTask($task);
+            if ($ok) {
+                $summary['tasks_completed']++;
+            } else {
+                $summary['tasks_failed']++;
+            }
+        }
+
+        // Also execute standalone scheduled YouTube uploads
+        $dueUploads = YoutubeUpload::query()
+            ->where('status', 'scheduled')
+            ->whereNotNull('scheduled_at')
+            ->where('scheduled_at', '<=', now())
+            ->limit(5)
+            ->get();
+
+        foreach ($dueUploads as $upload) {
+            $summary['youtube_processed']++;
+            $res = $this->google->uploadVideoToYouTube($upload);
+            if ($res['ok']) {
+                $this->telegram->notify(
+                    'YouTube Video Uploaded',
+                    "\"{$upload->title}\" uploaded successfully: ".($res['url'] ?? $res['youtube_video_id']),
+                    'success'
+                );
+            } else {
+                $this->telegram->notify(
+                    'YouTube Upload Failed',
+                    "\"{$upload->title}\" failed: ".($res['error'] ?? 'Unknown error'),
+                    'warning'
+                );
+            }
+        }
+
+        return $summary;
+    }
+
+    public function executeTask(AssistantTask $task): bool
+    {
+        if ($task->requires_approval && ! $task->approved_at) {
+            $task->update(['status' => 'awaiting_approval']);
+
+            return false;
+        }
+
+        $task->update(['status' => 'running']);
+
+        try {
+            $payload = $task->payload ?? [];
+            $log = '';
+
+            switch ($task->type) {
+                case 'email_check':
+                    $res = $this->google->syncGmailInbox((int) ($payload['limit'] ?? 10));
+                    if (! $res['ok']) {
+                        throw new \RuntimeException($res['error'] ?? 'Email sync failed');
+                    }
+                    $log = "Synced {$res['synced']} new unread email(s) out of {$res['total_unread']} unread.";
+                    if ($res['synced'] > 0) {
+                        $this->telegram->notify('New Emails Synced', $log, 'info', $task->id);
+                    }
+                    break;
+
+                case 'email_reply':
+                    $emailId = $payload['email_id'] ?? null;
+                    $replyBody = $payload['reply_body'] ?? '';
+                    $email = $emailId ? EmailItem::find($emailId) : null;
+                    if (! $email || trim($replyBody) === '') {
+                        throw new \RuntimeException('Email item or reply content missing.');
+                    }
+                    $res = $this->google->sendEmailReply($email, $replyBody);
+                    if (! $res['ok']) {
+                        throw new \RuntimeException($res['error'] ?? 'Reply send failed');
+                    }
+                    $log = ! empty($res['simulated'])
+                        ? "Simulated reply sent to {$email->from_email}."
+                        : "Reply sent to {$email->from_email} (Message ID: ".($res['message_id'] ?? 'ok').').';
+                    $this->telegram->notify('Email Reply Sent', $log, 'success', $task->id);
+                    break;
+
+                case 'youtube_upload':
+                    $uploadId = $payload['youtube_upload_id'] ?? null;
+                    $upload = $uploadId ? YoutubeUpload::find($uploadId) : null;
+                    if (! $upload) {
+                        throw new \RuntimeException('Linked YouTube upload record not found.');
+                    }
+                    $res = $this->google->uploadVideoToYouTube($upload);
+                    if (! $res['ok']) {
+                        throw new \RuntimeException($res['error'] ?? 'YouTube upload failed');
+                    }
+                    $log = 'Uploaded to YouTube: '.($res['url'] ?? $res['youtube_video_id']);
+                    $this->telegram->notify('YouTube Video Uploaded', "\"{$upload->title}\" -> {$log}", 'success', $task->id);
+                    break;
+
+                case 'reminder':
+                default:
+                    $msg = $task->description ?: $task->title;
+                    $this->telegram->notify("Task Reminder: {$task->title}", $msg, 'info', $task->id);
+                    $log = "Executed & notified owner: {$msg}";
+                    break;
+            }
+
+            $task->update([
+                'status' => 'completed',
+                'executed_at' => now(),
+                'result_log' => $log,
+            ]);
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::error('Assistant task failed', ['task_id' => $task->id, 'error' => $e->getMessage()]);
+            $task->update([
+                'status' => 'failed',
+                'executed_at' => now(),
+                'result_log' => $e->getMessage(),
+            ]);
+            $this->telegram->notify("Task Failed: {$task->title}", $e->getMessage(), 'warning', $task->id);
+
+            return false;
+        }
+    }
+}
