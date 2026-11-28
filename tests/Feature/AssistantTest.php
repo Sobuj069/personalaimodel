@@ -19,7 +19,7 @@ class AssistantTest extends TestCase
     {
         $this->get('/')->assertRedirect('/login');
 
-        $this->get('/login')->assertOk()->assertSee('Personal AI Assistant');
+        $this->get('/login')->assertOk()->assertSee('J.A.R.V.I.S.');
         $this->assertDatabaseHas('users', ['email' => 'owner@myai.local']);
 
         $this->post('/login', [
@@ -32,7 +32,7 @@ class AssistantTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->get('/')->assertOk()->assertSee('AI Command Center');
+        $this->actingAs($user)->get('/')->assertOk()->assertSee('Neural Command Interface');
 
         $this->actingAs($user)
             ->getJson('/api/state')
