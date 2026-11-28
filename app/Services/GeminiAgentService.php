@@ -255,7 +255,8 @@ PROMPT;
     }
 
     /**
-     * Synthesize crystal-clear, natural female voice WAV audio using Gemini 3.8 Neural TTS.
+     * Synthesize crystal-clear, natural Bangladeshi Bangla female voice WAV audio using Gemini 3.8 Neural TTS.
+     * Automatically translates English / Banglish text into smooth spoken Bangla Unicode script first.
      */
     public function synthesizeSpeech(string $text, ?string $voice = null): array
     {
@@ -264,15 +265,18 @@ PROMPT;
             return ['ok' => false, 'error' => 'Gemini API key missing.'];
         }
 
-        // Clean markdown, URLs, and symbols so speech sounds 100% natural and crystal clear
+        // Clean markdown, URLs, and symbols
         $clean = preg_replace('/https?:\/\/\S+/', '', $text);
         $clean = preg_replace('/[#*_`~>|]/', '', (string) $clean);
         $clean = preg_replace('/\s+/', ' ', trim((string) $clean));
-        $clean = mb_substr($clean, 0, 600);
+        $clean = mb_substr($clean, 0, 700);
 
         if ($clean === '') {
             return ['ok' => false, 'error' => 'Nothing to speak.'];
         }
+
+        // Convert English / Banglish text into natural spoken Bangladeshi Bangla (বাংলা script)
+        $spokenBangla = $this->toSpokenBangla($clean);
 
         $selectedVoice = $voice ?: $this->getTtsVoice();
         $ttsModels = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
@@ -287,10 +291,10 @@ PROMPT;
                         'type' => 'user_input',
                         'content' => [[
                             'type' => 'text',
-                            'text' => $clean,
+                            'text' => $spokenBangla,
                             'annotations' => [[
                                 'type' => 'speech_metadata',
-                                'style' => 'warm, clear, natural, articulate female personal assistant voice with crisp pronunciation',
+                                'style' => 'natural, warm, crystal-clear Bangladeshi Bengali female personal assistant voice speaking fluent, sweet, articulate Bangla',
                             ]],
                         ]],
                     ]],
@@ -327,6 +331,7 @@ PROMPT;
                                     'mime_type' => $part['mime_type'] ?? 'audio/wav',
                                     'voice' => $selectedVoice,
                                     'model' => $ttsModel,
+                                    'spoken_text' => $spokenBangla,
                                 ];
                             }
                         }
@@ -338,6 +343,30 @@ PROMPT;
         }
 
         return ['ok' => false, 'error' => $lastError];
+    }
+
+    /**
+     * Translate English/Banglish text into smooth, natural spoken Bengali Unicode script for crystal-clear Bangla TTS.
+     */
+    private function toSpokenBangla(string $text): string
+    {
+        // If already predominantly Bengali Unicode with almost no Latin words, speak as-is
+        $bengaliChars = preg_match_all('/[\x{0980}-\x{09FF}]/u', $text);
+        $latinChars = preg_match_all('/[A-Za-z]/', $text);
+        if ($bengaliChars > 10 && $latinChars < 5) {
+            return $text;
+        }
+
+        $res = $this->generateText(
+            $text,
+            'Translate and rewrite the given message into natural, clear, conversational Bangladeshi Bangla using ONLY Bengali script (বাংলা বর্ণমালা). Keep common tech words readable in Bengali script (e.g., পেন্ডিং, টাস্ক, ডেডলাইন, ওয়েব কাস্টমাইজ). Keep it concise and natural for a female voice assistant to speak aloud. Return ONLY the Bangla text, nothing else.'
+        );
+
+        if (! empty($res['ok']) && trim((string) ($res['text'] ?? '')) !== '') {
+            return mb_substr(trim((string) $res['text']), 0, 650);
+        }
+
+        return $text;
     }
 
     private function callInteractionsApi(array $input, array $tools = [], ?string $systemInstruction = null): array
