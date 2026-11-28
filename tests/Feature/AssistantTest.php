@@ -19,7 +19,7 @@ class AssistantTest extends TestCase
     {
         $this->get('/')->assertRedirect('/login');
 
-        $this->get('/login')->assertOk()->assertSee('J.A.R.V.I.S.');
+        $this->get('/login')->assertOk()->assertSee('Q.U.B.I.T.');
         $this->assertDatabaseHas('users', ['email' => 'owner@myai.local']);
 
         $this->post('/login', [
