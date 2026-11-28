@@ -44,4 +44,21 @@ class ChatController extends Controller
 
         return response()->json($res, $res['ok'] ? 200 : 422);
     }
+
+    public function stt(Request $request, GeminiAgentService $agent): JsonResponse
+    {
+        @set_time_limit(60);
+
+        $request->validate([
+            'audio' => ['required', 'file', 'max:15360'],
+        ]);
+
+        $file = $request->file('audio');
+        $bytes = file_get_contents($file->getRealPath());
+        $mime = $file->getClientMimeType() ?: 'audio/webm';
+
+        $res = $agent->transcribeAudio(base64_encode($bytes), $mime);
+
+        return response()->json($res, $res['ok'] ? 200 : 422);
+    }
 }

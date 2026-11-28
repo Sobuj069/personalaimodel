@@ -37,6 +37,7 @@ class GeminiAgentService
         private GoogleIntegrationService $google,
         private TelegramService $telegram,
         private DevTaskService $devTasks,
+        private TaskRunnerService $taskRunner,
     ) {}
 
     public function getApiKey(): ?string
@@ -70,7 +71,7 @@ STRICT RESPONSE RULES (NEVER VIOLATE):
 3. Be ultra-concise, direct, and natural (2-5 short lines max unless asked for full details). No filler intros ("Niche dewa holo"), no generic outros ("Onno kono sahajjo lagle bolben"), no `###` headings, no `---` dividers.
 4. Reply in the exact language the user used (Banglish, Bangla, or English) in clean spoken-friendly sentences so it sounds natural when read aloud.
 5. When asked to change a DevTask status (e.g., #281 to In Progress / Completed), execute `update_devtask_status` immediately and confirm in 1 short sentence.
-6. Never send an email directly without approval: use `draft_email_reply` so it enters the Approval Queue.
+6. Email workflow: First draft replies using `draft_email_reply` (puts it in Approval Queue). THE MOMENT {$ownerName} approves in chat or voice (e.g., "approve kore dao", "tumi approve kor do", "send kore dao", "pathiye dao", "yes send it", "approve"), IMMEDIATELY call `approve_and_execute_task` to approve and send it right away — NEVER refuse by saying you cannot approve!
 7. For relative times ("tomorrow 10am", "in 30 min"), calculate exact ISO datetime from Current date & time.
 PROMPT;
 
@@ -369,6 +370,84 @@ PROMPT;
         return $text;
     }
 
+    /**
+     * Transcribe user microphone audio (Bangla / Banglish / English) accurately via Gemini multimodal audio understanding.
+     */
+    public function transcribeAudio(string $base64Audio, string $mimeType = 'audio/webm'): array
+    {
+        $apiKey = $this->getApiKey();
+        if (! $apiKey) {
+            return ['ok' => false, 'error' => 'Gemini API key missing.'];
+        }
+
+        // Normalize MIME type (strip codec suffix like ";codecs=opus")
+        $cleanMime = trim(explode(';', $mimeType)[0]) ?: 'audio/webm';
+        if ($cleanMime === 'video/webm') {
+            $cleanMime = 'audio/webm';
+        }
+
+        $models = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash'];
+        $lastError = 'Audio transcription failed.';
+
+        foreach ($models as $model) {
+            try {
+                $payload = [
+                    'model' => $model,
+                    'store' => false,
+                    'generation_config' => ['thinking_level' => 'low'],
+                    'input' => [
+                        [
+                            'type' => 'text',
+                            'text' => 'Listen carefully and transcribe the exact voice command spoken by the Bangladeshi user (Bangla, Banglish, or English). Return ONLY the transcribed text — no quotes, no commentary, no timestamps. If silent or unintelligible, return empty string.',
+                        ],
+                        [
+                            'type' => 'audio',
+                            'data' => $base64Audio,
+                            'mime_type' => $cleanMime,
+                        ],
+                    ],
+                ];
+
+                $response = Http::withHeaders([
+                    'x-goog-api-key' => $apiKey,
+                    'Content-Type' => 'application/json',
+                ])
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(8)
+                    ->timeout(25)
+                    ->post('https://generativelanguage.googleapis.com/v1beta/interactions', $payload);
+
+                if (! $response->successful()) {
+                    $lastError = $response->json('error.message') ?? $response->body();
+                    continue;
+                }
+
+                $parts = [];
+                foreach ($response->json('steps') ?? [] as $step) {
+                    if (($step['type'] ?? '') === 'model_output') {
+                        foreach ($step['content'] ?? [] as $part) {
+                            if (($part['type'] ?? '') === 'text' && isset($part['text'])) {
+                                $parts[] = $part['text'];
+                            }
+                        }
+                    }
+                }
+
+                $transcript = trim(implode(' ', $parts));
+
+                return [
+                    'ok' => true,
+                    'text' => $transcript,
+                    'model' => $model,
+                ];
+            } catch (\Throwable $e) {
+                $lastError = $e->getMessage();
+            }
+        }
+
+        return ['ok' => false, 'error' => $lastError];
+    }
+
     private function callInteractionsApi(array $input, array $tools = [], ?string $systemInstruction = null): array
     {
         $apiKey = $this->getApiKey();
@@ -517,7 +596,7 @@ PROMPT;
             [
                 'type' => 'function',
                 'name' => 'draft_email_reply',
-                'description' => 'Save an AI-drafted reply for an email ID and create an Approval Queue item so the owner can review and send with 1 click.',
+                'description' => 'Save an AI-drafted reply for an email ID and create an Approval Queue item so the owner can review and approve it.',
                 'parameters' => [
                     'type' => 'object',
                     'properties' => [
@@ -525,6 +604,17 @@ PROMPT;
                         'reply_body' => ['type' => 'string', 'description' => 'The drafted reply text'],
                     ],
                     'required' => ['email_id', 'reply_body'],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'name' => 'approve_and_execute_task',
+                'description' => 'Approve and immediately execute a pending approval task (such as sending a drafted Gmail reply or queued YouTube upload) when the owner says approve / send / confirm. If task_id is omitted, approves and executes the latest awaiting_approval task.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'task_id' => ['type' => 'integer', 'description' => 'Optional specific task ID; omit to approve the latest awaiting_approval task'],
+                    ],
                 ],
             ],
             [
@@ -630,6 +720,7 @@ PROMPT;
                 'complete_task' => $this->toolCompleteTask($args),
                 'check_emails' => $this->toolCheckEmails($args),
                 'draft_email_reply' => $this->toolDraftEmailReply($args),
+                'approve_and_execute_task' => $this->toolApproveAndExecuteTask($args),
                 'queue_youtube_upload' => $this->toolQueueYoutubeUpload($args),
                 'send_notification' => $this->toolSendNotification($args),
                 'list_devtasks' => $this->toolListDevTasks($args),
@@ -773,6 +864,35 @@ PROMPT;
             'email_id' => $email->id,
             'approval_task_id' => $task->id,
             'status' => 'awaiting_approval',
+        ];
+    }
+
+    private function toolApproveAndExecuteTask(array $args): array
+    {
+        $taskId = isset($args['task_id']) ? (int) $args['task_id'] : 0;
+        $task = $taskId > 0
+            ? AssistantTask::find($taskId)
+            : AssistantTask::where('status', 'awaiting_approval')->latest('id')->first();
+
+        if (! $task) {
+            return ['ok' => false, 'error' => 'No pending approval task found right now.'];
+        }
+
+        $task->update([
+            'requires_approval' => false,
+            'approved_at' => now(),
+            'status' => 'pending',
+        ]);
+
+        $ok = $this->taskRunner->executeTask($task->fresh());
+        $fresh = $task->fresh();
+
+        return [
+            'ok' => $ok,
+            'task_id' => $fresh->id,
+            'title' => $fresh->title,
+            'status' => $fresh->status,
+            'result_log' => $fresh->result_log,
         ];
     }
 
