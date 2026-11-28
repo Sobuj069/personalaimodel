@@ -16,21 +16,31 @@ use Illuminate\Support\Facades\Log;
 class GeminiAgentService
 {
     public const AVAILABLE_MODELS = [
-        'gemini-3.5-flash-lite' => 'Gemini 3.5 Flash-Lite (Fastest & High Free Quota)',
-        'gemini-3.1-flash-lite' => 'Gemini 3.1 Flash-Lite (High Free Quota)',
-        'gemini-3.6-flash' => 'Gemini 3.6 Flash (20/day Free Tier)',
-        'gemini-3.8-flash' => 'Gemini 3.8 Flash (Latest Flash)',
-        'gemini-3.5-flash' => 'Gemini 3.5 Flash',
-        'gemini-4-hydrogen' => 'Gemini 4 Hydrogen',
-        'gemini-4-neon' => 'Gemini 4 Neon',
+        'gemini-3.5-flash-lite' => 'QUBIT-v3.5 TURBO (Fastest & Recommended)',
+        'gemini-3.1-flash-lite' => 'QUBIT-v3.1 LITE (High Quota)',
+        'gemini-3.6-flash' => 'QUBIT-v3.6 PRO',
+        'gemini-3.8-flash' => 'QUBIT-v3.8 ULTRA',
+        'gemini-3.5-flash' => 'QUBIT-v3.5 FLASH',
+        'gemini-4-hydrogen' => 'QUBIT-v4 HYDROGEN',
+        'gemini-4-neon' => 'QUBIT-v4 NEON',
+    ];
+
+    public const MODEL_SHORT_NAMES = [
+        'gemini-3.5-flash-lite' => 'QUBIT-v3.5 TURBO',
+        'gemini-3.1-flash-lite' => 'QUBIT-v3.1 LITE',
+        'gemini-3.6-flash' => 'QUBIT-v3.6 PRO',
+        'gemini-3.8-flash' => 'QUBIT-v3.8 ULTRA',
+        'gemini-3.5-flash' => 'QUBIT-v3.5 FLASH',
+        'gemini-4-hydrogen' => 'QUBIT-v4 HYDROGEN',
+        'gemini-4-neon' => 'QUBIT-v4 NEON',
     ];
 
     public const AVAILABLE_VOICES = [
-        'Aoede' => 'Aoede (Warm, Clear Natural Female)',
-        'Kore' => 'Kore (Crisp, Confident Female)',
-        'Leda' => 'Leda (Soft, Youthful Female)',
-        'Zephyr' => 'Zephyr (Bright, Friendly Female)',
-        'Callirrhoe' => 'Callirrhoe (Smooth, Calm Female)',
+        'Aoede' => 'Qubit Voice 1 — Aoede (Warm Natural Female)',
+        'Kore' => 'Qubit Voice 2 — Kore (Crisp Confident Female)',
+        'Leda' => 'Qubit Voice 3 — Leda (Soft Sweet Female)',
+        'Zephyr' => 'Qubit Voice 4 — Zephyr (Bright Friendly Female)',
+        'Callirrhoe' => 'Qubit Voice 5 — Callirrhoe (Smooth Calm Female)',
     ];
 
     public function __construct(
@@ -50,6 +60,13 @@ class GeminiAgentService
         return (string) AssistantSetting::getValue('gemini_model', config('services.gemini.model', 'gemini-3.5-flash-lite'));
     }
 
+    public function getModelDisplayName(?string $model = null): string
+    {
+        $m = $model ?: $this->getModel();
+
+        return self::MODEL_SHORT_NAMES[$m] ?? 'QUBIT-QUANTUM-CORE';
+    }
+
     public function getTtsVoice(): string
     {
         return (string) AssistantSetting::getValue('gemini_tts_voice', 'Aoede');
@@ -62,7 +79,8 @@ class GeminiAgentService
         $now = now()->format('Y-m-d H:i:s T');
 
         $base = <<<PROMPT
-You are Q.U.B.I.T., {$ownerName}'s sharp, elite personal AI assistant.
+You are Q.U.B.I.T. (Qubit), {$ownerName}'s private, custom-built Personal AI Assistant.
+NEVER refer to yourself as Gemini or mention Google Gemini — your identity is strictly Q.U.B.I.T. (Qubit Core).
 Current date & time: {$now}.
 
 STRICT RESPONSE RULES (NEVER VIOLATE):
@@ -217,6 +235,7 @@ PROMPT;
             'reply' => $finalText,
             'tools_used' => $executedTools,
             'model' => $usedModel,
+            'model_label' => $this->getModelDisplayName($usedModel),
         ];
     }
 
@@ -1027,8 +1046,8 @@ PROMPT;
     {
         return [
             'ok' => true,
-            'gemini_configured' => ! empty($this->getApiKey()),
-            'gemini_model' => $this->getModel(),
+            'qubit_core_online' => ! empty($this->getApiKey()),
+            'qubit_core_engine' => $this->getModelDisplayName(),
             'google_connected' => $this->google->isConnected(),
             'telegram_connected' => $this->telegram->isConfigured(),
             'devtask_connected' => $this->devTasks->isConfigured(),

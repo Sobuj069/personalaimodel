@@ -157,7 +157,7 @@
                     Q.U.B.I.T. <span class="hidden sm:inline text-[10px] font-mono-hud text-amber-300/70 tracking-widest">// QUANTUM HUD</span>
                 </div>
                 <div class="text-[10px] font-mono-hud text-amber-200/65 tracking-wider uppercase truncate">
-                    OPERATOR: {{ strtoupper($ownerName) }} • CORE: <span id="sidebar-model" class="text-[#f5d061]">{{ $currentModel }}</span>
+                    OPERATOR: {{ strtoupper($ownerName) }} • CORE: <span id="sidebar-model" class="text-[#f5d061]">{{ $currentModelLabel }}</span>
                 </div>
             </div>
         </div>
@@ -493,7 +493,7 @@
                                     <input name="owner_name" value="{{ $ownerName }}" class="w-full px-3 py-2 hud-input text-sm">
                                 </div>
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">NEURAL MODEL</label>
+                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">Q.U.B.I.T. CORE ENGINE</label>
                                     <select name="gemini_model" class="w-full px-3 py-2 hud-input text-sm">
                                         @foreach ($availableModels as $modelId => $label)
                                             <option value="{{ $modelId }}" @selected($currentModel === $modelId)>{{ $label }}</option>
@@ -501,7 +501,7 @@
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">NEURAL FEMALE VOICE (HD TTS)</label>
+                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">Q.U.B.I.T. FEMALE VOICE</label>
                                     <div class="flex gap-1.5">
                                         <select id="voice-select" name="gemini_tts_voice" class="flex-1 px-2.5 py-2 hud-input text-sm">
                                             @foreach ($availableVoices as $voiceId => $voiceLabel)
@@ -513,7 +513,7 @@
                                 </div>
                             </div>
                             <div>
-                                <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">GEMINI API KEY (LEAVE BLANK TO KEEP ACTIVE KEY)</label>
+                                <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">Q.U.B.I.T. NEURAL API KEY (LEAVE BLANK TO KEEP ACTIVE KEY)</label>
                                 <input name="gemini_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to replace API key" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
                             </div>
                             <div>
@@ -954,7 +954,7 @@
 
         function renderAll() {
             if (!state) return;
-            document.getElementById('sidebar-model').textContent = state.status.model;
+            document.getElementById('sidebar-model').textContent = state.status.model_label || 'QUBIT-v3.5 TURBO';
             setBadge('badge-devtasks', state.stats.devtask_active || 0);
             setBadge('badge-tasks', state.stats.pending_tasks + state.stats.awaiting_approval);
             setBadge('badge-emails', state.stats.unread_emails);
@@ -1337,7 +1337,7 @@
                 if (res.tools_used && res.tools_used.length) {
                     res.tools_used.forEach(t => pushTelemetry('Tool executed: ' + t.name));
                 } else {
-                    pushTelemetry('Synthesized via ' + (res.model || 'Gemini'));
+                    pushTelemetry('Synthesized via ' + (res.model_label || 'Q.U.B.I.T. Core'));
                 }
                 setQubitMode('idle', 'STANDBY // READY');
                 speakText(res.reply);

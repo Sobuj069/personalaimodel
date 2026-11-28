@@ -71,7 +71,7 @@
         <span>VAULT: AES-256-GCM // ONLINE</span>
     </div>
     <div class="fixed bottom-4 left-5 right-5 flex justify-between text-[11px] font-mono-hud text-amber-300/65 tracking-widest pointer-events-none z-20">
-        <span>NEURAL ENGINE: GEMINI INTERACTIONS</span>
+        <span>NEURAL ENGINE: Q.U.B.I.T. QUANTUM CORE</span>
         <span id="hud-clock">00:00:00</span>
     </div>
 

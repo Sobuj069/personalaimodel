@@ -35,6 +35,7 @@ class DashboardController extends Controller
             'availableModels' => GeminiAgentService::AVAILABLE_MODELS,
             'availableVoices' => GeminiAgentService::AVAILABLE_VOICES,
             'currentModel' => $gemini->getModel(),
+            'currentModelLabel' => $gemini->getModelDisplayName(),
             'currentVoice' => $gemini->getTtsVoice(),
             'geminiConfigured' => ! empty($gemini->getApiKey()),
             'googleConnected' => $google->isConnected(),
@@ -67,6 +68,7 @@ class DashboardController extends Controller
             'status' => [
                 'gemini' => ! empty($gemini->getApiKey()),
                 'model' => $gemini->getModel(),
+                'model_label' => $gemini->getModelDisplayName(),
                 'google' => $google->isConnected(),
                 'telegram' => $telegram->isConfigured(),
                 'devtask' => $devTasks->isConfigured(),
