@@ -23,6 +23,9 @@ class IntegrationController extends Controller
             'telegram_chat_id' => ['nullable', 'string', 'max:100'],
             'google_client_id' => ['nullable', 'string', 'max:300'],
             'google_client_secret' => ['nullable', 'string', 'max:300'],
+            'devtask_url' => ['nullable', 'url', 'max:250'],
+            'devtask_email' => ['nullable', 'email', 'max:180'],
+            'devtask_password' => ['nullable', 'string', 'max:200'],
         ]);
 
         if (isset($data['owner_name'])) {
@@ -48,6 +51,15 @@ class IntegrationController extends Controller
         }
         if (! empty($data['google_client_secret'])) {
             AssistantSetting::setValue('google_client_secret', trim($data['google_client_secret']), true);
+        }
+        if (! empty($data['devtask_url'])) {
+            AssistantSetting::setValue('devtask_url', rtrim(trim($data['devtask_url']), '/'));
+        }
+        if (! empty($data['devtask_email'])) {
+            AssistantSetting::setValue('devtask_email', trim($data['devtask_email']));
+        }
+        if (! empty($data['devtask_password'])) {
+            AssistantSetting::setValue('devtask_password', $data['devtask_password'], true);
         }
 
         return response()->json(['ok' => true, 'message' => 'Settings saved securely!']);

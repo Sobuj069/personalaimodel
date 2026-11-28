@@ -179,6 +179,11 @@
                 <span class="text-amber-200/75">TELEGRAM</span>
                 <span class="{{ $telegramConfigured ? 'text-emerald-300' : 'text-stone-400' }}">{{ $telegramConfigured ? 'ACTIVE' : 'IDLE' }}</span>
             </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1 border border-[#d4af37]/30 bg-[#d4af37]/5">
+                <span class="w-2 h-2 rounded-full {{ $devtaskConfigured ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-stone-500' }}"></span>
+                <span class="text-amber-200/75">DEVTASK</span>
+                <span class="{{ $devtaskConfigured ? 'text-emerald-300' : 'text-stone-400' }}">{{ $devtaskConfigured ? 'LINKED' : 'IDLE' }}</span>
+            </div>
         </div>
 
         <!-- Right Controls: Voice Toggle, Live Clock, Logout -->
@@ -213,6 +218,10 @@
             <nav class="p-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-visible flex-1">
                 <button data-tab="chat" class="nav-btn active flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span>◈ NEURAL COMMAND</span>
+                </button>
+                <button data-tab="devtasks" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span>⌘ DEV TASKS</span>
+                    <span id="badge-devtasks" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#f5d061]/25 border border-[#f5d061]/60 text-[#ffe594]">0</span>
                 </button>
                 <button data-tab="tasks" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span>⚡ TASK PROTOCOLS</span>
@@ -275,6 +284,9 @@
 
                 <!-- Quick Tactical Directives -->
                 <div class="px-5 pt-2.5 pb-1.5 flex flex-wrap gap-2 border-t border-[#d4af37]/20 bg-[#0b0804]/70 shrink-0">
+                    <button onclick="quickPrompt('Amar devtask.fastit.com.bd-er sob pending o on hold task check kore deadline shoho bolo')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#f5d061]/45 bg-[#d4af37]/15 hover:bg-[#d4af37]/30 text-[#ffe594] transition">
+                        ⌘ MY DEVTASKS
+                    </button>
                     <button onclick="quickPrompt('Amar full system status check koro — ki ki connected ache ar koto gula pending task ache?')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition">
                         ◈ DIAGNOSTICS
                     </button>
@@ -302,6 +314,36 @@
                         EXECUTE
                     </button>
                 </form>
+            </section>
+
+            <!-- TAB 1B: DEV TASKS (devtask.fastit.com.bd) -->
+            <section id="tab-devtasks" class="tab-panel flex-1 flex-col h-full overflow-hidden">
+                <div class="px-5 py-3 border-b border-[#d4af37]/20 flex flex-wrap items-center justify-between gap-2 bg-[#0e0b06]/75 shrink-0">
+                    <div>
+                        <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Fast IT DevTask Live Bridge</h2>
+                        <p class="text-xs text-amber-100/60">Live sync with <span class="text-[#ffe28a]">{{ $devtaskUrl }}</span> — read task problems, generate AI fix plans, and update live status in 1 click.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="syncDevTasks(true)" class="text-xs font-mono-hud px-3 py-2 hud-btn">
+                            ↻ SYNC + COMPLETED
+                        </button>
+                        <button onclick="syncDevTasks(false)" class="text-xs font-hud tracking-wider px-4 py-2 hud-btn-primary uppercase">
+                            ↻ SYNC ACTIVE TASKS
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Status Filter Bar -->
+                <div id="devtask-filters" class="px-5 py-2.5 border-b border-[#d4af37]/15 bg-[#0b0804]/60 flex flex-wrap gap-2 shrink-0 text-[11px] font-mono-hud">
+                    <button onclick="setDevTaskFilter('active')" data-dt-filter="active" class="dt-filter-btn px-3 py-1 border border-[#f5d061] bg-[#d4af37]/25 text-[#ffe594]">ACTIVE</button>
+                    <button onclick="setDevTaskFilter('pending')" data-dt-filter="pending" class="dt-filter-btn px-3 py-1 border border-[#d4af37]/30 bg-[#090704] text-amber-200/80">PENDING <span id="dt-cnt-pending"></span></button>
+                    <button onclick="setDevTaskFilter('in_progress')" data-dt-filter="in_progress" class="dt-filter-btn px-3 py-1 border border-[#d4af37]/30 bg-[#090704] text-amber-200/80">IN PROGRESS <span id="dt-cnt-in_progress"></span></button>
+                    <button onclick="setDevTaskFilter('on_hold')" data-dt-filter="on_hold" class="dt-filter-btn px-3 py-1 border border-[#d4af37]/30 bg-[#090704] text-amber-200/80">ON HOLD <span id="dt-cnt-on_hold"></span></button>
+                    <button onclick="setDevTaskFilter('under_review')" data-dt-filter="under_review" class="dt-filter-btn px-3 py-1 border border-[#d4af37]/30 bg-[#090704] text-amber-200/80">UNDER REVIEW <span id="dt-cnt-under_review"></span></button>
+                    <button onclick="setDevTaskFilter('completed')" data-dt-filter="completed" class="dt-filter-btn px-3 py-1 border border-[#d4af37]/30 bg-[#090704] text-amber-200/80">COMPLETED <span id="dt-cnt-completed"></span></button>
+                </div>
+
+                <div id="devtasks-list" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
             </section>
 
             <!-- TAB 2: TASK PROTOCOLS & APPROVALS -->
@@ -520,6 +562,24 @@
                             </div>
                         </div>
 
+                        <div class="hud-card p-5 space-y-3">
+                            <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">◈ DevTask Portal Bridge (devtask.fastit.com.bd)</div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">PORTAL URL</label>
+                                    <input name="devtask_url" value="{{ $devtaskUrl }}" placeholder="https://devtask.fastit.com.bd" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">LOGIN EMAIL</label>
+                                    <input name="devtask_email" value="{{ $devtaskEmail }}" placeholder="your@email.com" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">LOGIN PASSWORD</label>
+                                    <input name="devtask_password" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to change" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                </div>
+                            </div>
+                        </div>
+
                         <button type="submit" class="px-6 py-2.5 hud-btn-primary font-hud text-xs tracking-[0.2em] uppercase">
                             COMMIT SYSTEM CONFIG
                         </button>
@@ -622,6 +682,7 @@
         const CSRF = document.querySelector('meta[name="csrf-token"]').content;
         let state = null;
         let voiceReplyEnabled = false;
+        let devTaskFilter = 'active';
 
         function updateHudClock() {
             const now = new Date();
@@ -763,6 +824,7 @@
         function renderAll() {
             if (!state) return;
             document.getElementById('sidebar-model').textContent = state.status.model;
+            setBadge('badge-devtasks', state.stats.devtask_active || 0);
             setBadge('badge-tasks', state.stats.pending_tasks + state.stats.awaiting_approval);
             setBadge('badge-emails', state.stats.unread_emails);
             setBadge('badge-youtube', state.stats.youtube_queue);
@@ -777,6 +839,7 @@
             setTxt('hud-stat-yt', state.stats.youtube_queue);
 
             renderChat();
+            renderDevTasks();
             renderTasks();
             renderEmails();
             renderYoutube();
@@ -818,6 +881,159 @@
                     </div>`;
             }).join('');
             container.scrollTop = container.scrollHeight;
+        }
+
+        function setDevTaskFilter(filter) {
+            devTaskFilter = filter;
+            document.querySelectorAll('.dt-filter-btn').forEach(btn => {
+                const active = btn.dataset.dtFilter === filter;
+                btn.className = 'dt-filter-btn px-3 py-1 border ' + (active
+                    ? 'border-[#f5d061] bg-[#d4af37]/25 text-[#ffe594]'
+                    : 'border-[#d4af37]/30 bg-[#090704] text-amber-200/80');
+            });
+            renderDevTasks();
+        }
+
+        function renderDevTasks() {
+            const el = document.getElementById('devtasks-list');
+            if (!el || !state) return;
+
+            const counts = state.devtask_counts || {};
+            ['pending', 'in_progress', 'on_hold', 'under_review', 'completed'].forEach(k => {
+                const sp = document.getElementById('dt-cnt-' + k);
+                if (sp) sp.textContent = counts[k] !== undefined ? `(${counts[k]})` : '';
+            });
+
+            const all = state.dev_tasks || [];
+            const filtered = all.filter(t => {
+                if (devTaskFilter === 'active') return ['pending', 'in_progress', 'on_hold', 'under_review'].includes(t.status);
+                return t.status === devTaskFilter;
+            });
+
+            if (!filtered.length) {
+                el.innerHTML = `<div class="p-8 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// NO TASKS IN THIS VIEW — CLICK "SYNC ACTIVE TASKS" ABOVE</div>`;
+                return;
+            }
+
+            const statusOpts = [
+                ['pending', 'Pending'],
+                ['in_progress', 'In Progress'],
+                ['on_hold', 'On Hold'],
+                ['under_review', 'Under Review'],
+                ['completed', 'Completed'],
+            ];
+
+            el.innerHTML = filtered.map(t => `
+                <div class="hud-card p-4 space-y-3">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono-hud text-xs px-2 py-0.5 bg-[#d4af37]/20 border border-[#f5d061]/50 text-[#ffe594]">#${esc(t.external_id)}</span>
+                                <a href="${esc(t.portal_url || '#')}" target="_blank" class="font-semibold text-base text-amber-50 hover:text-[#ffe594] underline-offset-2 hover:underline">${esc(t.title)}</a>
+                                ${t.task_type ? `<span class="font-mono-hud text-[10px] px-2 py-0.5 bg-[#090704] border border-[#d4af37]/25 text-amber-200/80">${esc(t.task_type)}</span>` : ''}
+                                ${t.priority ? `<span class="font-mono-hud text-[10px] px-2 py-0.5 border border-amber-400/40 text-amber-300">${esc(t.priority)}</span>` : ''}
+                            </div>
+                            <div class="text-xs font-mono-hud text-amber-200/75 flex flex-wrap gap-3">
+                                ${t.client_name ? `<span>🏢 ${esc(t.client_name)}</span>` : ''}
+                                ${t.client_url ? `<a href="${esc(t.client_url)}" target="_blank" class="text-[#ffe28a] underline">${esc(t.client_url)} ↗</a>` : ''}
+                                ${t.deadline_text ? `<span class="text-rose-300">⏱ ${esc(t.deadline_text)} ${t.deadline_relative ? '(' + esc(t.deadline_relative) + ')' : ''}</span>` : ''}
+                            </div>
+                        </div>
+
+                        <!-- Live Status Selector + Actions -->
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <select onchange="changeDevTaskStatus(${t.external_id}, this.value)" class="px-2.5 py-1.5 hud-input text-xs font-mono-hud text-[#ffe28a]">
+                                ${statusOpts.map(([val, lbl]) => `<option value="${val}" ${t.status === val ? 'selected' : ''}>${lbl}</option>`).join('')}
+                            </select>
+                            <button onclick="inspectDevTask(${t.external_id})" class="text-xs font-mono-hud px-2.5 py-1.5 hud-btn">🔍 DETAILS</button>
+                            <button onclick="analyzeDevTask(${t.external_id})" class="text-xs font-hud px-3 py-1.5 hud-btn-primary">✨ AI FIX PLAN</button>
+                        </div>
+                    </div>
+
+                    ${t.description ? `
+                        <div class="text-xs text-amber-50/90 bg-[#090704]/90 border border-[#d4af37]/25 p-3 whitespace-pre-wrap"><div class="text-[10px] font-mono-hud text-[#f5d061] mb-1">// PROBLEM & TASK SCOPE</div>${esc(t.description)}</div>
+                    ` : ''}
+
+                    ${t.ai_solution_plan ? `
+                        <div class="text-xs text-amber-100 bg-[#d4af37]/10 border-l-2 border-[#f5d061] p-3 whitespace-pre-wrap"><div class="text-[10px] font-mono-hud text-[#ffe594] mb-1">// Q.U.B.I.T. EXECUTION PLAN</div>${esc(t.ai_solution_plan)}</div>
+                    ` : ''}
+
+                    <div class="flex gap-2 pt-1">
+                        <input id="dt-comment-${t.external_id}" type="text" placeholder="Post progress comment to #${esc(t.external_id)} on devtask.fastit.com.bd..." class="flex-1 px-3 py-1.5 hud-input text-xs">
+                        <button onclick="postDevTaskComment(${t.external_id})" class="text-xs font-mono-hud px-3 py-1.5 hud-btn">💬 POST</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function syncDevTasks(includeCompleted = false) {
+            setQubitMode('busy', 'SYNCING // DEVTASK');
+            showToast('Syncing tasks from devtask.fastit.com.bd...', 'info');
+            const res = await api('/api/devtasks/sync', { method: 'POST', body: { include_completed: includeCompleted } });
+            setQubitMode('idle', 'STANDBY // READY');
+            if (res.ok) {
+                showToast(`Synced ${res.synced_count} task(s) from Fast IT!`, 'success');
+                pushTelemetry(`DevTask synced (${res.synced_count} items)`);
+                loadState();
+            } else {
+                showToast(res.error || 'DevTask sync failed', 'error');
+            }
+        }
+
+        async function inspectDevTask(id) {
+            setQubitMode('busy', 'INSPECTING // #' + id);
+            showToast(`Fetching full problem scope for #${id}...`, 'info');
+            const res = await api(`/api/devtasks/${id}`);
+            setQubitMode('idle', 'STANDBY // READY');
+            if (res.ok) {
+                showToast(`Loaded full details for Task #${id}`, 'success');
+                loadState();
+            } else {
+                showToast(res.error || 'Failed to inspect task', 'error');
+            }
+        }
+
+        async function changeDevTaskStatus(id, newStatus) {
+            setQubitMode('busy', 'UPDATING // #' + id);
+            showToast(`Updating Task #${id} to ${newStatus}...`, 'info');
+            const res = await api(`/api/devtasks/${id}/status`, { method: 'POST', body: { status: newStatus } });
+            setQubitMode('idle', 'STANDBY // READY');
+            if (res.ok) {
+                showToast(`Task #${id} live status changed to ${res.status_label}!`, 'success');
+                pushTelemetry(`DevTask #${id} -> ${res.status_label}`);
+                loadState();
+            } else {
+                showToast(res.error || 'Status update failed', 'error');
+                loadState();
+            }
+        }
+
+        async function analyzeDevTask(id) {
+            setQubitMode('busy', 'ANALYZING // #' + id);
+            showToast(`Q.U.B.I.T. generating fix plan for #${id}...`, 'info');
+            const res = await api(`/api/devtasks/${id}/analyze`, { method: 'POST' });
+            setQubitMode('idle', 'STANDBY // READY');
+            if (res.ok) {
+                showToast(`AI Fix Plan ready for Task #${id}!`, 'success');
+                pushTelemetry(`AI fix plan synthesized for #${id}`);
+                loadState();
+            } else {
+                showToast(res.error || 'Analysis failed', 'error');
+            }
+        }
+
+        async function postDevTaskComment(id) {
+            const input = document.getElementById(`dt-comment-${id}`);
+            const text = input?.value?.trim();
+            if (!text) return showToast('Write a comment first', 'error');
+            const res = await api(`/api/devtasks/${id}/comment`, { method: 'POST', body: { comment: text } });
+            if (res.ok) {
+                input.value = '';
+                showToast(`Comment posted on Task #${id}!`, 'success');
+                loadState();
+            } else {
+                showToast(res.error || 'Comment failed', 'error');
+            }
         }
 
         function renderTasks() {

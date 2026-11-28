@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DevTaskController;
 use App\Http\Controllers\EmailController;
 use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\TaskController;
@@ -48,6 +49,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/api/youtube/generate-seo', [YoutubeController::class, 'generateSeo'])->name('api.youtube.seo');
     Route::post('/api/youtube/{upload}/publish', [YoutubeController::class, 'publishNow'])->name('api.youtube.publish');
     Route::delete('/api/youtube/{upload}', [YoutubeController::class, 'destroy'])->name('api.youtube.destroy');
+
+    // DevTask Portal Integration (devtask.fastit.com.bd)
+    Route::post('/api/devtasks/sync', [DevTaskController::class, 'sync'])->name('api.devtasks.sync');
+    Route::get('/api/devtasks/{externalId}', [DevTaskController::class, 'detail'])->name('api.devtasks.detail');
+    Route::post('/api/devtasks/{externalId}/status', [DevTaskController::class, 'updateStatus'])->name('api.devtasks.status');
+    Route::post('/api/devtasks/{externalId}/comment', [DevTaskController::class, 'comment'])->name('api.devtasks.comment');
+    Route::post('/api/devtasks/{externalId}/analyze', [DevTaskController::class, 'analyze'])->name('api.devtasks.analyze');
 
     // Settings & Integrations
     Route::post('/api/settings', [IntegrationController::class, 'saveSettings'])->name('api.settings.save');

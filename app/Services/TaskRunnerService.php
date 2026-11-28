@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AssistantTask;
 use App\Models\EmailItem;
 use App\Models\YoutubeUpload;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class TaskRunnerService
@@ -12,6 +13,7 @@ class TaskRunnerService
     public function __construct(
         private GoogleIntegrationService $google,
         private TelegramService $telegram,
+        private DevTaskService $devTasks,
     ) {}
 
     public function runDueTasks(): array
@@ -68,6 +70,14 @@ class TaskRunnerService
                     'warning'
                 );
             }
+        }
+
+        // Auto-sync DevTask portal every 15 minutes and notify Telegram on new assigned tasks
+        if ($this->devTasks->isConfigured() && ! Cache::has('devtask_auto_sync_lock')) {
+            Cache::put('devtask_auto_sync_lock', true, now()->addMinutes(15));
+            $dtRes = $this->devTasks->syncTasks(['pending', 'in_progress', 'on_hold', 'under_review'], true);
+            $summary['devtask_synced'] = $dtRes['synced_count'] ?? 0;
+            $summary['devtask_new'] = $dtRes['new_count'] ?? 0;
         }
 
         return $summary;

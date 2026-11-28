@@ -51,4 +51,10 @@ return [
         'chat_id' => env('TELEGRAM_CHAT_ID'),
     ],
 
+    'devtask' => [
+        'url' => env('DEVTASK_URL', 'https://devtask.fastit.com.bd'),
+        'email' => env('DEVTASK_EMAIL'),
+        'password' => env('DEVTASK_PASSWORD'),
+    ],
+
 ];

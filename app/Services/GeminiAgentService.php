@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AssistantSetting;
 use App\Models\AssistantTask;
 use App\Models\ChatMessage;
+use App\Models\DevTaskItem;
 use App\Models\EmailItem;
 use App\Models\YoutubeUpload;
 use Carbon\Carbon;
@@ -27,6 +28,7 @@ class GeminiAgentService
     public function __construct(
         private GoogleIntegrationService $google,
         private TelegramService $telegram,
+        private DevTaskService $devTasks,
     ) {}
 
     public function getApiKey(): ?string
@@ -51,14 +53,15 @@ Current date & time: {$now}.
 Language: Reply in the same language the user writes in (Banglish, Bangla, or English). Keep responses concise, sharp, luxury-assistant style, and action-oriented.
 
 You have real tools to manage {$ownerName}'s work even when their PC is off:
-- Create, list, schedule, and complete tasks (`create_task`, `list_tasks`, `complete_task`)
+- Manage client work tasks on DevTask portal (`list_devtasks`, `inspect_devtask`, `update_devtask_status`, `add_devtask_comment`) — read pending/on-hold tasks, inspect full problem scope & comments, and change real task status (`pending`, `in_progress`, `on_hold`, `under_review`, `completed`) immediately when asked!
+- Create, list, schedule, and complete personal tasks (`create_task`, `list_tasks`, `complete_task`)
 - Queue & schedule YouTube video uploads with SEO metadata (`queue_youtube_upload`)
 - Check and read emails (`check_emails`) and draft replies for approval (`draft_email_reply`)
 - Send notifications to Dashboard & Telegram (`send_notification`)
 - Check system/integration status (`get_system_status`)
 
 Safety rules:
-1. Whenever the user asks you to schedule a task, set a reminder, upload a YouTube video, check email, draft an email reply, or notify them — ALWAYS use the appropriate tool instead of just pretending!
+1. Whenever the user asks about their office/client tasks, pending/on-hold tasks, a task ID like #281 or #278, or asks to change a task's status — ALWAYS call the DevTask tools (`list_devtasks`, `inspect_devtask`, `update_devtask_status`) directly! When asked to change a DevTask status, execute `update_devtask_status` right away and confirm the exact new status.
 2. Never send an email directly without approval: use `draft_email_reply` so it enters the Approval Queue and notifies {$ownerName}.
 3. If a scheduled time is relative (e.g. "tomorrow 10am", "in 30 minutes"), compute the exact ISO datetime based on Current date & time.
 PROMPT;
@@ -429,6 +432,57 @@ PROMPT;
             ],
             [
                 'type' => 'function',
+                'name' => 'list_devtasks',
+                'description' => 'Sync and list assigned work/client tasks from devtask.fastit.com.bd filtered by status (pending, in_progress, on_hold, under_review, completed, or all).',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'status' => ['type' => 'string', 'enum' => ['active', 'pending', 'in_progress', 'on_hold', 'under_review', 'completed', 'all']],
+                        'refresh' => ['type' => 'boolean', 'description' => 'Set true to fetch live fresh data from devtask.fastit.com.bd'],
+                    ],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'name' => 'inspect_devtask',
+                'description' => 'Fetch full problem description, client URL, deadline, and discussion comments for a specific DevTask ID (e.g. 281 or 278).',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'task_id' => ['type' => 'integer', 'description' => 'Numeric DevTask ID (e.g. 281)'],
+                    ],
+                    'required' => ['task_id'],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'name' => 'update_devtask_status',
+                'description' => 'Change the live status of a DevTask on devtask.fastit.com.bd and optionally add a progress comment.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'task_id' => ['type' => 'integer', 'description' => 'Numeric DevTask ID (e.g. 281)'],
+                        'status' => ['type' => 'string', 'enum' => ['pending', 'in_progress', 'on_hold', 'under_review', 'completed']],
+                        'comment' => ['type' => 'string', 'description' => 'Optional progress note/comment to post along with status change'],
+                    ],
+                    'required' => ['task_id', 'status'],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'name' => 'add_devtask_comment',
+                'description' => 'Post a discussion comment or progress update on a specific DevTask ID on devtask.fastit.com.bd.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'task_id' => ['type' => 'integer', 'description' => 'Numeric DevTask ID'],
+                        'comment' => ['type' => 'string', 'description' => 'Comment text to post'],
+                    ],
+                    'required' => ['task_id', 'comment'],
+                ],
+            ],
+            [
+                'type' => 'function',
                 'name' => 'get_system_status',
                 'description' => 'Check status of Gemini AI, Google OAuth (Gmail/YouTube), Telegram Bot, pending tasks, and unread emails.',
                 'parameters' => [
@@ -450,6 +504,10 @@ PROMPT;
                 'draft_email_reply' => $this->toolDraftEmailReply($args),
                 'queue_youtube_upload' => $this->toolQueueYoutubeUpload($args),
                 'send_notification' => $this->toolSendNotification($args),
+                'list_devtasks' => $this->toolListDevTasks($args),
+                'inspect_devtask' => $this->toolInspectDevTask($args),
+                'update_devtask_status' => $this->toolUpdateDevTaskStatus($args),
+                'add_devtask_comment' => $this->toolAddDevTaskComment($args),
                 'get_system_status' => $this->toolGetSystemStatus(),
                 default => ['ok' => false, 'error' => "Unknown tool: {$name}"],
             };
@@ -640,6 +698,75 @@ PROMPT;
         ];
     }
 
+    private function toolListDevTasks(array $args): array
+    {
+        $status = $args['status'] ?? 'active';
+        $refresh = (bool) ($args['refresh'] ?? true);
+
+        $syncRes = null;
+        if ($this->devTasks->isConfigured() && ($refresh || DevTaskItem::count() === 0)) {
+            $fetchStatuses = match ($status) {
+                'completed' => ['completed'],
+                'all' => ['pending', 'in_progress', 'on_hold', 'under_review', 'completed'],
+                'pending', 'in_progress', 'on_hold', 'under_review' => [$status],
+                default => ['pending', 'in_progress', 'on_hold', 'under_review'],
+            };
+            $syncRes = $this->devTasks->syncTasks($fetchStatuses, false);
+        }
+
+        $q = DevTaskItem::query()->orderByDesc('external_id')->limit(25);
+        if ($status === 'active') {
+            $q->whereIn('status', ['pending', 'in_progress', 'on_hold', 'under_review']);
+        } elseif ($status !== 'all') {
+            $q->where('status', $status);
+        }
+
+        $tabCounts = json_decode((string) AssistantSetting::getValue('devtask_tab_counts', '{}'), true) ?: [];
+
+        return [
+            'ok' => true,
+            'devtask_connected' => $this->devTasks->isConfigured(),
+            'sync_result' => $syncRes,
+            'tab_counts' => $tabCounts,
+            'tasks' => $q->get(['external_id', 'title', 'client_name', 'client_url', 'task_type', 'priority', 'status', 'deadline_text', 'deadline_relative', 'assignee'])->toArray(),
+        ];
+    }
+
+    private function toolInspectDevTask(array $args): array
+    {
+        $id = (int) ($args['task_id'] ?? 0);
+        if ($id <= 0) {
+            return ['ok' => false, 'error' => 'Valid numeric task_id is required.'];
+        }
+
+        return $this->devTasks->fetchTaskDetail($id);
+    }
+
+    private function toolUpdateDevTaskStatus(array $args): array
+    {
+        $id = (int) ($args['task_id'] ?? 0);
+        $status = (string) ($args['status'] ?? '');
+        $comment = isset($args['comment']) ? (string) $args['comment'] : null;
+
+        if ($id <= 0 || $status === '') {
+            return ['ok' => false, 'error' => 'Both task_id and status are required.'];
+        }
+
+        return $this->devTasks->updateTaskStatus($id, $status, $comment);
+    }
+
+    private function toolAddDevTaskComment(array $args): array
+    {
+        $id = (int) ($args['task_id'] ?? 0);
+        $comment = trim((string) ($args['comment'] ?? ''));
+
+        if ($id <= 0 || $comment === '') {
+            return ['ok' => false, 'error' => 'Both task_id and comment are required.'];
+        }
+
+        return $this->devTasks->postComment($id, $comment);
+    }
+
     private function toolGetSystemStatus(): array
     {
         return [
@@ -648,6 +775,8 @@ PROMPT;
             'gemini_model' => $this->getModel(),
             'google_connected' => $this->google->isConnected(),
             'telegram_connected' => $this->telegram->isConfigured(),
+            'devtask_connected' => $this->devTasks->isConfigured(),
+            'devtask_active_count' => DevTaskItem::whereIn('status', ['pending', 'in_progress', 'on_hold', 'under_review'])->count(),
             'pending_tasks' => AssistantTask::whereIn('status', ['pending', 'scheduled'])->count(),
             'awaiting_approval' => AssistantTask::where('status', 'awaiting_approval')->count(),
             'unread_emails' => EmailItem::whereIn('status', ['unread', 'summarized', 'draft_ready'])->count(),
