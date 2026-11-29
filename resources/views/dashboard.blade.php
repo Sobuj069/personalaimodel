@@ -150,19 +150,34 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
         .h-dvh-app { height: 100vh; height: 100dvh; }
-        /* TALK MODE: only Q.U.B.I.T. robot + conversation visible */
+        /* TALK MODE: seamless same background, only Q.U.B.I.T. robot + conversation visible */
         body.talk-mode .talk-hide { display: none !important; }
         body.talk-mode #qubit-side-panel {
             display: flex !important;
             width: 100%;
-            max-width: 420px;
+            max-width: 400px;
             justify-content: center;
-            border-left: 0;
+            align-items: center;
+            background: transparent !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border: none !important;
+            box-shadow: none !important;
         }
-        body.talk-mode #qubit-core-box { transform: scale(1.12); }
+        body.talk-mode #qubit-core-box {
+            background: transparent !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border: none !important;
+            box-shadow: none !important;
+            clip-path: none !important;
+            padding: 0 !important;
+            transform: scale(1.45);
+        }
         body.talk-mode #talk-exit-btn { display: inline-flex !important; }
         @media (max-width: 1023px) {
-            body.talk-mode #qubit-side-panel { max-width: none; height: 42vh; flex: none; }
+            body.talk-mode #qubit-side-panel { max-width: none; height: 34vh; flex: none; }
+            body.talk-mode #qubit-core-box { transform: scale(1.1); }
             body.talk-mode .tab-panel.active { flex: 1; }
         }
         #talk-exit-btn { display: none; }
@@ -826,7 +841,7 @@
         <aside id="qubit-side-panel" class="hidden lg:flex w-72 bg-[#0a0804]/62 backdrop-blur-md border-l border-[#d4af37]/30 flex-col p-4 gap-4 shrink-0 overflow-y-auto">
             <!-- Animated 24K Gold Q.U.B.I.T. Mini Companion Robot -->
             <div id="qubit-core-box" class="hud-card p-5 flex flex-col items-center text-center">
-                <div class="text-[10px] font-mono-hud tracking-[0.25em] text-[#f5d061]/85 uppercase mb-2">
+                <div class="talk-hide text-[10px] font-mono-hud tracking-[0.25em] text-[#f5d061]/85 uppercase mb-2">
                     Q.U.B.I.T. // COMPANION ONLINE
                 </div>
                 <div class="my-1">
@@ -834,7 +849,7 @@
                 </div>
 
                 <!-- Gold Equalizer Bars -->
-                <div id="qubit-eq" class="flex items-end justify-center gap-1.5 h-6 mt-2">
+                <div id="qubit-eq" class="talk-hide flex items-end justify-center gap-1.5 h-6 mt-2">
                     <div class="eq-bar"></div>
                     <div class="eq-bar"></div>
                     <div class="eq-bar"></div>
@@ -842,10 +857,10 @@
                     <div class="eq-bar"></div>
                 </div>
 
-                <div id="qubit-state-label" class="font-hud text-xs tracking-[0.22em] text-[#ffe28a] mt-2">
+                <div id="qubit-state-label" class="talk-hide font-hud text-xs tracking-[0.22em] text-[#ffe28a] mt-2">
                     STANDBY // READY
                 </div>
-                <div class="text-[11px] font-mono-hud text-amber-200/60 mt-1">
+                <div class="talk-hide text-[11px] font-mono-hud text-amber-200/60 mt-1">
                     Click me to say hi, Boss! 💛
                 </div>
             </div>
