@@ -67,13 +67,17 @@ class GoogleIntegrationService
 
     public function exchangeCodeForTokens(string $code): array
     {
-        $response = Http::asForm()->timeout(20)->post('https://oauth2.googleapis.com/token', [
-            'code' => $code,
-            'client_id' => $this->getClientId(),
-            'client_secret' => $this->getClientSecret(),
-            'redirect_uri' => $this->getRedirectUri(),
-            'grant_type' => 'authorization_code',
-        ]);
+        $response = Http::asForm()
+            ->withOptions(['force_ip_resolve' => 'v4'])
+            ->connectTimeout(8)
+            ->timeout(20)
+            ->post('https://oauth2.googleapis.com/token', [
+                'code' => $code,
+                'client_id' => $this->getClientId(),
+                'client_secret' => $this->getClientSecret(),
+                'redirect_uri' => $this->getRedirectUri(),
+                'grant_type' => 'authorization_code',
+            ]);
 
         $data = $response->json() ?? [];
         if (! $response->successful() || empty($data['access_token'])) {
@@ -99,12 +103,16 @@ class GoogleIntegrationService
             return $accessToken;
         }
 
-        $response = Http::asForm()->timeout(20)->post('https://oauth2.googleapis.com/token', [
-            'client_id' => $this->getClientId(),
-            'client_secret' => $this->getClientSecret(),
-            'refresh_token' => $refreshToken,
-            'grant_type' => 'refresh_token',
-        ]);
+        $response = Http::asForm()
+            ->withOptions(['force_ip_resolve' => 'v4'])
+            ->connectTimeout(8)
+            ->timeout(20)
+            ->post('https://oauth2.googleapis.com/token', [
+                'client_id' => $this->getClientId(),
+                'client_secret' => $this->getClientSecret(),
+                'refresh_token' => $refreshToken,
+                'grant_type' => 'refresh_token',
+            ]);
 
         $data = $response->json() ?? [];
         if ($response->successful() && ! empty($data['access_token'])) {
@@ -128,64 +136,172 @@ class GoogleIntegrationService
         AssistantSetting::setValue('google_token_expires_at', now()->addSeconds(max(60, $expiresIn - 60))->toIso8601String());
     }
 
-    public function syncGmailInbox(int $limit = 10): array
+    public function syncGmailInbox(int $limit = 15, ?string $extraQuery = null): array
     {
         $token = $this->getValidAccessToken();
         if (! $token) {
             return ['ok' => false, 'error' => 'Google account not connected. Connect Gmail in Integrations tab.'];
         }
 
-        $listResponse = Http::withToken($token)->timeout(20)
-            ->get('https://gmail.googleapis.com/gmail/v1/users/me/messages', [
-                'q' => 'in:inbox is:unread',
-                'maxResults' => $limit,
-            ]);
+        $limit = max(5, min(25, $limit));
 
-        if (! $listResponse->successful()) {
-            return ['ok' => false, 'error' => $listResponse->json('error.message') ?? 'Failed to fetch Gmail list'];
+        // Fetch live unread + latest inbox (and optional keyword search) in parallel (~200ms total)
+        $listResponses = Http::pool(function ($pool) use ($token, $limit, $extraQuery) {
+            $reqs = [
+                $pool->as('unread')
+                    ->withToken($token)
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(6)
+                    ->timeout(15)
+                    ->get('https://gmail.googleapis.com/gmail/v1/users/me/messages', [
+                        'q' => 'in:inbox is:unread',
+                        'maxResults' => $limit,
+                    ]),
+                $pool->as('recent')
+                    ->withToken($token)
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(6)
+                    ->timeout(15)
+                    ->get('https://gmail.googleapis.com/gmail/v1/users/me/messages', [
+                        'q' => 'in:inbox',
+                        'maxResults' => min(10, $limit),
+                    ]),
+            ];
+
+            if ($extraQuery && trim($extraQuery) !== '') {
+                $reqs[] = $pool->as('search')
+                    ->withToken($token)
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(6)
+                    ->timeout(15)
+                    ->get('https://gmail.googleapis.com/gmail/v1/users/me/messages', [
+                        'q' => trim($extraQuery),
+                        'maxResults' => 8,
+                    ]);
+            }
+
+            return $reqs;
+        });
+
+        $unreadResp = $listResponses['unread'] ?? null;
+        if (! $unreadResp || $unreadResp instanceof \Throwable || ! $unreadResp->successful()) {
+            $err = ($unreadResp && ! ($unreadResp instanceof \Throwable))
+                ? ($unreadResp->json('error.message') ?? 'Failed to fetch Gmail list')
+                : 'Gmail connection timeout';
+
+            return ['ok' => false, 'error' => $err];
         }
 
-        $messages = $listResponse->json('messages') ?? [];
+        $unreadMessages = $unreadResp->json('messages') ?? [];
+        $liveUnreadIds = collect($unreadMessages)->pluck('id')->filter()->values()->all();
+
+        $recentMessages = [];
+        $recentResp = $listResponses['recent'] ?? null;
+        if ($recentResp && ! ($recentResp instanceof \Throwable) && $recentResp->successful()) {
+            $recentMessages = $recentResp->json('messages') ?? [];
+        }
+
+        $searchMessages = [];
+        $searchResp = $listResponses['search'] ?? null;
+        if ($searchResp && ! ($searchResp instanceof \Throwable) && $searchResp->successful()) {
+            $searchMessages = $searchResp->json('messages') ?? [];
+        }
+
+        $allIds = collect(array_merge($unreadMessages, $recentMessages, $searchMessages))
+            ->pluck('id')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        // Reconcile existing DB items against live Gmail unread state so old read emails never show as unread
+        if (! empty($liveUnreadIds)) {
+            EmailItem::query()
+                ->whereNotNull('gmail_message_id')
+                ->whereIn('status', ['unread', 'summarized'])
+                ->whereNotIn('gmail_message_id', $liveUnreadIds)
+                ->update(['status' => 'read']);
+
+            EmailItem::query()
+                ->whereIn('gmail_message_id', $liveUnreadIds)
+                ->where('status', 'read')
+                ->update(['status' => 'unread']);
+        } else {
+            EmailItem::query()
+                ->whereNotNull('gmail_message_id')
+                ->whereIn('status', ['unread', 'summarized'])
+                ->update(['status' => 'read']);
+        }
+
+        $existingIds = empty($allIds)
+            ? []
+            : EmailItem::whereIn('gmail_message_id', $allIds)->pluck('gmail_message_id')->all();
+
+        $missingIds = array_values(array_diff($allIds, $existingIds));
         $synced = 0;
 
-        foreach ($messages as $msg) {
-            $msgId = $msg['id'] ?? null;
-            if (! $msgId || EmailItem::where('gmail_message_id', $msgId)->exists()) {
-                continue;
+        // Fetch all newly arrived email details in parallel (~0.4s instead of 10s!)
+        if (! empty($missingIds)) {
+            $detailResponses = Http::pool(function ($pool) use ($token, $missingIds) {
+                $reqs = [];
+                foreach ($missingIds as $msgId) {
+                    $reqs[] = $pool->as($msgId)
+                        ->withToken($token)
+                        ->withOptions(['force_ip_resolve' => 'v4'])
+                        ->connectTimeout(6)
+                        ->timeout(15)
+                        ->get("https://gmail.googleapis.com/gmail/v1/users/me/messages/{$msgId}", ['format' => 'full']);
+                }
+
+                return $reqs;
+            });
+
+            foreach ($missingIds as $msgId) {
+                $resp = $detailResponses[$msgId] ?? null;
+                if (! $resp || $resp instanceof \Throwable || ! $resp->successful()) {
+                    continue;
+                }
+
+                $detail = $resp->json();
+                if (! is_array($detail)) {
+                    continue;
+                }
+
+                $headers = collect($detail['payload']['headers'] ?? [])
+                    ->mapWithKeys(fn ($h) => [strtolower($h['name']) => $h['value']]);
+
+                $fromRaw = $headers->get('from', 'unknown@example.com');
+                [$fromName, $fromEmail] = $this->parseFromHeader($fromRaw);
+                $body = $this->extractPlainBody($detail['payload'] ?? []) ?: ($detail['snippet'] ?? '');
+                $labels = $detail['labelIds'] ?? [];
+                $isUnread = in_array('UNREAD', $labels, true) || in_array($msgId, $liveUnreadIds, true);
+
+                EmailItem::updateOrCreate(
+                    ['gmail_message_id' => $msgId],
+                    [
+                        'thread_id' => $detail['threadId'] ?? null,
+                        'from_email' => $fromEmail,
+                        'from_name' => $fromName,
+                        'subject' => $headers->get('subject', '(No Subject)'),
+                        'snippet' => $detail['snippet'] ?? '',
+                        'body' => mb_substr($body, 0, 8000),
+                        'status' => $isUnread ? 'unread' : 'read',
+                        'received_at' => isset($detail['internalDate'])
+                            ? Carbon::createFromTimestampMs((int) $detail['internalDate'])
+                            : now(),
+                    ]
+                );
+                $synced++;
             }
-
-            $detail = Http::withToken($token)->timeout(20)
-                ->get("https://gmail.googleapis.com/gmail/v1/users/me/messages/{$msgId}", ['format' => 'full'])
-                ->json();
-
-            if (! is_array($detail)) {
-                continue;
-            }
-
-            $headers = collect($detail['payload']['headers'] ?? [])
-                ->mapWithKeys(fn ($h) => [strtolower($h['name']) => $h['value']]);
-
-            $fromRaw = $headers->get('from', 'unknown@example.com');
-            [$fromName, $fromEmail] = $this->parseFromHeader($fromRaw);
-            $body = $this->extractPlainBody($detail['payload'] ?? []) ?: ($detail['snippet'] ?? '');
-
-            EmailItem::create([
-                'gmail_message_id' => $msgId,
-                'thread_id' => $detail['threadId'] ?? null,
-                'from_email' => $fromEmail,
-                'from_name' => $fromName,
-                'subject' => $headers->get('subject', '(No Subject)'),
-                'snippet' => $detail['snippet'] ?? '',
-                'body' => mb_substr($body, 0, 8000),
-                'status' => 'unread',
-                'received_at' => isset($detail['internalDate'])
-                    ? Carbon::createFromTimestampMs((int) $detail['internalDate'])
-                    : now(),
-            ]);
-            $synced++;
         }
 
-        return ['ok' => true, 'synced' => $synced, 'total_unread' => count($messages)];
+        return [
+            'ok' => true,
+            'synced' => $synced,
+            'total_unread' => count($liveUnreadIds),
+            'live_unread_ids' => $liveUnreadIds,
+            'synced_at' => now()->toIso8601String(),
+        ];
     }
 
     public function sendEmailReply(EmailItem $email, string $replyText): array
@@ -218,7 +334,10 @@ class GoogleIntegrationService
             $payload['threadId'] = $email->thread_id;
         }
 
-        $response = Http::withToken($token)->timeout(20)
+        $response = Http::withToken($token)
+            ->withOptions(['force_ip_resolve' => 'v4'])
+            ->connectTimeout(6)
+            ->timeout(20)
             ->post('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', $payload);
 
         if (! $response->successful()) {

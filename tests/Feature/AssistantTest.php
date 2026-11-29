@@ -146,4 +146,77 @@ class AssistantTest extends TestCase
         $ytRes->assertOk()->assertJsonPath('ok', true);
         $this->assertSame(1, YoutubeUpload::count());
     }
+
+    public function test_email_chat_forces_live_gmail_sync_and_reconciles_read_status(): void
+    {
+        $user = User::factory()->create();
+        config(['services.groq.api_key' => null, 'services.gemini.model' => 'gemini-3.5-flash-lite']);
+        AssistantSetting::setValue('gemini_api_key', 'fake-test-key', true);
+        AssistantSetting::setValue('google_access_token', 'fake-google-token', true);
+        AssistantSetting::setValue('google_token_expires_at', now()->addHour()->toIso8601String());
+
+        // Pre-existing old unread email in local DB that has since been read in Gmail
+        $oldMail = EmailItem::create([
+            'gmail_message_id' => 'msg_old_read',
+            'from_name' => 'Google',
+            'from_email' => 'no-reply@accounts.google.com',
+            'subject' => '2-Step Verification turned on',
+            'snippet' => 'Old notification',
+            'status' => 'unread',
+            'received_at' => now()->subDay(),
+        ]);
+
+        Http::fake([
+            'gmail.googleapis.com/gmail/v1/users/me/messages?*' => Http::response([
+                'messages' => [
+                    ['id' => 'msg_new_today'],
+                ],
+            ], 200),
+            'gmail.googleapis.com/gmail/v1/users/me/messages/msg_new_today*' => Http::response([
+                'id' => 'msg_new_today',
+                'threadId' => 'thread_new',
+                'labelIds' => ['INBOX', 'UNREAD'],
+                'snippet' => 'Ki obostha',
+                'internalDate' => (string) (now()->getTimestampMs()),
+                'payload' => [
+                    'headers' => [
+                        ['name' => 'From', 'value' => 'Johirul islam Sobuj <sobuj@example.com>'],
+                        ['name' => 'Subject', 'value' => 'Hello'],
+                    ],
+                    'mimeType' => 'text/plain',
+                    'body' => ['data' => rtrim(strtr(base64_encode('Ki obostha'), '+/', '-_'), '=')],
+                ],
+            ], 200),
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'status' => 'completed',
+                'steps' => [
+                    [
+                        'type' => 'model_output',
+                        'content' => [
+                            ['type' => 'text', 'text' => 'আপনার ১টি নতুন আনরিড ইমেইল এসেছে Johirul islam Sobuj এর কাছ থেকে: Hello - Ki obostha।'],
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $res = $this->actingAs($user)->postJson('/api/chat', [
+            'message' => 'Amar unread email gulo check kore summary dao',
+        ]);
+
+        $res->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('tools_used.0.name', 'check_emails')
+            ->assertJsonPath('tools_used.0.result.unread_count', 1)
+            ->assertJsonPath('tools_used.0.result.emails.0.subject', 'Hello');
+
+        // Old already-read mail reconciled from unread -> read, new today's mail synced as unread
+        $this->assertSame('read', $oldMail->fresh()->status);
+        $this->assertDatabaseHas('email_items', [
+            'gmail_message_id' => 'msg_new_today',
+            'from_name' => 'Johirul islam Sobuj',
+            'subject' => 'Hello',
+            'status' => 'unread',
+        ]);
+    }
 }

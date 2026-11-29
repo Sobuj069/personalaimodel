@@ -84,7 +84,7 @@ class DashboardController extends Controller
             ],
             'messages' => ChatMessage::where('session_id', 'default')->latest('id')->limit(40)->get()->reverse()->values(),
             'tasks' => AssistantTask::latest('id')->limit(40)->get(),
-            'emails' => EmailItem::latest('id')->limit(30)->get(),
+            'emails' => EmailItem::orderByDesc('received_at')->latest('id')->limit(30)->get(),
             'youtube_uploads' => YoutubeUpload::latest('id')->limit(25)->get(),
             'dev_tasks' => DevTaskItem::orderByDesc('external_id')->limit(50)->get(),
             'devtask_counts' => $devCounts,

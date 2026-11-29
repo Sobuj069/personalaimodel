@@ -14,7 +14,7 @@ class EmailController extends Controller
 {
     public function sync(GoogleIntegrationService $google): JsonResponse
     {
-        $result = $google->syncGmailInbox(10);
+        $result = $google->syncGmailInbox(15);
 
         return response()->json($result, $result['ok'] ? 200 : 422);
     }

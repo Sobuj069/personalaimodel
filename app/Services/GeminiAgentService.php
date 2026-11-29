@@ -115,7 +115,10 @@ STRICT RESPONSE RULES (NEVER VIOLATE):
 3. Be ultra-concise, direct, and natural (2-5 short lines max unless asked for full details). No filler intros ("Niche dewa holo"), no generic outros ("Onno kono sahajjo lagle bolben"), no `###` headings, no `---` dividers.
 4. Language rule: If the user writes in Bangla or Banglish, ALWAYS reply in natural, clean conversational Bangladeshi Bengali script (বাংলা বর্ণমালা) so the response is immediately readable and crystal-clear for Bangla female voice playback (zero translation delay!). If the user writes pure English, reply in concise English.
 5. When asked to change a DevTask status (e.g., #281 to In Progress / Completed), execute `update_devtask_status` immediately and confirm in 1 short sentence.
-6. Email workflow: First draft replies using `draft_email_reply` (puts it in Approval Queue). THE MOMENT {$ownerName} approves in chat or voice (e.g., "approve kore dao", "tumi approve kor do", "send kore dao", "pathiye dao", "yes send it", "approve"), IMMEDIATELY call `approve_and_execute_task` to approve and send it right away — NEVER refuse by saying you cannot approve!
+6. Email & Live Data workflow (CRITICAL!):
+   - NEVER answer Gmail, Email, or DevTask questions from older chat history! ALWAYS use ONLY the LIVE data fetched in the current turn (`LIVE GMAIL INBOX SNAPSHOT` / `check_emails` / `list_devtasks`).
+   - When listing unread emails, report EVERY live unread email accurately (sender name, subject, short message preview, time). If there is a real human/personal/client unread email (not automated Google alert) and the user asked to draft a reply, call `draft_email_reply` with its exact `email_id`.
+   - THE MOMENT {$ownerName} approves in chat or voice (e.g., "approve kore dao", "tumi approve kor do", "send kore dao", "pathiye dao", "yes send it", "approve"), IMMEDIATELY call `approve_and_execute_task` to approve and send it right away — NEVER refuse by saying you cannot approve!
 7. LIVE GOOGLE / WEB SEARCH & ZERO-HALLUCINATION RULE (CRITICAL!):
    - For ANY question OR follow-up question about people, politicians, leaders, news, prices, weather, sports, technology, or current events — ALWAYS call `search_web` FIRST!
    - Always expand abbreviations & fix Banglish spelling into clean standard English in your `search_web` query (e.g., "bd er prime minister k?" -> query "Prime Minister of Bangladesh"; "sekh hasina" -> "Sheikh Hasina"; "tarek rahoman" -> "Tarique Rahman").
@@ -168,9 +171,41 @@ PROMPT;
             $cleanTurns[] = ['role' => $role, 'content' => $msg->content];
         }
 
-        // Guaranteed code-level live web grounding for factual/person/news queries so the LLM can NEVER skip search & hallucinate!
+        // Guaranteed code-level LIVE grounding for Gmail, DevTasks, and Web Search so the LLM NEVER answers from stale chat history!
         $autoSearchTools = [];
-        if ($this->shouldAutoWebSearch($userMessage)) {
+        $lastIdx = count($cleanTurns) - 1;
+        $nowLabel = now()->format('Y-m-d H:i:s T');
+
+        if ($this->shouldAutoCheckEmails($userMessage)) {
+            $emailQuery = $this->extractEmailSearchQuery($userMessage);
+            $emailArgs = ['limit' => 15];
+            if ($emailQuery !== null) {
+                $emailArgs['query'] = $emailQuery;
+            }
+            $emailRes = $this->toolCheckEmails($emailArgs);
+            $autoSearchTools[] = [
+                'name' => 'check_emails',
+                'arguments' => $emailArgs,
+                'result' => $emailRes,
+            ];
+            if ($lastIdx >= 0) {
+                $emailJson = json_encode($emailRes, JSON_UNESCAPED_UNICODE);
+                $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE GMAIL INBOX SNAPSHOT FETCHED RIGHT NOW AT {$nowLabel} — ANSWER STRICTLY FROM THIS LIVE DATA AND COMPLETELY IGNORE ANY OLDER EMAIL REPLIES IN PREVIOUS CHAT TURNS]:\n{$emailJson}";
+            }
+        } elseif ($this->shouldAutoCheckDevTasks($userMessage)) {
+            $dtStatus = $this->detectDevTaskStatus($userMessage);
+            $dtArgs = ['status' => $dtStatus, 'refresh' => true];
+            $dtRes = $this->toolListDevTasks($dtArgs);
+            $autoSearchTools[] = [
+                'name' => 'list_devtasks',
+                'arguments' => $dtArgs,
+                'result' => $dtRes,
+            ];
+            if ($lastIdx >= 0) {
+                $dtJson = json_encode($dtRes, JSON_UNESCAPED_UNICODE);
+                $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE DEVTASK PORTAL SNAPSHOT FETCHED RIGHT NOW AT {$nowLabel} — ANSWER STRICTLY FROM THIS LIVE DATA AND COMPLETELY IGNORE OLDER DEVTASK REPLIES IN PREVIOUS CHAT TURNS]:\n{$dtJson}";
+            }
+        } elseif ($this->shouldAutoWebSearch($userMessage)) {
             $searchQuery = $this->buildCleanSearchQuery($userMessage);
             $searchRes = $this->webSearch->search($searchQuery, 6);
             if (! empty($searchRes['ok']) && ! empty($searchRes['results'])) {
@@ -180,7 +215,6 @@ PROMPT;
                     'result' => $searchRes,
                 ];
                 $factsJson = json_encode($searchRes['results'], JSON_UNESCAPED_UNICODE);
-                $lastIdx = count($cleanTurns) - 1;
                 if ($lastIdx >= 0) {
                     $cleanTurns[$lastIdx]['content'] .= "\n\n[VERIFIED LIVE SEARCH RESULTS FOR \"{$searchQuery}\" — ANSWER STRICTLY USING ONLY THESE LIVE FACTS, DO NOT INVENT OR CONTRADICT ANY FACT]:\n{$factsJson}";
                 }
@@ -767,6 +801,114 @@ PROMPT;
     }
 
     /**
+     * Detect if the user is asking about Gmail / emails / client inbox messages so we ALWAYS fetch live Gmail data first.
+     */
+    private function shouldAutoCheckEmails(string $message): bool
+    {
+        $m = mb_strtolower(trim($message));
+        if ($m === '') {
+            return false;
+        }
+
+        // Pure approval/send confirmation (no check/inbox/summary request) -> let approve_and_execute_task handle it directly
+        if (preg_match('/\b(approve|confirm|pathiye|send kore)\b/i', $m)
+            && ! preg_match('/\b(check|summary|unread|inbox|sync|list|dekho|dekha|kono|notun|new|latest|ajker|today)\b/i', $m)
+        ) {
+            return false;
+        }
+
+        // Explicit email/gmail/inbox mentions (English, Banglish, Bangla)
+        if (preg_match('/(\b(email|emails|mail|mails|gmail|inbox|unread)\b|ইমেইল|মেইল|ইনবক্স|জিমেইল)/iu', $m)) {
+            return true;
+        }
+
+        // Client message check queries (e.g. "Iconic care message check")
+        if (preg_match('/\b(message|messages|msg)\b/i', $m)
+            && preg_match('/\b(check|client|inbox|unread|summary|reply|read|dekho|asche|aschy|eseche)\b/i', $m)
+        ) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Extract an optional Gmail search keyword/client name when the user asks about a specific sender or topic.
+     */
+    private function extractEmailSearchQuery(string $message): ?string
+    {
+        // Strip standard command words; if meaningful specific words remain (e.g. "Iconic care", "Johirul"), use them for live Gmail search
+        $clean = preg_replace('/[^\p{L}\p{N}\s@._-]/u', ' ', $message);
+        $stopPattern = '/\b(amar|amr|amader|my|your|the|a|an|and|or|to|for|from|in|on|of|with|is|are|was|were|be|have|has|any|all|please|pls|check|kore|koro|kora|summary|dao|daw|de|ar|dorkar|hole|reply|draft|approval|approve|pathao|pathiye|send|me|unread|read|email|emails|mail|mails|gmail|inbox|message|messages|msg|person|client|new|notun|latest|ajker|ajk|today|gulo|gulor|kon|kono|ki|asche|aschy|eseche|nai|dekho|dekha|bolo|janaw|status)\b/i';
+        $clean = preg_replace($stopPattern, ' ', (string) $clean);
+        $clean = trim(preg_replace('/\s+/', ' ', (string) $clean));
+
+        if (mb_strlen($clean) < 3) {
+            return null;
+        }
+
+        // Deduplicate repeated voice transcription words (e.g., "Iconic care Iconic care" -> "Iconic care")
+        $words = preg_split('/\s+/u', $clean) ?: [];
+        $unique = [];
+        $seen = [];
+        foreach ($words as $w) {
+            $lw = mb_strtolower($w);
+            if (! isset($seen[$lw])) {
+                $seen[$lw] = true;
+                $unique[] = $w;
+            }
+        }
+        $query = trim(implode(' ', array_slice($unique, 0, 4)));
+
+        return mb_strlen($query) >= 3 ? $query : null;
+    }
+
+    /**
+     * Detect if the user is asking to list/check DevTasks so we ALWAYS fetch fresh live DevTask portal data.
+     */
+    private function shouldAutoCheckDevTasks(string $message): bool
+    {
+        $m = mb_strtolower(trim($message));
+        if (! preg_match('/\b(devtask|devtasks|dev\s*task|dev\s*tasks)\b/i', $m)) {
+            return false;
+        }
+
+        // Skip auto-list if user is inspecting/updating a specific task ID (#281)
+        if (preg_match('/#\d+|\b\d{2,5}\b/', $m)
+            && preg_match('/\b(status|update|complete|completed|progress|hold|review|comment|inspect|detail|details|mark|change|move|koro|kor)\b/i', $m)
+        ) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private function detectDevTaskStatus(string $message): string
+    {
+        $m = mb_strtolower($message);
+        if (str_contains($m, 'pending')) {
+            return 'pending';
+        }
+        if (str_contains($m, 'in progress') || str_contains($m, 'in_progress')) {
+            return 'in_progress';
+        }
+        if (str_contains($m, 'hold')) {
+            return 'on_hold';
+        }
+        if (str_contains($m, 'review')) {
+            return 'under_review';
+        }
+        if (str_contains($m, 'completed') || str_contains($m, 'done')) {
+            return 'completed';
+        }
+        if (str_contains($m, 'all') || str_contains($m, 'shob') || str_contains($m, 'sob')) {
+            return 'all';
+        }
+
+        return 'active';
+    }
+
+    /**
      * Detect if a message is a general-knowledge / factual / person / news query that MUST be grounded via live web search.
      */
     private function shouldAutoWebSearch(string $message): bool
@@ -1097,11 +1239,12 @@ PROMPT;
             [
                 'type' => 'function',
                 'name' => 'check_emails',
-                'description' => 'Sync Gmail (if connected) and retrieve recent unread or pending emails from the inbox.',
+                'description' => 'Sync Gmail LIVE right now (if connected) and retrieve latest unread and recent inbox emails, optionally searching Gmail by sender or keyword.',
                 'parameters' => [
                     'type' => 'object',
                     'properties' => [
-                        'limit' => ['type' => 'integer', 'description' => 'Number of emails to retrieve (default 5)'],
+                        'limit' => ['type' => 'integer', 'description' => 'Number of emails to retrieve (default 15)'],
+                        'query' => ['type' => 'string', 'description' => 'Optional Gmail search query (e.g. sender name, client name, or subject keyword)'],
                     ],
                 ],
             ],
@@ -1345,27 +1488,78 @@ PROMPT;
 
     private function toolCheckEmails(array $args): array
     {
-        $limit = max(1, min(15, (int) ($args['limit'] ?? 5)));
+        $limit = max(5, min(20, (int) ($args['limit'] ?? 15)));
+        $query = isset($args['query']) ? trim((string) $args['query']) : null;
+        if ($query === '') {
+            $query = null;
+        }
         $syncStatus = null;
 
-        // Smart 2-minute cache so chatting about emails is instant (5ms) instead of 10s of Gmail API calls
-        if ($this->google->isConnected() && (! Cache::has('gmail_recent_sync') || EmailItem::count() === 0)) {
-            $syncStatus = $this->google->syncGmailInbox($limit);
-            Cache::put('gmail_recent_sync', true, now()->addMinutes(2));
+        // ALWAYS sync live from Gmail (parallel Http::pool() makes it < 0.7s, zero stale data!)
+        if ($this->google->isConnected()) {
+            $syncStatus = $this->google->syncGmailInbox($limit, $query);
         }
 
-        $emails = EmailItem::query()
+        $formatEmail = fn (EmailItem $e) => [
+            'id' => $e->id,
+            'from_name' => $e->from_name,
+            'from_email' => $e->from_email,
+            'subject' => $e->subject,
+            'snippet' => $e->snippet,
+            'body_preview' => mb_substr(trim((string) ($e->body ?: $e->snippet)), 0, 350),
+            'status' => $e->status,
+            'received_at' => $e->received_at?->setTimezone(config('app.timezone'))->format('Y-m-d h:i A'),
+        ];
+
+        $unreadEmails = EmailItem::query()
             ->whereIn('status', ['unread', 'summarized', 'draft_ready'])
-            ->latest('received_at')
+            ->orderByDesc('received_at')
+            ->latest('id')
             ->limit($limit)
-            ->get(['id', 'from_name', 'from_email', 'subject', 'snippet', 'status', 'received_at'])
-            ->toArray();
+            ->get()
+            ->map($formatEmail)
+            ->values()
+            ->all();
+
+        $recentReadEmails = EmailItem::query()
+            ->whereIn('status', ['read', 'replied'])
+            ->orderByDesc('received_at')
+            ->latest('id')
+            ->limit(5)
+            ->get()
+            ->map($formatEmail)
+            ->values()
+            ->all();
+
+        $queryMatches = [];
+        if ($query !== null) {
+            $like = '%'.$query.'%';
+            $queryMatches = EmailItem::query()
+                ->where(function ($q) use ($like) {
+                    $q->where('from_name', 'like', $like)
+                        ->orWhere('from_email', 'like', $like)
+                        ->orWhere('subject', 'like', $like)
+                        ->orWhere('snippet', 'like', $like)
+                        ->orWhere('body', 'like', $like);
+                })
+                ->orderByDesc('received_at')
+                ->limit(10)
+                ->get()
+                ->map($formatEmail)
+                ->values()
+                ->all();
+        }
 
         return [
             'ok' => true,
+            'fetched_at' => now()->format('Y-m-d h:i:s A T'),
             'google_connected' => $this->google->isConnected(),
             'sync_result' => $syncStatus,
-            'emails' => $emails,
+            'unread_count' => count($unreadEmails),
+            'emails' => $unreadEmails,
+            'recent_read_emails' => $recentReadEmails,
+            'search_query' => $query,
+            'query_matches' => $queryMatches,
         ];
     }
 
@@ -1494,7 +1688,7 @@ PROMPT;
         $status = $args['status'] ?? 'active';
         $forceRefresh = (bool) ($args['refresh'] ?? false);
 
-        // Smart 2-minute freshness cache: instant 5ms reads unless empty, stale, or force-refreshed
+        // Always fetch LIVE DevTask portal data (8s guard only prevents duplicate sync inside the same turn)
         $syncRes = null;
         $needsSync = DevTaskItem::count() === 0 || $forceRefresh || ! Cache::has('devtask_recent_sync_'.$status);
         if ($this->devTasks->isConfigured() && $needsSync) {
@@ -1505,7 +1699,7 @@ PROMPT;
                 default => ['pending', 'in_progress', 'on_hold', 'under_review'],
             };
             $syncRes = $this->devTasks->syncTasks($fetchStatuses, false);
-            Cache::put('devtask_recent_sync_'.$status, true, now()->addMinutes(2));
+            Cache::put('devtask_recent_sync_'.$status, true, now()->addSeconds(8));
         }
 
         $q = DevTaskItem::query()->orderByDesc('external_id')->limit(25);
