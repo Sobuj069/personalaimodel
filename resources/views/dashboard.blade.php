@@ -150,6 +150,22 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
         .h-dvh-app { height: 100vh; height: 100dvh; }
+        /* TALK MODE: only Q.U.B.I.T. robot + conversation visible */
+        body.talk-mode .talk-hide { display: none !important; }
+        body.talk-mode #qubit-side-panel {
+            display: flex !important;
+            width: 100%;
+            max-width: 420px;
+            justify-content: center;
+            border-left: 0;
+        }
+        body.talk-mode #qubit-core-box { transform: scale(1.12); }
+        body.talk-mode #talk-exit-btn { display: inline-flex !important; }
+        @media (max-width: 1023px) {
+            body.talk-mode #qubit-side-panel { max-width: none; height: 42vh; flex: none; }
+            body.talk-mode .tab-panel.active { flex: 1; }
+        }
+        #talk-exit-btn { display: none; }
     </style>
 </head>
 <body class="h-dvh-app overflow-hidden flex flex-col select-none md:select-auto relative">
@@ -174,7 +190,7 @@
         </div>
 
         <!-- Center Telemetry Status Pills -->
-        <div class="hidden xl:flex items-center gap-3 text-[11px] font-mono-hud">
+        <div class="talk-hide hidden xl:flex items-center gap-3 text-[11px] font-mono-hud">
             <div class="flex items-center gap-1.5 px-2.5 py-1 border border-[#d4af37]/30 bg-[#d4af37]/5">
                 <span class="w-2 h-2 rounded-full {{ $geminiConfigured ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-rose-500' }}"></span>
                 <span class="text-amber-200/75">NEURAL</span>
@@ -199,8 +215,16 @@
 
         <!-- Right Controls: Install App, Voice Toggle, Live Clock, Logout -->
         <div class="flex items-center gap-2 shrink-0">
+            <button id="talk-exit-btn" type="button" onclick="setTalkMode(false)" title="Exit Talk Mode"
+                class="text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#f5d061]/60 bg-[#f5d061]/15 text-[#ffe594] hover:bg-[#f5d061]/30 transition items-center gap-1.5">
+                ✕ <span class="hidden sm:inline">EXIT TALK</span>
+            </button>
+            <button id="talk-mode-btn" type="button" onclick="setTalkMode(true)" title="Talk Mode — only robot & chat"
+                class="talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#d4af37]/40 bg-[#d4af37]/10 text-[#ffe28a] hover:bg-[#d4af37]/25 transition flex items-center gap-1.5">
+                🤖 <span class="hidden sm:inline">TALK MODE</span>
+            </button>
             <button id="pwa-install-btn" type="button" onclick="installQubitApp()" title="Download & Install Q.U.B.I.T. on Phone"
-                class="text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#f5d061]/60 bg-[#f5d061]/15 text-[#ffe594] hover:bg-[#f5d061]/30 transition flex items-center gap-1.5">
+                class="talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#f5d061]/60 bg-[#f5d061]/15 text-[#ffe594] hover:bg-[#f5d061]/30 transition flex items-center gap-1.5">
                 <span>📱</span>
                 <span class="hidden sm:inline">INSTALL APP</span>
             </button>
@@ -209,7 +233,7 @@
                 <span id="voice-toggle-icon">🔇</span>
                 <span class="hidden sm:inline" id="voice-toggle-label">VOICE OFF</span>
             </button>
-            <div class="hidden md:block text-right font-mono-hud px-2.5 border-l border-[#d4af37]/25">
+            <div class="talk-hide hidden md:block text-right font-mono-hud px-2.5 border-l border-[#d4af37]/25">
                 <div id="hud-time" class="text-xs text-[#f5d061] font-semibold leading-tight">00:00:00</div>
                 <div id="hud-date" class="text-[10px] text-amber-200/60 leading-tight">---</div>
             </div>
@@ -226,7 +250,7 @@
     <div class="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden relative z-10">
 
         <!-- Left Navigation Rail -->
-        <aside class="w-full md:w-56 bg-[#0a0804]/65 backdrop-blur-md border-b md:border-b-0 md:border-r border-[#d4af37]/30 flex md:flex-col shrink-0 z-10">
+        <aside class="talk-hide w-full md:w-56 bg-[#0a0804]/65 backdrop-blur-md border-b md:border-b-0 md:border-r border-[#d4af37]/30 flex md:flex-col shrink-0 z-10">
             <div class="hidden md:block px-4 pt-4 pb-2 text-[10px] font-mono-hud tracking-[0.22em] text-[#d4af37]/75 uppercase">
                 // QUANTUM MODULES
             </div>
@@ -293,7 +317,7 @@
 
             <!-- TAB 1: NEURAL COMMAND (CHAT) -->
             <section id="tab-chat" class="tab-panel active flex-1 flex-col min-h-0 overflow-hidden">
-                <div class="px-3.5 md:px-5 py-2.5 md:py-3 border-b border-[#d4af37]/20 flex items-center justify-between gap-2 bg-[#0e0b06]/75 shrink-0">
+                <div class="talk-hide px-3.5 md:px-5 py-2.5 md:py-3 border-b border-[#d4af37]/20 flex items-center justify-between gap-2 bg-[#0e0b06]/75 shrink-0">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div class="lg:hidden shrink-0 scale-75 -m-3">
                             @include('partials.qubit-robot', ['size' => 'sm'])
@@ -311,7 +335,7 @@
                 <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto p-3.5 md:p-5 space-y-3.5"></div>
 
                 <!-- Selectable Tactical Mode Bar (Click any option to select mode, then type/speak or press SEND!) -->
-                <div id="chat-mode-bar" class="px-3 md:px-5 py-2 flex flex-nowrap md:flex-wrap items-center gap-1.5 md:gap-2 overflow-x-auto no-scrollbar border-t border-[#d4af37]/20 bg-[#0b0804]/85 shrink-0">
+                <div id="chat-mode-bar" class="talk-hide px-3 md:px-5 py-2 flex flex-nowrap md:flex-wrap items-center gap-1.5 md:gap-2 overflow-x-auto no-scrollbar border-t border-[#d4af37]/20 bg-[#0b0804]/85 shrink-0">
                     <button type="button" data-chat-mode="auto" onclick="selectChatMode('auto')" class="chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border transition whitespace-nowrap shrink-0 cursor-pointer">
                         ✦ AUTO
                     </button>
@@ -799,7 +823,7 @@
         </main>
 
         <!-- RIGHT QUANTUM QUBIT GOLD CORE TELEMETRY PANEL -->
-        <aside class="hidden lg:flex w-72 bg-[#0a0804]/62 backdrop-blur-md border-l border-[#d4af37]/30 flex-col p-4 gap-4 shrink-0 overflow-y-auto">
+        <aside id="qubit-side-panel" class="hidden lg:flex w-72 bg-[#0a0804]/62 backdrop-blur-md border-l border-[#d4af37]/30 flex-col p-4 gap-4 shrink-0 overflow-y-auto">
             <!-- Animated 24K Gold Q.U.B.I.T. Mini Companion Robot -->
             <div id="qubit-core-box" class="hud-card p-5 flex flex-col items-center text-center">
                 <div class="text-[10px] font-mono-hud tracking-[0.25em] text-[#f5d061]/85 uppercase mb-2">
@@ -827,7 +851,7 @@
             </div>
 
             <!-- Live Metrics Grid -->
-            <div class="grid grid-cols-2 gap-2.5 font-mono-hud">
+            <div class="talk-hide grid grid-cols-2 gap-2.5 font-mono-hud">
                 <div class="hud-card p-3">
                     <div class="text-[10px] text-amber-300/70">PENDING</div>
                     <div id="hud-stat-pending" class="font-hud text-xl text-[#f5d061] mt-0.5">0</div>
@@ -847,7 +871,7 @@
             </div>
 
             <!-- Live Telemetry Log -->
-            <div class="hud-card p-3.5 flex-1 flex flex-col min-h-[150px]">
+            <div class="talk-hide hud-card p-3.5 flex-1 flex flex-col min-h-[150px]">
                 <div class="text-[10px] font-hud tracking-[0.2em] text-[#f5d061] uppercase mb-2 pb-1.5 border-b border-[#d4af37]/25">
                     // LIVE TELEMETRY LOG
                 </div>
@@ -1051,6 +1075,7 @@
 
         async function startVoiceInput() {
             unlockAudioChannel();
+            if (!document.body.classList.contains('talk-mode')) setTalkMode(true);
 
             // Stop active live SpeechRecognition if currently listening
             if (activeRecognition) {
@@ -2197,6 +2222,20 @@
 
         loadState();
         setInterval(loadState, 20000);
+
+        // TALK MODE: hide all panels, keep only robot + conversation
+        function setTalkMode(on) {
+            document.body.classList.toggle('talk-mode', !!on);
+            localStorage.setItem('qubit_talk_mode', on ? '1' : '0');
+            if (on) {
+                document.querySelector('.nav-btn[data-tab="chat"]')?.click();
+                document.getElementById('chat-input')?.focus();
+            }
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.body.classList.contains('talk-mode')) setTalkMode(false);
+        });
+        if (localStorage.getItem('qubit_talk_mode') === '1') setTalkMode(true);
 
         // Progressive Web App (PWA) Registration & Install Prompt
         let deferredInstallPrompt = null;
