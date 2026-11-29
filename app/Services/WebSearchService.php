@@ -22,11 +22,20 @@ class WebSearchService
             return ['ok' => false, 'error' => 'Search query cannot be empty.'];
         }
 
-        $isWeather = (bool) preg_match('/\b(weather|abohawa|temperature|tapmatra|rain|brishti)\b/i', $query);
+        // Normalize common abbreviations so "bd er prime minister" ALWAYS resolves to "Bangladesh"
+        $normalizedQuery = preg_replace('/\bbd\b/i', 'Bangladesh', $query);
+        $normalizedQuery = preg_replace('/\b(usa|us)\b/i', 'United States', (string) $normalizedQuery);
+        $normalizedQuery = preg_replace('/\buk\b/i', 'United Kingdom', (string) $normalizedQuery);
+
+        // Clean canonical query specifically for Wikipedia Infobox lookup (strip years/filler words)
+        $wikiQuery = trim((string) preg_replace('/\b(current|now|today|latest|who is|what is|2024|2025|2026|2027|news)\b/i', '', (string) $normalizedQuery));
+        $wikiQuery = trim(preg_replace('/\s+/', ' ', $wikiQuery)) ?: $normalizedQuery;
+
+        $isWeather = (bool) preg_match('/\b(weather|abohawa|temperature|tapmatra|rain|brishti)\b/i', $normalizedQuery);
         $geminiKey = AssistantSetting::getValue('gemini_api_key', config('services.gemini.api_key'));
         $useGoogleGrounding = ! empty($geminiKey) && ! Cache::has('google_grounding_cooldown');
 
-        $responses = Http::pool(function ($pool) use ($query, $isWeather, $useGoogleGrounding, $geminiKey) {
+        $responses = Http::pool(function ($pool) use ($normalizedQuery, $wikiQuery, $isWeather, $useGoogleGrounding, $geminiKey) {
             $reqs = [
                 // 1. Wikipedia Search -> Full Intro + Raw Section-0 Infobox (gives live incumbent / dates / office!)
                 $pool->as('wiki')
@@ -37,7 +46,7 @@ class WebSearchService
                     ->get('https://en.wikipedia.org/w/api.php', [
                         'action' => 'query',
                         'generator' => 'search',
-                        'gsrsearch' => $query,
+                        'gsrsearch' => $wikiQuery,
                         'gsrlimit' => 2,
                         'prop' => 'extracts|revisions',
                         'exintro' => 1,
@@ -55,7 +64,7 @@ class WebSearchService
                     ->connectTimeout(5)
                     ->timeout(8)
                     ->get('https://news.google.com/rss/search', [
-                        'q' => $query.' when:60d',
+                        'q' => $normalizedQuery.' when:60d',
                         'hl' => 'en',
                         'gl' => 'BD',
                         'ceid' => 'BD:en',
@@ -66,7 +75,7 @@ class WebSearchService
                     ->connectTimeout(5)
                     ->timeout(8)
                     ->get('https://news.google.com/rss/search', [
-                        'q' => $query,
+                        'q' => $normalizedQuery,
                         'hl' => 'en',
                         'gl' => 'BD',
                         'ceid' => 'BD:en',
@@ -92,7 +101,7 @@ class WebSearchService
                             'type' => 'user_input',
                             'content' => [[
                                 'type' => 'text',
-                                'text' => "Provide concise, verified, up-to-date factual search findings (with exact dates/names) for: {$query}",
+                                'text' => "Provide concise, verified, up-to-date factual search findings (with exact dates/names) for: {$normalizedQuery}",
                             ]],
                         ]],
                     ]);
@@ -101,7 +110,7 @@ class WebSearchService
             // 4. Live Weather
             if ($isWeather) {
                 $city = 'Dhaka';
-                if (preg_match('/\b(dhaka|chittagong|chattogram|sylhet|rajshahi|khulna|barisal|rangpur|mymensingh|comilla|gazipur|london|dubai|new york|tokyo|kolkata|delhi)\b/i', $query, $cm)) {
+                if (preg_match('/\b(dhaka|chittagong|chattogram|sylhet|rajshahi|khulna|barisal|rangpur|mymensingh|comilla|gazipur|london|dubai|new york|tokyo|kolkata|delhi)\b/i', $normalizedQuery, $cm)) {
                     $city = $cm[1];
                 }
                 $reqs[] = $pool->as('weather')

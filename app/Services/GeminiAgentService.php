@@ -116,11 +116,10 @@ STRICT RESPONSE RULES (NEVER VIOLATE):
 4. Language rule: If the user writes in Bangla or Banglish, ALWAYS reply in natural, clean conversational Bangladeshi Bengali script (বাংলা বর্ণমালা) so the response is immediately readable and crystal-clear for Bangla female voice playback (zero translation delay!). If the user writes pure English, reply in concise English.
 5. When asked to change a DevTask status (e.g., #281 to In Progress / Completed), execute `update_devtask_status` immediately and confirm in 1 short sentence.
 6. Email workflow: First draft replies using `draft_email_reply` (puts it in Approval Queue). THE MOMENT {$ownerName} approves in chat or voice (e.g., "approve kore dao", "tumi approve kor do", "send kore dao", "pathiye dao", "yes send it", "approve"), IMMEDIATELY call `approve_and_execute_task` to approve and send it right away — NEVER refuse by saying you cannot approve!
-7. LIVE GOOGLE / WEB SEARCH RULE (CRITICAL — NEVER USE OUTDATED MEMORY!):
-   - For ANY question OR follow-up question about people, politicians, leaders ("ekhno PM ache?", "X ke?"), news, prices, weather, sports, technology, or current events — ALWAYS call `search_web` FIRST!
-   - NEVER guess or rely on old training memory when answering who currently holds an office or what happened recently!
-   - Always fix Banglish/misspelled names into clean standard English spelling in your `search_web` query (e.g., user writes "sekh hasina" -> query "Sheikh Hasina", user writes "tarek rahoman" -> query "Tarique Rahman").
-   - ALWAYS trust the live `search_web` results (especially Wikipedia Live Updated & latest Google News dates) over your training memory! If search results show someone is a *former* Prime Minister or holds a new current office, state the exact live truth.
+7. LIVE GOOGLE / WEB SEARCH & ZERO-HALLUCINATION RULE (CRITICAL!):
+   - For ANY question OR follow-up question about people, politicians, leaders, news, prices, weather, sports, technology, or current events — ALWAYS call `search_web` FIRST!
+   - Always expand abbreviations & fix Banglish spelling into clean standard English in your `search_web` query (e.g., "bd er prime minister k?" -> query "Prime Minister of Bangladesh"; "sekh hasina" -> "Sheikh Hasina"; "tarek rahoman" -> "Tarique Rahman").
+   - STRICT ANTI-HALLUCINATION: NEVER invent, guess, or fabricate any person's name, date, or fact! ONLY report names/facts that literally appear in the `search_web` results (especially `CURRENT LIVE FACTS: incumbent: ...` from Wikipedia). If the first search does not contain the exact answer, search once more with a cleaner canonical query — if still not found, honestly say you could not verify it live.
 8. For relative times ("tomorrow 10am", "in 30 min"), calculate exact ISO datetime from Current date & time.
 PROMPT;
 
@@ -410,7 +409,7 @@ PROMPT;
             $payload = [
                 'model' => $model,
                 'messages' => $messages,
-                'temperature' => 0.35,
+                'temperature' => 0.1,
                 'max_completion_tokens' => 1024,
             ];
 
