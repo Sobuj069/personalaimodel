@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\AssistantSetting;
 use App\Models\AssistantTask;
 use App\Models\EmailItem;
 use App\Models\YoutubeUpload;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -79,6 +81,53 @@ class TaskRunnerService
             $dtRes = $this->devTasks->syncTasks(['pending', 'in_progress', 'on_hold', 'under_review'], true);
             $summary['devtask_synced'] = $dtRes['synced_count'] ?? 0;
             $summary['devtask_new'] = $dtRes['new_count'] ?? 0;
+        }
+
+        // Daily Morning Briefing auto-dispatch
+        $summary['briefing_sent'] = false;
+        if (AssistantSetting::getValue('briefing_enabled', '0') === '1') {
+            $targetTime = (string) AssistantSetting::getValue('briefing_time', '09:00');
+            $today = now()->toDateString();
+            $lastSent = (string) AssistantSetting::getValue('briefing_last_sent_date', '');
+            if ($lastSent !== $today && now()->format('H:i') >= $targetTime) {
+                try {
+                    app(BriefingService::class)->sendBriefing(true);
+                    $summary['briefing_sent'] = true;
+                } catch (\Throwable $e) {
+                    Log::warning('Auto daily briefing failed', ['error' => $e->getMessage()]);
+                }
+            }
+        }
+
+        // Upcoming Google Calendar meeting reminders (polled every 5 minutes)
+        $summary['calendar_reminded'] = 0;
+        if ($this->google->isConnected() && ! Cache::has('calendar_reminder_poll_lock')) {
+            Cache::put('calendar_reminder_poll_lock', true, now()->addMinutes(5));
+            try {
+                $cal = $this->google->listCalendarEvents(1, 15);
+                if (! empty($cal['ok']) && ! empty($cal['events'])) {
+                    foreach ($cal['events'] as $event) {
+                        if (! empty($event['all_day']) || empty($event['start']) || empty($event['id'])) {
+                            continue;
+                        }
+                        $start = Carbon::parse($event['start']);
+                        $minutesUntil = now()->diffInMinutes($start, false);
+                        $cacheKey = 'calendar_reminded_'.$event['id'];
+                        if ($minutesUntil >= 0 && $minutesUntil <= 20 && ! Cache::has($cacheKey)) {
+                            Cache::put($cacheKey, true, now()->addHours(12));
+                            $loc = ! empty($event['location']) ? "\nLocation: {$event['location']}" : '';
+                            $this->telegram->notify(
+                                "Upcoming Meeting in {$minutesUntil} min: {$event['summary']}",
+                                "Starts at {$event['start_formatted']}{$loc}",
+                                'action_required'
+                            );
+                            $summary['calendar_reminded']++;
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Calendar reminder check failed', ['error' => $e->getMessage()]);
+            }
         }
 
         return $summary;

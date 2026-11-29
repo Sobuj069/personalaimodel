@@ -235,6 +235,13 @@
                     <span>✉ COMMS / GMAIL</span>
                     <span id="badge-emails" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#d4af37]/60 text-amber-200">0</span>
                 </button>
+                <button data-tab="calendar" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span>📅 CALENDAR &amp; BRIEF</span>
+                </button>
+                <button data-tab="memory" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span>🧠 MEMORY VAULT</span>
+                    <span id="badge-memories" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#d4af37]/60 text-[#ffe28a]">0</span>
+                </button>
                 <button data-tab="youtube" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span>▶ YOUTUBE UPLINK</span>
                     <span id="badge-youtube" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-rose-500/20 border border-rose-400/50 text-rose-300">0</span>
@@ -305,6 +312,12 @@
                     <button type="button" data-chat-mode="gmail" onclick="selectChatMode('gmail')" class="chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border transition whitespace-nowrap shrink-0 cursor-pointer">
                         ✉ GMAIL
                     </button>
+                    <button type="button" data-chat-mode="calendar" onclick="selectChatMode('calendar')" class="chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border transition whitespace-nowrap shrink-0 cursor-pointer">
+                        📅 CALENDAR
+                    </button>
+                    <button type="button" data-chat-mode="briefing" onclick="selectChatMode('briefing')" class="chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border transition whitespace-nowrap shrink-0 cursor-pointer">
+                        ☀ BRIEFING
+                    </button>
                     <button type="button" data-chat-mode="antigravity" onclick="selectChatMode('antigravity')" class="chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border transition whitespace-nowrap shrink-0 cursor-pointer">
                         🚀 ANTIGRAVITY
                     </button>
@@ -319,13 +332,30 @@
                     </button>
                 </div>
 
-                <!-- Command Input Bar with Voice Mic (Always visible above mobile bottom bar!) -->
+                <!-- Selected Multimodal Attachment Preview -->
+                <div id="chat-attachment-preview" class="hidden px-3 md:px-5 py-2 bg-[#0d0a05] border-t border-[#d4af37]/25 flex items-center justify-between gap-2 shrink-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <img id="chat-att-thumb" src="" alt="" class="hidden w-10 h-10 object-cover border border-[#d4af37]/50">
+                        <div class="min-w-0">
+                            <div id="chat-att-name" class="text-xs font-mono-hud text-[#ffe28a] truncate"></div>
+                            <div id="chat-att-meta" class="text-[10px] font-mono-hud text-amber-200/60"></div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="clearChatAttachment()" class="text-xs font-mono-hud px-2 py-1 border border-rose-500/40 text-rose-300 hover:bg-rose-500/20">✕ REMOVE</button>
+                </div>
+
+                <!-- Command Input Bar with Voice Mic & Multimodal Upload -->
                 <form id="chat-form" class="px-3 md:px-4 pt-2.5 safe-bottom bg-[#080603]/95 border-t border-[#d4af37]/30 shrink-0 flex items-center gap-2">
+                    <input id="chat-attachment" type="file" class="hidden" accept="image/*,.pdf,.txt,.md,.csv,.json,.log,.php,.js,.py,.sql,.html,.css">
+                    <button type="button" id="attach-btn" onclick="document.getElementById('chat-attachment').click()" title="Attach Image, Screenshot, PDF or Text File"
+                        class="px-3 py-2.5 md:py-3 hud-btn font-mono-hud text-base shrink-0">
+                        📎
+                    </button>
                     <button type="button" id="mic-btn" onclick="startVoiceInput()" title="Speak Command to Q.U.B.I.T."
                         class="px-3.5 py-2.5 md:py-3 hud-btn font-mono-hud text-base shrink-0">
                         🎤
                     </button>
-                    <input id="chat-input" type="text" placeholder="Ask or command Q.U.B.I.T..."
+                    <input id="chat-input" type="text" placeholder="Ask or command Q.U.B.I.T. (or attach/paste image/PDF)..."
                         class="flex-1 min-w-0 px-3 md:px-4 py-2.5 md:py-3 hud-input text-sm font-medium tracking-wide" autocomplete="off">
                     <button id="chat-send-btn" type="submit"
                         class="px-4 md:px-6 py-2.5 md:py-3 hud-btn-primary font-hud text-[11px] md:text-xs tracking-[0.15em] uppercase shrink-0">
@@ -483,6 +513,80 @@
                 </div>
             </section>
 
+            <!-- TAB 4B: GOOGLE CALENDAR & DAILY BRIEFING -->
+            <section id="tab-calendar" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
+                <div class="px-5 py-3 border-b border-[#d4af37]/20 flex flex-wrap items-center justify-between gap-2 bg-[#0e0b06]/75 shrink-0">
+                    <div>
+                        <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Google Calendar &amp; Daily Briefing</h2>
+                        <p class="text-xs text-amber-100/60">Manage upcoming meetings, receive 20-minute Telegram reminders, and preview/dispatch your Daily Morning Briefing.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="loadCalendarEvents()" class="text-xs font-mono-hud px-3 py-2 hud-btn">↻ SYNC CALENDAR</button>
+                        <button onclick="previewBriefing()" class="text-xs font-mono-hud px-3 py-2 hud-btn">☀ PREVIEW BRIEFING</button>
+                        <button onclick="sendBriefingNow()" class="text-xs font-hud tracking-wider px-4 py-2 hud-btn-primary uppercase">📨 SEND BRIEFING TO TELEGRAM</button>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-5 space-y-5">
+                    <div id="briefing-preview-box" class="hidden hud-card p-4 border-[#f5d061]/55 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-hud text-xs tracking-[0.18em] text-[#ffe594] uppercase">☀ Today's Daily Briefing</span>
+                            <button type="button" onclick="document.getElementById('briefing-preview-box').classList.add('hidden')" class="text-xs font-mono-hud text-amber-300/70">✕</button>
+                        </div>
+                        <pre id="briefing-preview-text" class="text-xs text-amber-50/90 whitespace-pre-wrap font-sans leading-relaxed"></pre>
+                    </div>
+
+                    <form id="calendar-event-form" class="hud-card p-4 grid grid-cols-1 md:grid-cols-6 gap-3">
+                        <input name="summary" required placeholder="Meeting / Event title..." class="md:col-span-2 px-3 py-2 hud-input text-sm">
+                        <input name="start_time" type="datetime-local" required class="px-3 py-2 hud-input text-sm">
+                        <input name="end_time" type="datetime-local" class="px-3 py-2 hud-input text-sm">
+                        <input name="location" placeholder="Location or Meet link" class="px-3 py-2 hud-input text-sm">
+                        <button type="submit" class="px-4 py-2 hud-btn-primary font-hud text-xs tracking-wider uppercase">+ ADD EVENT</button>
+                        <input name="description" placeholder="Optional agenda / notes..." class="md:col-span-6 px-3 py-2 hud-input text-xs">
+                    </form>
+
+                    <div id="calendar-events-list" class="space-y-3">
+                        <div class="p-8 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// CLICK "SYNC CALENDAR" TO LOAD UPCOMING GOOGLE CALENDAR EVENTS</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4C: LONG-TERM MEMORY VAULT -->
+            <section id="tab-memory" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
+                <div class="px-5 py-3 border-b border-[#d4af37]/20 flex flex-wrap items-center justify-between gap-2 bg-[#0e0b06]/75 shrink-0">
+                    <div>
+                        <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Long-Term Memory &amp; Knowledge Base</h2>
+                        <p class="text-xs text-amber-100/60">Pinned &amp; saved notes stay active in Q.U.B.I.T.'s neural memory even after clearing chat history.</p>
+                    </div>
+                    <input id="memory-search" type="search" oninput="renderMemories()" placeholder="Search memories..." class="px-3 py-1.5 hud-input text-xs w-56">
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-5 space-y-5">
+                    <form id="memory-form" class="hud-card p-4 space-y-3">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                            <input name="title" required placeholder="Memory title (e.g. Fast IT Deploy Server)" class="md:col-span-2 px-3 py-2 hud-input text-sm">
+                            <select name="category" class="px-3 py-2 hud-input text-sm">
+                                <option value="general">General Note</option>
+                                <option value="preference">Personal Preference</option>
+                                <option value="project">Project Info</option>
+                                <option value="client">Client Detail</option>
+                                <option value="credential_note">Non-Secret Config Note</option>
+                            </select>
+                            <label class="flex items-center gap-2 text-xs font-mono-hud text-[#ffe28a] px-2">
+                                <input type="checkbox" name="is_pinned" value="1" class="accent-[#f5d061]">
+                                PIN ALWAYS ACTIVE
+                            </label>
+                        </div>
+                        <div class="flex flex-col md:flex-row gap-3">
+                            <textarea name="content" rows="2" required placeholder="Details Q.U.B.I.T. should permanently remember..." class="flex-1 px-3 py-2 hud-input text-sm"></textarea>
+                            <button type="submit" class="px-5 py-2 hud-btn-primary font-hud text-xs tracking-wider uppercase shrink-0">+ SAVE MEMORY</button>
+                        </div>
+                    </form>
+
+                    <div id="memories-list" class="space-y-3"></div>
+                </div>
+            </section>
+
             <!-- TAB 5: ALERT FEED -->
             <section id="tab-notifications" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
                 <div class="px-5 py-3 border-b border-[#d4af37]/20 flex items-center justify-between bg-[#0e0b06]/75 shrink-0">
@@ -553,7 +657,7 @@
 
                         <div class="hud-card p-5 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">◈ Google OAuth (Gmail + YouTube + Drive)</div>
+                                <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">◈ Google OAuth (Gmail + Calendar + YouTube + Drive)</div>
                                 <div class="flex gap-2">
                                     @if ($googleConnected)
                                         <button type="button" onclick="disconnectGoogle()" class="text-xs font-mono-hud px-3 py-1.5 border border-rose-500/40 bg-rose-950/40 text-rose-300">DISCONNECT</button>
@@ -616,6 +720,23 @@
                                 <div>
                                     <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">LOGIN PASSWORD</label>
                                     <input name="devtask_password" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to change" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="hud-card p-5 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">☀ Automated Daily Morning Briefing</div>
+                                <button type="button" onclick="sendBriefingNow()" class="text-xs font-mono-hud px-3 py-1.5 hud-btn">SEND BRIEFING NOW</button>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
+                                <label class="flex items-center gap-2.5 text-sm text-amber-100 cursor-pointer">
+                                    <input type="checkbox" name="briefing_enabled" value="1" @checked($briefingEnabled) class="w-4 h-4 accent-[#f5d061]">
+                                    <span>Enable automatic daily briefing via Cron &amp; Telegram</span>
+                                </label>
+                                <div>
+                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">DAILY DISPATCH TIME (LOCAL)</label>
+                                    <input name="briefing_time" type="time" value="{{ $briefingTime }}" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
                                 </div>
                             </div>
                         </div>
@@ -1114,6 +1235,9 @@
                 btn.classList.add('active');
                 document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
                 document.getElementById('tab-' + tab).classList.add('active');
+                if (tab === 'calendar' && !window._calendarLoaded) {
+                    loadCalendarEvents();
+                }
             });
         });
 
@@ -1141,6 +1265,7 @@
             setBadge('badge-devtasks', state.stats.devtask_active || 0);
             setBadge('badge-tasks', state.stats.pending_tasks + state.stats.awaiting_approval);
             setBadge('badge-emails', state.stats.unread_emails);
+            setBadge('badge-memories', state.stats.memories_count || 0);
             setBadge('badge-youtube', state.stats.youtube_queue);
             setBadge('badge-notifs', state.stats.unread_notifications);
 
@@ -1156,6 +1281,7 @@
             renderDevTasks();
             renderTasks();
             renderEmails();
+            renderMemories();
             renderYoutube();
             renderNotifications();
         }
@@ -1171,12 +1297,20 @@
                             <div class="qubit-core-orb w-8 h-8 rounded-full bg-gradient-to-br from-[#fff5cc] to-[#d4af37]"></div>
                         </div>
                         <h3 class="font-hud text-base tracking-[0.22em] text-[#f5d061] uppercase">Q.U.B.I.T. Online, {{ $ownerName }}.</h3>
-                        <p class="text-sm text-amber-100/70">All luxury autonomous systems are online. Issue a voice or text directive to manage Gmail, schedule YouTube uploads, or execute background protocols.</p>
+                        <p class="text-sm text-amber-100/70">All luxury autonomous systems are online. Issue a voice or text directive to manage Gmail, Calendar, Memory Vault, YouTube uploads, or attach screenshots/PDFs.</p>
                     </div>`;
                 return;
             }
             container.innerHTML = state.messages.map((m, idx) => {
                 const isUser = m.role === 'user';
+                const attsHtml = (m.attachments && m.attachments.length)
+                    ? `<div class="mb-2 flex flex-wrap gap-2">` + m.attachments.map(a => {
+                        if (a.is_image && a.url) {
+                            return `<a href="${esc(a.url)}" target="_blank" class="block"><img src="${esc(a.url)}" alt="${esc(a.name)}" class="max-h-40 rounded border border-[#d4af37]/50 object-contain bg-black/40"></a>`;
+                        }
+                        return `<a href="${esc(a.url || '#')}" target="_blank" class="text-[11px] font-mono-hud px-2.5 py-1 bg-[#090704] border border-[#d4af37]/45 text-[#ffe28a] inline-flex items-center gap-1.5">📄 ${esc(a.name)}</a>`;
+                    }).join('') + `</div>`
+                    : '';
                 const toolsHtml = (m.tool_calls && m.tool_calls.length)
                     ? `<div class="mt-2.5 pt-2 border-t border-[#d4af37]/25 flex flex-wrap gap-1.5">` +
                       m.tool_calls.map(t => `<span class="font-mono-hud text-[10px] px-2 py-0.5 bg-[#d4af37]/15 text-[#ffe28a] border border-[#f5d061]/45">⚡ EXEC:${esc(t.name)}</span>`).join('') +
@@ -1193,7 +1327,7 @@
                                 <span class="text-[10px] font-mono-hud uppercase tracking-widest ${isUser ? 'text-[#ffe28a]/85' : 'text-[#f5d061]'}">${isUser ? 'OPERATOR' : 'Q.U.B.I.T. // NEURAL RESPONSE'}</span>
                                 ${!isUser ? `<button type="button" onclick="speakText(state.messages[${idx}].content, true)" title="Listen in HD Female Voice" class="text-[11px] font-mono-hud px-1.5 py-0.5 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/30 text-[#ffe28a]">🔊</button>` : ''}
                             </div>
-                            <div class="whitespace-pre-wrap break-words">${isUser ? esc(m.content) : formatBubbleText(m.content)}</div>${toolsHtml}
+                            ${attsHtml}<div class="whitespace-pre-wrap break-words">${isUser ? esc(m.content) : formatBubbleText(m.content)}</div>${toolsHtml}
                         </div>
                     </div>`;
             }).join('');
@@ -1492,6 +1626,16 @@
                 placeholder: '[GMAIL] Ask about live inbox (or tap SEND to check unread emails)...',
                 defaultPrompt: 'Amar unread email gula check kore summary dao ar dorkar hole reply draft kore approval-e pathao',
             },
+            calendar: {
+                label: 'CALENDAR',
+                placeholder: '[CALENDAR] Check upcoming meetings or schedule one (e.g. Kal bikel 4 tay meeting add koro)...',
+                defaultPrompt: 'Amar agami 7 diner Google Calendar meeting ar event gulo dekhao',
+            },
+            briefing: {
+                label: 'BRIEFING',
+                placeholder: '[BRIEFING] Tap SEND to get today\'s Daily Morning Briefing...',
+                defaultPrompt: 'Ajker full daily morning briefing dao (DevTask, Calendar, Gmail, Tasks)',
+            },
             antigravity: {
                 label: 'ANTIGRAVITY',
                 placeholder: '[ANTIGRAVITY] Queue a coding/automation plan (or tap SEND to check Antigravity plans)...',
@@ -1551,6 +1695,60 @@
         }
         selectChatMode(selectedChatMode, false);
 
+        // Multimodal Attachment Handling
+        let selectedChatFile = null;
+
+        function setChatAttachment(file) {
+            if (!file) return clearChatAttachment();
+            selectedChatFile = file;
+            const wrap = document.getElementById('chat-attachment-preview');
+            const thumb = document.getElementById('chat-att-thumb');
+            const nameEl = document.getElementById('chat-att-name');
+            const metaEl = document.getElementById('chat-att-meta');
+            wrap.classList.remove('hidden');
+            nameEl.textContent = file.name;
+            metaEl.textContent = `${(file.size / 1024).toFixed(1)} KB • ${file.type || 'document'}`;
+            if (file.type && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    thumb.src = ev.target.result;
+                    thumb.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            } else {
+                thumb.classList.add('hidden');
+                thumb.src = '';
+            }
+        }
+
+        function clearChatAttachment() {
+            selectedChatFile = null;
+            const input = document.getElementById('chat-attachment');
+            if (input) input.value = '';
+            document.getElementById('chat-attachment-preview')?.classList.add('hidden');
+            const thumb = document.getElementById('chat-att-thumb');
+            if (thumb) { thumb.classList.add('hidden'); thumb.src = ''; }
+        }
+
+        document.getElementById('chat-attachment').addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (file) setChatAttachment(file);
+        });
+
+        document.getElementById('chat-input').addEventListener('paste', (e) => {
+            const items = e.clipboardData?.items || [];
+            for (const item of items) {
+                if (item.type && item.type.startsWith('image/')) {
+                    const file = item.getAsFile();
+                    if (file) {
+                        setChatAttachment(file);
+                        showToast('Screenshot attached! Add prompt or click SEND.', 'info');
+                    }
+                    break;
+                }
+            }
+        });
+
         // Chat Actions
         function quickPrompt(text) {
             document.getElementById('chat-input').value = text;
@@ -1562,28 +1760,45 @@
             const input = document.getElementById('chat-input');
             const btn = document.getElementById('chat-send-btn');
             let msg = input.value.trim();
-            if (!msg && selectedChatMode !== 'auto' && CHAT_MODES[selectedChatMode]?.defaultPrompt) {
+            const fileToSend = selectedChatFile;
+            if (!msg && !fileToSend && selectedChatMode !== 'auto' && CHAT_MODES[selectedChatMode]?.defaultPrompt) {
                 msg = CHAT_MODES[selectedChatMode].defaultPrompt;
             }
-            if (!msg) return;
+            if (!msg && !fileToSend) return;
 
             if (voiceReplyEnabled) unlockAudioChannel();
 
+            const displayMsg = msg || (fileToSend ? `Analyze: ${fileToSend.name}` : '');
             input.value = '';
+            clearChatAttachment();
             btn.disabled = true;
             btn.textContent = 'SYNCING...';
             setQubitMode('busy', 'PROCESSING // QUANTUM');
             pushTelemetry(`Directive [${CHAT_MODES[selectedChatMode]?.label || 'AUTO'}] received`);
 
             if (!state) state = { messages: [] };
-            state.messages.push({ role: 'user', content: msg });
+            state.messages.push({
+                role: 'user',
+                content: displayMsg,
+                attachments: fileToSend ? [{ name: fileToSend.name, is_image: fileToSend.type?.startsWith('image/') }] : null,
+            });
             state.messages.push({ role: 'assistant', content: '⚡ Q.U.B.I.T. executing directive...', _pending: true });
             renderChat();
 
-            const res = await api('/api/chat', {
-                method: 'POST',
-                body: { message: msg, include_audio: voiceReplyEnabled, mode: selectedChatMode }
-            });
+            let res;
+            if (fileToSend) {
+                const fd = new FormData();
+                if (msg) fd.append('message', msg);
+                fd.append('include_audio', voiceReplyEnabled ? '1' : '0');
+                fd.append('mode', selectedChatMode);
+                fd.append('attachment', fileToSend, fileToSend.name);
+                res = await api('/api/chat', { method: 'POST', body: fd });
+            } else {
+                res = await api('/api/chat', {
+                    method: 'POST',
+                    body: { message: msg, include_audio: voiceReplyEnabled, mode: selectedChatMode }
+                });
+            }
             btn.disabled = false;
             btn.textContent = 'SEND';
 
@@ -1758,6 +1973,158 @@
             loadState();
         }
 
+        // Calendar & Daily Briefing Actions
+        async function loadCalendarEvents() {
+            const list = document.getElementById('calendar-events-list');
+            if (!list) return;
+            list.innerHTML = `<div class="p-6 text-center text-xs font-mono-hud text-amber-300/75">⏳ Syncing primary Google Calendar...</div>`;
+            const res = await api('/api/calendar/events?days=14');
+            window._calendarLoaded = true;
+            if (!res.ok) {
+                list.innerHTML = `<div class="p-6 text-center text-xs font-mono-hud text-rose-300 border border-rose-500/40 bg-rose-950/30">${esc(res.error || 'Could not load calendar events')}</div>`;
+                return;
+            }
+            const events = res.events || [];
+            if (!events.length) {
+                list.innerHTML = `<div class="p-8 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// NO UPCOMING EVENTS IN NEXT 14 DAYS</div>`;
+                return;
+            }
+            list.innerHTML = events.map(ev => `
+                <div class="hud-card p-4 flex flex-wrap items-start justify-between gap-3">
+                    <div class="space-y-1 min-w-0">
+                        <div class="font-semibold text-base text-amber-50">${esc(ev.summary)}</div>
+                        <div class="text-xs font-mono-hud text-[#ffe28a]">📅 ${esc(ev.start_formatted || ev.start || '')}</div>
+                        ${ev.location ? `<div class="text-xs text-amber-200/75">📍 ${esc(ev.location)}</div>` : ''}
+                        ${ev.description ? `<p class="text-xs text-amber-100/70 whitespace-pre-wrap">${esc(ev.description)}</p>` : ''}
+                        <div class="flex flex-wrap gap-3 pt-1">
+                            ${ev.hangout_link ? `<a href="${esc(ev.hangout_link)}" target="_blank" class="text-xs font-mono-hud text-emerald-300 underline">JOIN MEET ↗</a>` : ''}
+                            ${ev.html_link ? `<a href="${esc(ev.html_link)}" target="_blank" class="text-xs font-mono-hud text-[#f5d061] underline">OPEN IN GOOGLE CALENDAR ↗</a>` : ''}
+                        </div>
+                    </div>
+                    <button onclick="deleteCalendarEvent('${esc(ev.id)}')" class="text-xs px-2.5 py-1.5 border border-[#d4af37]/25 bg-[#090704] text-amber-300/70 hover:text-rose-400">✕</button>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('calendar-event-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const payload = Object.fromEntries(fd.entries());
+            const res = await api('/api/calendar/events', { method: 'POST', body: payload });
+            if (res.ok) {
+                e.target.reset();
+                showToast('Calendar event scheduled!', 'success');
+                pushTelemetry('Calendar event created');
+                loadCalendarEvents();
+            } else {
+                showToast(res.error || res.message || 'Failed to create event', 'error');
+            }
+        });
+
+        async function deleteCalendarEvent(eventId) {
+            const res = await api(`/api/calendar/events/${encodeURIComponent(eventId)}`, { method: 'DELETE' });
+            if (res.ok) {
+                showToast('Calendar event removed', 'info');
+                loadCalendarEvents();
+            } else {
+                showToast(res.error || 'Delete failed', 'error');
+            }
+        }
+
+        async function previewBriefing() {
+            setQubitMode('busy', 'COMPILING // BRIEFING');
+            const res = await api('/api/briefing/preview');
+            setQubitMode('idle', 'STANDBY // READY');
+            if (res.ok) {
+                document.getElementById('briefing-preview-text').textContent = res.summary_text || '';
+                document.getElementById('briefing-preview-box').classList.remove('hidden');
+                showToast('Daily Briefing compiled!', 'success');
+            } else {
+                showToast(res.error || 'Failed to preview briefing', 'error');
+            }
+        }
+
+        async function sendBriefingNow() {
+            setQubitMode('busy', 'TRANSMITTING // BRIEFING');
+            const res = await api('/api/briefing/send', { method: 'POST' });
+            setQubitMode('idle', 'STANDBY // READY');
+            if (res.ok) {
+                if (res.briefing?.summary_text) {
+                    const box = document.getElementById('briefing-preview-box');
+                    const txt = document.getElementById('briefing-preview-text');
+                    if (box && txt) {
+                        txt.textContent = res.briefing.summary_text;
+                        box.classList.remove('hidden');
+                    }
+                }
+                showToast(res.telegram_sent ? 'Daily Briefing sent to Telegram!' : 'Daily Briefing saved to Alert Feed!', 'success');
+                pushTelemetry('Daily briefing dispatched');
+                loadState();
+            } else {
+                showToast(res.error || 'Failed to send briefing', 'error');
+            }
+        }
+
+        // Long-Term Memory Vault Actions
+        function renderMemories() {
+            const el = document.getElementById('memories-list');
+            if (!el || !state) return;
+            const q = (document.getElementById('memory-search')?.value || '').trim().toLowerCase();
+            const items = (state.memories || []).filter(m => {
+                if (!q) return true;
+                return (m.title || '').toLowerCase().includes(q)
+                    || (m.content || '').toLowerCase().includes(q)
+                    || (m.category || '').toLowerCase().includes(q);
+            });
+            if (!items.length) {
+                el.innerHTML = `<div class="p-8 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// NO MEMORIES SAVED YET — ADD ABOVE OR TELL Q.U.B.I.T. "MONE RAKHO..."</div>`;
+                return;
+            }
+            el.innerHTML = items.map(m => `
+                <div class="hud-card p-4 space-y-2 ${m.is_pinned ? 'border-[#f5d061]/70' : ''}">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            ${m.is_pinned ? `<span class="text-[10px] font-mono-hud px-2 py-0.5 bg-[#f5d061]/25 border border-[#f5d061] text-[#ffe594]">📌 PINNED</span>` : ''}
+                            <span class="font-semibold text-base text-amber-50">${esc(m.title)}</span>
+                            <span class="text-[10px] font-mono-hud uppercase px-2 py-0.5 bg-[#090704] border border-[#d4af37]/30 text-amber-300/80">${esc(m.category)}</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="toggleMemoryPin(${m.id})" class="text-xs font-mono-hud px-2.5 py-1 hud-btn">${m.is_pinned ? 'UNPIN' : '📌 PIN'}</button>
+                            <button onclick="deleteMemory(${m.id})" class="text-xs px-2.5 py-1 border border-[#d4af37]/25 bg-[#090704] text-amber-300/70 hover:text-rose-400">✕</button>
+                        </div>
+                    </div>
+                    <p class="text-xs text-amber-100/85 whitespace-pre-wrap">${esc(m.content)}</p>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('memory-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const payload = Object.fromEntries(fd.entries());
+            payload.is_pinned = !!e.target.querySelector('input[name="is_pinned"]')?.checked;
+            const res = await api('/api/memories', { method: 'POST', body: payload });
+            if (res.ok) {
+                e.target.reset();
+                showToast('Memory committed to Q.U.B.I.T. vault!', 'success');
+                pushTelemetry('New long-term memory saved');
+                loadState();
+            } else {
+                showToast(res.message || 'Failed to save memory', 'error');
+            }
+        });
+
+        async function toggleMemoryPin(id) {
+            await api(`/api/memories/${id}/pin`, { method: 'POST' });
+            loadState();
+        }
+
+        async function deleteMemory(id) {
+            await api(`/api/memories/${id}`, { method: 'DELETE' });
+            showToast('Memory deleted', 'info');
+            loadState();
+        }
+
         // Notifications & Settings
         async function markAllRead() {
             await api('/api/notifications/read-all', { method: 'POST' });
@@ -1766,7 +2133,9 @@
         document.getElementById('settings-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const fd = new FormData(e.target);
-            const res = await api('/api/settings', { method: 'POST', body: Object.fromEntries(fd.entries()) });
+            const payload = Object.fromEntries(fd.entries());
+            payload.briefing_enabled = e.target.querySelector('input[name="briefing_enabled"]')?.checked ? 1 : 0;
+            const res = await api('/api/settings', { method: 'POST', body: payload });
             showToast(res.message || (res.ok ? 'Config committed!' : 'Save failed'), res.ok ? 'success' : 'error');
             loadState();
         });

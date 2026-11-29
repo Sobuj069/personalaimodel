@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\AssistantSetting;
 use App\Models\AssistantTask;
+use App\Services\BriefingService;
 use App\Services\GoogleIntegrationService;
 use App\Services\TaskRunnerService;
 use App\Services\TelegramService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class IntegrationController extends Controller
 {
@@ -30,6 +32,8 @@ class IntegrationController extends Controller
             'devtask_url' => ['nullable', 'url', 'max:250'],
             'devtask_email' => ['nullable', 'email', 'max:180'],
             'devtask_password' => ['nullable', 'string', 'max:200'],
+            'briefing_enabled' => ['nullable', 'boolean'],
+            'briefing_time' => ['nullable', 'regex:/^\d{2}:\d{2}$/'],
         ]);
 
         if (isset($data['owner_name'])) {
@@ -40,7 +44,7 @@ class IntegrationController extends Controller
         }
         if (! empty($data['elevenlabs_api_key']) && strlen(trim($data['elevenlabs_api_key'])) >= 20) {
             AssistantSetting::setValue('elevenlabs_api_key', trim($data['elevenlabs_api_key']), true);
-            \Illuminate\Support\Facades\Cache::forget('tts_cooldown_elevenlabs');
+            Cache::forget('tts_cooldown_elevenlabs');
         }
         if (! empty($data['gemini_api_key']) && strlen(trim($data['gemini_api_key'])) >= 25) {
             AssistantSetting::setValue('gemini_api_key', trim($data['gemini_api_key']), true);
@@ -75,8 +79,24 @@ class IntegrationController extends Controller
         if (! empty($data['devtask_password'])) {
             AssistantSetting::setValue('devtask_password', $data['devtask_password'], true);
         }
+        if (array_key_exists('briefing_enabled', $data)) {
+            AssistantSetting::setValue('briefing_enabled', $request->boolean('briefing_enabled') ? '1' : '0');
+        }
+        if (! empty($data['briefing_time'])) {
+            AssistantSetting::setValue('briefing_time', $data['briefing_time']);
+        }
 
         return response()->json(['ok' => true, 'message' => 'Settings saved securely!']);
+    }
+
+    public function previewBriefing(BriefingService $briefing): JsonResponse
+    {
+        return response()->json($briefing->build(true));
+    }
+
+    public function sendBriefing(BriefingService $briefing): JsonResponse
+    {
+        return response()->json($briefing->sendBriefing(true));
     }
 
     public function testTelegram(TelegramService $telegram): JsonResponse
@@ -119,7 +139,7 @@ class IntegrationController extends Controller
             return redirect()->route('dashboard')->with('error', $res['error'] ?? 'Failed to connect Google.');
         }
 
-        return redirect()->route('dashboard')->with('success', 'Google account (Gmail + YouTube + Drive) connected successfully!');
+        return redirect()->route('dashboard')->with('success', 'Google account (Gmail + Calendar + YouTube + Drive) connected successfully!');
     }
 
     public function disconnectGoogle(): JsonResponse

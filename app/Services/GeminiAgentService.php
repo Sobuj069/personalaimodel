@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AssistantMemory;
 use App\Models\AssistantSetting;
 use App\Models\AssistantTask;
 use App\Models\ChatMessage;
@@ -12,6 +13,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class GeminiAgentService
 {
@@ -54,6 +56,7 @@ class GeminiAgentService
         private DevTaskService $devTasks,
         private TaskRunnerService $taskRunner,
         private WebSearchService $webSearch,
+        private BriefingService $briefing,
     ) {}
 
     public function getApiKey(): ?string
@@ -134,13 +137,31 @@ PROMPT;
             $base .= "\n\nPersonal Rules from {$ownerName}:\n".$customRules;
         }
 
+        $memories = AssistantMemory::query()
+            ->orderByDesc('is_pinned')
+            ->latest('id')
+            ->limit(12)
+            ->get(['id', 'title', 'category', 'content', 'is_pinned']);
+
+        if ($memories->isNotEmpty()) {
+            $memLines = $memories->map(function (AssistantMemory $m) {
+                $pin = $m->is_pinned ? '[PINNED] ' : '';
+                $snippet = mb_substr(preg_replace('/\s+/', ' ', trim($m->content)) ?? '', 0, 220);
+
+                return "- (#{$m->id} {$m->category}) {$pin}{$m->title}: {$snippet}";
+            })->implode("\n");
+            $base .= "\n\nSaved Long-Term Memories & Knowledge Base (use `remember_note` to save new facts, `recall_memories` to search all, `forget_memory` to remove):\n{$memLines}";
+        }
+
         return $base;
     }
 
     /**
-     * Send a user message to Q.U.B.I.T., run tool calls automatically (Groq Turbo primary -> Gemini failover), and persist the turn.
+     * Send a user message (with optional image/PDF/text attachments) to Q.U.B.I.T., run tool calls automatically, and persist the turn.
+     *
+     * @param  array<int, array<string, mixed>>  $attachments
      */
-    public function chat(string $userMessage, string $sessionId = 'default', string $mode = 'auto'): array
+    public function chat(string $userMessage, string $sessionId = 'default', string $mode = 'auto', array $attachments = []): array
     {
         if (! $this->isConfigured()) {
             return [
@@ -149,15 +170,60 @@ PROMPT;
             ];
         }
 
-        $mode = in_array($mode, ['auto', 'devtasks', 'search', 'gmail', 'antigravity', 'youtube', 'reminder', 'status'], true)
+        $mode = in_array($mode, ['auto', 'devtasks', 'search', 'gmail', 'calendar', 'briefing', 'antigravity', 'youtube', 'reminder', 'status'], true)
             ? $mode
             : 'auto';
+
+        $storedAttachments = [];
+        $geminiMediaParts = [];
+        $extractedTextNotes = [];
+
+        foreach ($attachments as $att) {
+            $mime = (string) ($att['mime_type'] ?? 'application/octet-stream');
+            $name = (string) ($att['name'] ?? 'attachment');
+            $path = (string) ($att['storage_path'] ?? '');
+            $size = (int) ($att['size'] ?? 0);
+            $rawBytes = $att['bytes'] ?? ($path !== '' && Storage::disk('local')->exists($path) ? Storage::disk('local')->get($path) : null);
+
+            $storedAttachments[] = [
+                'name' => $name,
+                'mime_type' => $mime,
+                'size' => $size,
+                'filename' => $att['filename'] ?? basename($path),
+                'url' => $att['url'] ?? null,
+                'is_image' => str_starts_with($mime, 'image/'),
+            ];
+
+            if (! is_string($rawBytes) || $rawBytes === '') {
+                continue;
+            }
+
+            if (str_starts_with($mime, 'image/')) {
+                $geminiMediaParts[] = [
+                    'type' => 'image',
+                    'data' => base64_encode($rawBytes),
+                    'mime_type' => $mime,
+                ];
+            } elseif ($mime === 'application/pdf') {
+                $geminiMediaParts[] = [
+                    'type' => 'document',
+                    'data' => base64_encode($rawBytes),
+                    'mime_type' => 'application/pdf',
+                ];
+            } elseif (str_starts_with($mime, 'text/') || in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), ['txt', 'md', 'csv', 'json', 'log', 'xml', 'sql', 'php', 'js', 'ts', 'py', 'html', 'css'], true)) {
+                $snippet = mb_substr(trim($rawBytes), 0, 12000);
+                if ($snippet !== '') {
+                    $extractedTextNotes[] = "[ATTACHED TEXT FILE: {$name}]\n{$snippet}";
+                }
+            }
+        }
 
         // Persist user message
         ChatMessage::create([
             'session_id' => $sessionId,
             'role' => 'user',
             'content' => $userMessage,
+            'attachments' => ! empty($storedAttachments) ? $storedAttachments : null,
         ]);
 
         // Load clean alternating recent conversation turns (drop orphaned unanswered user turns from old failed requests)
@@ -179,9 +245,13 @@ PROMPT;
             $cleanTurns[] = ['role' => $role, 'content' => $msg->content];
         }
 
+        $lastIdx = count($cleanTurns) - 1;
+        if ($lastIdx >= 0 && ! empty($extractedTextNotes)) {
+            $cleanTurns[$lastIdx]['content'] .= "\n\n".implode("\n\n", $extractedTextNotes);
+        }
+
         // Guaranteed code-level LIVE grounding driven by either explicit selected mode OR smart auto-detection!
         $autoSearchTools = [];
-        $lastIdx = count($cleanTurns) - 1;
         $nowLabel = now()->format('Y-m-d H:i:s T');
 
         $isPureApprove = (bool) (preg_match('/\b(approve|confirm|pathiye|send kore)\b/i', $userMessage)
@@ -189,7 +259,9 @@ PROMPT;
         $isSpecificDevTaskAction = (bool) (preg_match('/#\d+|\b\d{2,5}\b/', $userMessage)
             && preg_match('/\b(status|update|complete|completed|progress|hold|review|comment|inspect|detail|details|mark|change|move|koro|kor)\b/i', $userMessage));
 
-        if (($mode === 'gmail' && ! $isPureApprove) || ($mode === 'auto' && $this->shouldAutoCheckEmails($userMessage))) {
+        if (! empty($geminiMediaParts)) {
+            // Skip auto web/email/devtask triggers when user uploaded an image or PDF to inspect directly
+        } elseif (($mode === 'gmail' && ! $isPureApprove) || ($mode === 'auto' && $this->shouldAutoCheckEmails($userMessage))) {
             $emailQuery = $this->extractEmailSearchQuery($userMessage);
             $emailArgs = ['limit' => 15];
             if ($emailQuery !== null) {
@@ -204,6 +276,34 @@ PROMPT;
             if ($lastIdx >= 0) {
                 $emailJson = json_encode($emailRes, JSON_UNESCAPED_UNICODE);
                 $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE GMAIL INBOX SNAPSHOT FETCHED RIGHT NOW AT {$nowLabel} — ANSWER STRICTLY FROM THIS LIVE DATA AND COMPLETELY IGNORE ANY OLDER EMAIL REPLIES IN PREVIOUS CHAT TURNS]:\n{$emailJson}";
+            }
+        } elseif ($mode === 'calendar' || ($mode === 'auto' && $this->shouldAutoCheckCalendar($userMessage))) {
+            if (! $this->shouldCreateCalendarEvent($userMessage)) {
+                $calArgs = ['days' => 7];
+                $calRes = $this->toolListCalendarEvents($calArgs);
+                $autoSearchTools[] = [
+                    'name' => 'list_calendar_events',
+                    'arguments' => $calArgs,
+                    'result' => $calRes,
+                ];
+                if ($lastIdx >= 0) {
+                    $calJson = json_encode($calRes, JSON_UNESCAPED_UNICODE);
+                    $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE GOOGLE CALENDAR SNAPSHOT AT {$nowLabel}]:\n{$calJson}";
+                }
+            } elseif ($lastIdx >= 0) {
+                $cleanTurns[$lastIdx]['content'] .= "\n\n[ACTIVE MODE: GOOGLE CALENDAR — Call `create_calendar_event` immediately with summary and exact ISO start_time computed from {$nowLabel}.]";
+            }
+        } elseif ($mode === 'briefing' || ($mode === 'auto' && $this->shouldAutoDailyBriefing($userMessage))) {
+            $sendTg = (bool) preg_match('/\b(telegram|send|pathao|pathiye)\b/i', $userMessage);
+            $briefRes = $this->toolGetDailyBriefing(['send_to_telegram' => $sendTg]);
+            $autoSearchTools[] = [
+                'name' => 'get_daily_briefing',
+                'arguments' => ['send_to_telegram' => $sendTg],
+                'result' => $briefRes,
+            ];
+            if ($lastIdx >= 0) {
+                $briefJson = json_encode($briefRes, JSON_UNESCAPED_UNICODE);
+                $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE DAILY BRIEFING DATA AT {$nowLabel} — SUMMARIZE THIS CLEANLY IN CONCISE BANGLA]:\n{$briefJson}";
             }
         } elseif (($mode === 'devtasks' && ! $isSpecificDevTaskAction) || ($mode === 'auto' && $this->shouldAutoCheckDevTasks($userMessage))) {
             $dtStatus = $this->detectDevTaskStatus($userMessage);
@@ -253,21 +353,32 @@ PROMPT;
             $cleanTurns[$lastIdx]['content'] .= "\n\n[ACTIVE MODE: TASK & REMINDER SCHEDULER — Use `create_task` / `list_tasks` / `complete_task` immediately for the user's reminder or task request.]";
         }
 
-        $primary = $this->getModel();
-        $preferGroq = ! empty($this->getGroqApiKey()) && (str_starts_with($primary, 'groq:') || empty($this->getApiKey()));
+        // Multimodal image/PDF uploads MUST route directly to Gemini Interactions API
+        if (! empty($geminiMediaParts)) {
+            if (empty($this->getApiKey())) {
+                return [
+                    'ok' => false,
+                    'error' => 'Image/PDF vision analysis requires a Gemini Neural API Key in System Config.',
+                ];
+            }
+            $result = $this->runGeminiToolLoop($cleanTurns, $geminiMediaParts);
+        } else {
+            $primary = $this->getModel();
+            $preferGroq = ! empty($this->getGroqApiKey()) && (str_starts_with($primary, 'groq:') || empty($this->getApiKey()));
 
-        $result = $preferGroq
-            ? $this->runGroqToolLoop($cleanTurns)
-            : $this->runGeminiToolLoop($cleanTurns);
+            $result = $preferGroq
+                ? $this->runGroqToolLoop($cleanTurns)
+                : $this->runGeminiToolLoop($cleanTurns);
 
-        // Automatic cross-provider failover if primary engine fails or hits quota
-        if (! $result['ok']) {
-            if ($preferGroq && ! empty($this->getApiKey())) {
-                Log::warning('QUBIT primary engine failed; failing over to backup engine', ['error' => $result['error']]);
-                $result = $this->runGeminiToolLoop($cleanTurns);
-            } elseif (! $preferGroq && ! empty($this->getGroqApiKey())) {
-                Log::warning('QUBIT backup engine failed; failing over to turbo engine', ['error' => $result['error']]);
-                $result = $this->runGroqToolLoop($cleanTurns);
+            // Automatic cross-provider failover if primary engine fails or hits quota
+            if (! $result['ok']) {
+                if ($preferGroq && ! empty($this->getApiKey())) {
+                    Log::warning('QUBIT primary engine failed; failing over to backup engine', ['error' => $result['error']]);
+                    $result = $this->runGeminiToolLoop($cleanTurns);
+                } elseif (! $preferGroq && ! empty($this->getGroqApiKey())) {
+                    Log::warning('QUBIT backup engine failed; failing over to turbo engine', ['error' => $result['error']]);
+                    $result = $this->runGroqToolLoop($cleanTurns);
+                }
             }
         }
 
@@ -380,13 +491,23 @@ PROMPT;
         ];
     }
 
-    private function runGeminiToolLoop(array $cleanTurns): array
+    /**
+     * @param  array<int, array<string, mixed>>  $mediaParts
+     */
+    private function runGeminiToolLoop(array $cleanTurns, array $mediaParts = []): array
     {
         $history = [];
-        foreach ($cleanTurns as $t) {
+        $lastTurnIdx = count($cleanTurns) - 1;
+        foreach ($cleanTurns as $idx => $t) {
+            $content = [['type' => 'text', 'text' => $t['content']]];
+            if ($idx === $lastTurnIdx && $t['role'] === 'user' && ! empty($mediaParts)) {
+                foreach ($mediaParts as $part) {
+                    $content[] = $part;
+                }
+            }
             $history[] = [
                 'type' => $t['role'] === 'user' ? 'user_input' : 'model_output',
-                'content' => [['type' => 'text', 'text' => $t['content']]],
+                'content' => $content,
             ];
         }
 
@@ -412,7 +533,7 @@ PROMPT;
 
                 if ($type === 'function_call') {
                     if (! isset($step['arguments']) || (is_array($step['arguments']) && empty($step['arguments']))) {
-                        $step['arguments'] = new \stdClass();
+                        $step['arguments'] = new \stdClass;
                     }
                     $functionCalls[] = $step;
                 } elseif ($type === 'model_output') {
@@ -524,11 +645,13 @@ PROMPT;
                 if ($response->status() === 429) {
                     Cache::put('groq_cooldown_'.md5($model), true, now()->addMinutes(5));
                     Log::warning('Groq model rate-limited; cooling down', ['model' => $model]);
+
                     continue;
                 }
 
                 if (in_array($response->status(), [400, 404, 500, 502, 503], true)) {
                     Log::warning('Groq model fallback triggered', ['model' => $model, 'status' => $response->status(), 'err' => $errMsg]);
+
                     continue;
                 }
 
@@ -707,6 +830,7 @@ PROMPT;
 
                     if ($response->status() === 429) {
                         Cache::put("tts_cooldown_{$ttsModel}", true, now()->addMinutes(30));
+
                         continue;
                     }
 
@@ -955,13 +1079,28 @@ PROMPT;
             return false;
         }
 
-        // Skip internal assistant commands (DevTask, Gmail, YouTube, Tasks, Approvals, Antigravity, System Status)
-        if (preg_match('/\b(devtask|email|mail|gmail|inbox|youtube|video|upload|task|remind|reminder|approve|reject|status|system|antigravity|plan|notification|telegram|#\d+)\b/i', $m)) {
+        // Skip internal assistant commands (DevTask, Gmail, Calendar, Briefing, Memory, YouTube, Tasks, Approvals, Antigravity, System Status)
+        if (preg_match('/\b(devtask|email|mail|gmail|inbox|calendar|meeting|event|schedule|briefing|digest|memory|remember|note|youtube|video|upload|task|remind|reminder|approve|reject|status|system|antigravity|plan|notification|telegram|#\d+)\b/i', $m)) {
             return false;
         }
 
         // Trigger for factual questions, people, news, weather, prices, definitions
         return (bool) preg_match('/(\?|>|\b(ke|k|ki|kobe|kothay|kemon|who|what|when|where|how|why|prime minister|president|weather|abohawa|news|khobor|price|dam|rate|score|cricket|football|ceo|capital|history)\b)/i', $m);
+    }
+
+    private function shouldAutoCheckCalendar(string $message): bool
+    {
+        return (bool) preg_match('/(\b(calendar|meeting|meetings|event|events|appointment|appointments|schedule|busy|free slot)\b|ক্যালেন্ডার|মিটিং|ইভেন্ট)/iu', $message);
+    }
+
+    private function shouldCreateCalendarEvent(string $message): bool
+    {
+        return (bool) preg_match('/\b(add|create|book|set|schedule|fix|rakh|rakho|kor|koro|add koro|set koro|create koro)\b/i', $message);
+    }
+
+    private function shouldAutoDailyBriefing(string $message): bool
+    {
+        return (bool) preg_match('/(\b(briefing|daily\s*brief|morning\s*brief|daily\s*report|daily\s*summary|ajker\s*report)\b|ব্রিফিং|ডেইলি\s*রিপোর্ট)/iu', $message);
     }
 
     /**
@@ -1114,6 +1253,7 @@ PROMPT;
 
                 if (! $response->successful()) {
                     $lastError = $response->json('error.message') ?? $response->body();
+
                     continue;
                 }
 
@@ -1219,11 +1359,13 @@ PROMPT;
                 if ($response->status() === 429) {
                     Cache::put("gemini_cooldown_{$model}", true, now()->addMinutes(10));
                     Log::warning('Gemini model rate-limited; cooling down', ['model' => $model]);
+
                     continue;
                 }
 
                 if (in_array($response->status(), [404, 500, 503], true)) {
                     Log::warning('Gemini model fallback triggered', ['model' => $model, 'status' => $response->status()]);
+
                     continue;
                 }
 
@@ -1429,10 +1571,100 @@ PROMPT;
             [
                 'type' => 'function',
                 'name' => 'get_system_status',
-                'description' => 'Check status of Gemini AI, Google OAuth (Gmail/YouTube), Telegram Bot, pending tasks, and unread emails.',
+                'description' => 'Check status of Gemini AI, Google OAuth (Gmail/YouTube/Calendar), Telegram Bot, pending tasks, memories, and unread emails.',
                 'parameters' => [
                     'type' => 'object',
-                    'properties' => new \stdClass(),
+                    'properties' => new \stdClass,
+                ],
+            ],
+            [
+                'type' => 'function',
+                'name' => 'list_calendar_events',
+                'description' => 'Fetch upcoming meetings and events from primary Google Calendar.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'days' => ['type' => 'integer', 'description' => 'Number of days ahead to fetch (default 7, max 60)'],
+                        'query' => ['type' => 'string', 'description' => 'Optional search text to filter calendar events'],
+                    ],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'name' => 'create_calendar_event',
+                'description' => 'Create a new meeting or event in primary Google Calendar.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'summary' => ['type' => 'string', 'description' => 'Title of the meeting or event'],
+                        'start_time' => ['type' => 'string', 'description' => 'ISO-8601 start datetime (e.g. 2026-11-30T16:00:00+06:00)'],
+                        'end_time' => ['type' => 'string', 'description' => 'Optional ISO-8601 end datetime (defaults to +1 hour)'],
+                        'description' => ['type' => 'string', 'description' => 'Optional agenda or notes'],
+                        'location' => ['type' => 'string', 'description' => 'Optional meeting link or physical location'],
+                    ],
+                    'required' => ['summary', 'start_time'],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'name' => 'delete_calendar_event',
+                'description' => 'Delete/cancel an event from Google Calendar by its event ID.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'event_id' => ['type' => 'string', 'description' => 'Google Calendar event ID'],
+                    ],
+                    'required' => ['event_id'],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'name' => 'get_daily_briefing',
+                'description' => 'Generate today\'s Daily Morning Briefing combining Calendar events, DevTasks, unread Emails, pending Tasks, and YouTube queue.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'send_to_telegram' => ['type' => 'boolean', 'description' => 'Set true if the owner asked to also send the briefing to Telegram'],
+                    ],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'name' => 'remember_note',
+                'description' => 'Save an important long-term memory, personal preference, client info, or project note permanently in Q.U.B.I.T. Knowledge Base.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'title' => ['type' => 'string', 'description' => 'Short descriptive title for the memory'],
+                        'content' => ['type' => 'string', 'description' => 'Detailed information to remember permanently'],
+                        'category' => ['type' => 'string', 'enum' => ['general', 'preference', 'project', 'client', 'credential_note']],
+                        'is_pinned' => ['type' => 'boolean', 'description' => 'Set true for critical rules or facts that should always be active'],
+                    ],
+                    'required' => ['title', 'content'],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'name' => 'recall_memories',
+                'description' => 'Search saved long-term memories and personal knowledge base notes by keyword or category.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'query' => ['type' => 'string', 'description' => 'Optional keyword to search memories'],
+                        'category' => ['type' => 'string', 'enum' => ['all', 'general', 'preference', 'project', 'client', 'credential_note']],
+                    ],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'name' => 'forget_memory',
+                'description' => 'Delete a saved long-term memory by ID or exact/partial title.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'memory_id' => ['type' => 'integer', 'description' => 'Database ID of the memory to delete'],
+                        'title' => ['type' => 'string', 'description' => 'Optional title search if memory_id is unknown'],
+                    ],
                 ],
             ],
         ];
@@ -1457,6 +1689,13 @@ PROMPT;
                 'queue_antigravity_plan' => $this->toolQueueAntigravityPlan($args),
                 'search_web' => $this->toolSearchWeb($args),
                 'get_system_status' => $this->toolGetSystemStatus(),
+                'list_calendar_events' => $this->toolListCalendarEvents($args),
+                'create_calendar_event' => $this->toolCreateCalendarEvent($args),
+                'delete_calendar_event' => $this->toolDeleteCalendarEvent($args),
+                'get_daily_briefing' => $this->toolGetDailyBriefing($args),
+                'remember_note' => $this->toolRememberNote($args),
+                'recall_memories' => $this->toolRecallMemories($args),
+                'forget_memory' => $this->toolForgetMemory($args),
                 default => ['ok' => false, 'error' => "Unknown tool: {$name}"],
             };
         } catch (\Throwable $e) {
@@ -1635,7 +1874,7 @@ PROMPT;
         ]);
 
         $this->telegram->notify(
-            "Email Reply Ready for Approval",
+            'Email Reply Ready for Approval',
             "To: {$email->from_email}\nSubject: {$email->subject}\n\nDraft:\n{$replyBody}",
             'action_required',
             $task->id
@@ -1844,6 +2083,134 @@ PROMPT;
             'awaiting_approval' => AssistantTask::where('status', 'awaiting_approval')->count(),
             'unread_emails' => EmailItem::whereIn('status', ['unread', 'summarized', 'draft_ready'])->count(),
             'queued_youtube_uploads' => YoutubeUpload::whereIn('status', ['draft', 'scheduled'])->count(),
+            'memories_count' => AssistantMemory::count(),
+            'briefing_enabled' => AssistantSetting::getValue('briefing_enabled', '0') === '1',
         ];
+    }
+
+    private function toolListCalendarEvents(array $args): array
+    {
+        $days = (int) ($args['days'] ?? 7);
+        $query = isset($args['query']) ? (string) $args['query'] : null;
+
+        return $this->google->listCalendarEvents($days, 15, $query);
+    }
+
+    private function toolCreateCalendarEvent(array $args): array
+    {
+        $summary = trim((string) ($args['summary'] ?? ''));
+        $startTime = trim((string) ($args['start_time'] ?? ''));
+
+        if ($summary === '' || $startTime === '') {
+            return ['ok' => false, 'error' => 'Both summary and start_time are required.'];
+        }
+
+        return $this->google->createCalendarEvent(
+            $summary,
+            $startTime,
+            isset($args['end_time']) ? (string) $args['end_time'] : null,
+            isset($args['description']) ? (string) $args['description'] : null,
+            isset($args['location']) ? (string) $args['location'] : null,
+        );
+    }
+
+    private function toolDeleteCalendarEvent(array $args): array
+    {
+        $eventId = trim((string) ($args['event_id'] ?? ''));
+        if ($eventId === '') {
+            return ['ok' => false, 'error' => 'event_id is required.'];
+        }
+
+        return $this->google->deleteCalendarEvent($eventId);
+    }
+
+    private function toolGetDailyBriefing(array $args): array
+    {
+        $sendToTelegram = (bool) ($args['send_to_telegram'] ?? false);
+
+        if ($sendToTelegram) {
+            return $this->briefing->sendBriefing(true);
+        }
+
+        return $this->briefing->build(true);
+    }
+
+    private function toolRememberNote(array $args): array
+    {
+        $title = trim((string) ($args['title'] ?? ''));
+        $content = trim((string) ($args['content'] ?? ''));
+        if ($title === '' || $content === '') {
+            return ['ok' => false, 'error' => 'Both title and content are required.'];
+        }
+
+        $category = (string) ($args['category'] ?? 'general');
+        if (! in_array($category, AssistantMemory::CATEGORIES, true)) {
+            $category = 'general';
+        }
+
+        $memory = AssistantMemory::updateOrCreate(
+            ['title' => mb_substr($title, 0, 160)],
+            [
+                'category' => $category,
+                'content' => $content,
+                'is_pinned' => (bool) ($args['is_pinned'] ?? false),
+                'last_recalled_at' => now(),
+            ]
+        );
+
+        return [
+            'ok' => true,
+            'memory_id' => $memory->id,
+            'title' => $memory->title,
+            'category' => $memory->category,
+            'is_pinned' => $memory->is_pinned,
+        ];
+    }
+
+    private function toolRecallMemories(array $args): array
+    {
+        $query = trim((string) ($args['query'] ?? ''));
+        $category = (string) ($args['category'] ?? 'all');
+
+        $q = AssistantMemory::query()->orderByDesc('is_pinned')->latest('id')->limit(20);
+        if ($category !== '' && $category !== 'all') {
+            $q->where('category', $category);
+        }
+        if ($query !== '') {
+            $like = '%'.$query.'%';
+            $q->where(function ($sub) use ($like) {
+                $sub->where('title', 'like', $like)->orWhere('content', 'like', $like);
+            });
+        }
+
+        $items = $q->get(['id', 'title', 'category', 'content', 'is_pinned', 'updated_at']);
+        if ($items->isNotEmpty()) {
+            AssistantMemory::whereIn('id', $items->pluck('id'))->update(['last_recalled_at' => now()]);
+        }
+
+        return [
+            'ok' => true,
+            'count' => $items->count(),
+            'memories' => $items->toArray(),
+        ];
+    }
+
+    private function toolForgetMemory(array $args): array
+    {
+        $id = isset($args['memory_id']) ? (int) $args['memory_id'] : 0;
+        $title = trim((string) ($args['title'] ?? ''));
+
+        $memory = $id > 0
+            ? AssistantMemory::find($id)
+            : ($title !== '' ? AssistantMemory::where('title', 'like', '%'.$title.'%')->first() : null);
+
+        if (! $memory) {
+            return ['ok' => false, 'error' => 'Matching memory not found.'];
+        }
+
+        $deletedTitle = $memory->title;
+        $memory->delete();
+
+        return ['ok' => true, 'deleted_title' => $deletedTitle];
     }
 }

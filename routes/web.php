@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DevTaskController;
 use App\Http\Controllers\EmailController;
 use App\Http\Controllers\IntegrationController;
+use App\Http\Controllers\MemoryController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Controllers\YoutubeController;
@@ -28,11 +30,28 @@ Route::middleware('auth')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/api/state', [DashboardController::class, 'state'])->name('api.state');
 
-    // AI Chat & Neural Voice (TTS / STT)
+    // AI Chat & Neural Voice (TTS / STT) & Multimodal Attachments
     Route::post('/api/chat', [ChatController::class, 'send'])->name('api.chat.send');
     Route::post('/api/chat/clear', [ChatController::class, 'clear'])->name('api.chat.clear');
+    Route::get('/api/chat/attachments/{filename}', [ChatController::class, 'attachment'])->name('api.chat.attachment');
     Route::post('/api/tts', [ChatController::class, 'tts'])->name('api.tts');
     Route::post('/api/stt', [ChatController::class, 'stt'])->name('api.stt');
+
+    // Long-Term Memory & Personal Knowledge Base
+    Route::get('/api/memories', [MemoryController::class, 'index'])->name('api.memories.index');
+    Route::post('/api/memories', [MemoryController::class, 'store'])->name('api.memories.store');
+    Route::patch('/api/memories/{memory}', [MemoryController::class, 'update'])->name('api.memories.update');
+    Route::post('/api/memories/{memory}/pin', [MemoryController::class, 'togglePin'])->name('api.memories.pin');
+    Route::delete('/api/memories/{memory}', [MemoryController::class, 'destroy'])->name('api.memories.destroy');
+
+    // Google Calendar Integration
+    Route::get('/api/calendar/events', [CalendarController::class, 'index'])->name('api.calendar.index');
+    Route::post('/api/calendar/events', [CalendarController::class, 'store'])->name('api.calendar.store');
+    Route::delete('/api/calendar/events/{eventId}', [CalendarController::class, 'destroy'])->name('api.calendar.destroy');
+
+    // Daily Morning Briefing
+    Route::get('/api/briefing/preview', [IntegrationController::class, 'previewBriefing'])->name('api.briefing.preview');
+    Route::post('/api/briefing/send', [IntegrationController::class, 'sendBriefing'])->name('api.briefing.send');
 
     // Tasks & Notifications
     Route::post('/api/tasks', [TaskController::class, 'store'])->name('api.tasks.store');

@@ -11,11 +11,13 @@ class ChatMessage extends Model
         'role',
         'content',
         'tool_calls',
+        'attachments',
         'metadata',
     ];
 
     protected $casts = [
         'tool_calls' => 'array',
+        'attachments' => 'array',
         'metadata' => 'array',
     ];
 }

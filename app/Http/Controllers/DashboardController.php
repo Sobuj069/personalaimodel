@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AssistantMemory;
 use App\Models\AssistantNotification;
 use App\Models\AssistantSetting;
 use App\Models\AssistantTask;
@@ -52,6 +53,8 @@ class DashboardController extends Controller
             'googleClientId' => AssistantSetting::getValue('google_client_id', ''),
             'cronUrl' => url('/cron/run?token='.$cronToken),
             'telegramWebhookUrl' => url('/telegram/webhook'),
+            'briefingEnabled' => AssistantSetting::getValue('briefing_enabled', '0') === '1',
+            'briefingTime' => AssistantSetting::getValue('briefing_time', '09:00'),
         ]);
     }
 
@@ -72,6 +75,9 @@ class DashboardController extends Controller
                 'google' => $google->isConnected(),
                 'telegram' => $telegram->isConfigured(),
                 'devtask' => $devTasks->isConfigured(),
+                'briefing_enabled' => AssistantSetting::getValue('briefing_enabled', '0') === '1',
+                'briefing_time' => AssistantSetting::getValue('briefing_time', '09:00'),
+                'briefing_last_sent_date' => AssistantSetting::getValue('briefing_last_sent_date'),
             ],
             'stats' => [
                 'pending_tasks' => AssistantTask::whereIn('status', ['pending', 'scheduled'])->count(),
@@ -81,6 +87,7 @@ class DashboardController extends Controller
                 'youtube_queue' => YoutubeUpload::whereIn('status', ['draft', 'scheduled'])->count(),
                 'unread_notifications' => AssistantNotification::where('is_read', false)->count(),
                 'devtask_active' => DevTaskItem::whereIn('status', ['pending', 'in_progress', 'on_hold', 'under_review'])->count(),
+                'memories_count' => AssistantMemory::count(),
             ],
             'messages' => ChatMessage::where('session_id', 'default')->latest('id')->limit(40)->get()->reverse()->values(),
             'tasks' => AssistantTask::latest('id')->limit(40)->get(),
@@ -88,6 +95,7 @@ class DashboardController extends Controller
             'youtube_uploads' => YoutubeUpload::latest('id')->limit(25)->get(),
             'dev_tasks' => DevTaskItem::orderByDesc('external_id')->limit(50)->get(),
             'devtask_counts' => $devCounts,
+            'memories' => AssistantMemory::orderByDesc('is_pinned')->latest('id')->limit(50)->get(),
             'notifications' => AssistantNotification::latest('id')->limit(30)->get(),
         ]);
     }

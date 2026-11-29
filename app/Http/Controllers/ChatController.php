@@ -6,6 +6,9 @@ use App\Models\ChatMessage;
 use App\Services\GeminiAgentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ChatController extends Controller
 {
@@ -14,16 +17,47 @@ class ChatController extends Controller
         @set_time_limit(120);
 
         $data = $request->validate([
-            'message' => ['required', 'string', 'max:6000'],
+            'message' => ['required_without:attachment', 'nullable', 'string', 'max:6000'],
             'session_id' => ['nullable', 'string', 'max:64'],
             'include_audio' => ['nullable', 'boolean'],
-            'mode' => ['nullable', 'string', 'in:auto,devtasks,search,gmail,antigravity,youtube,reminder,status'],
+            'mode' => ['nullable', 'string', 'in:auto,devtasks,search,gmail,calendar,briefing,antigravity,youtube,reminder,status'],
+            'attachment' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,gif,pdf,txt,md,csv,json,log,php,js,py,sql,html,css'],
         ]);
 
+        $attachments = [];
+        if ($request->hasFile('attachment')) {
+            $file = $request->file('attachment');
+            $originalName = $file->getClientOriginalName() ?: 'attachment';
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'bin');
+            $safeBase = Str::slug(pathinfo($originalName, PATHINFO_FILENAME)) ?: 'file';
+            $filename = uniqid('att_', true).'_'.substr($safeBase, 0, 40).'.'.$ext;
+            $storagePath = 'chat_attachments/'.$filename;
+            $bytes = file_get_contents($file->getRealPath());
+
+            if ($bytes !== false) {
+                Storage::disk('local')->put($storagePath, $bytes);
+                $attachments[] = [
+                    'name' => $originalName,
+                    'filename' => $filename,
+                    'storage_path' => $storagePath,
+                    'mime_type' => $file->getMimeType() ?: $file->getClientMimeType() ?: 'application/octet-stream',
+                    'size' => strlen($bytes),
+                    'bytes' => $bytes,
+                    'url' => route('api.chat.attachment', ['filename' => $filename]),
+                ];
+            }
+        }
+
+        $messageText = trim((string) ($data['message'] ?? ''));
+        if ($messageText === '' && ! empty($attachments)) {
+            $messageText = 'Analyze this attached file and summarize key points or issues.';
+        }
+
         $result = $agent->chat(
-            $data['message'],
+            $messageText,
             $data['session_id'] ?? 'default',
-            $data['mode'] ?? 'auto'
+            $data['mode'] ?? 'auto',
+            $attachments
         );
 
         // Bundle instant Bangla female audio right inside /api/chat for ZERO-DELAY playback when text appears!
@@ -78,5 +112,16 @@ class ChatController extends Controller
         $res = $agent->transcribeAudio(base64_encode($bytes), $mime);
 
         return response()->json($res, $res['ok'] ? 200 : 422);
+    }
+
+    public function attachment(string $filename): BinaryFileResponse
+    {
+        $safe = basename($filename);
+        $path = 'chat_attachments/'.$safe;
+        if (! Storage::disk('local')->exists($path)) {
+            abort(404);
+        }
+
+        return response()->file(Storage::disk('local')->path($path));
     }
 }

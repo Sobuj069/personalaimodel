@@ -19,6 +19,8 @@ class GoogleIntegrationService
         'https://www.googleapis.com/auth/youtube.upload',
         'https://www.googleapis.com/auth/youtube.readonly',
         'https://www.googleapis.com/auth/drive.readonly',
+        'https://www.googleapis.com/auth/calendar',
+        'https://www.googleapis.com/auth/calendar.events',
     ];
 
     public function getClientId(): ?string
@@ -447,6 +449,198 @@ class GoogleIntegrationService
             if ($isTempFile && $localFile && file_exists($localFile)) {
                 @unlink($localFile);
             }
+        }
+    }
+
+    /**
+     * List upcoming Google Calendar events from the primary calendar.
+     *
+     * @return array<string, mixed>
+     */
+    public function listCalendarEvents(int $days = 7, int $maxResults = 15, ?string $query = null): array
+    {
+        $token = $this->getValidAccessToken();
+        if (! $token) {
+            return ['ok' => false, 'error' => 'Google account not connected. Connect Google in System Config first.'];
+        }
+
+        $days = max(1, min(60, $days));
+        $maxResults = max(1, min(50, $maxResults));
+        $params = [
+            'timeMin' => now()->startOfDay()->toRfc3339String(),
+            'timeMax' => now()->addDays($days)->endOfDay()->toRfc3339String(),
+            'singleEvents' => 'true',
+            'orderBy' => 'startTime',
+            'maxResults' => $maxResults,
+        ];
+
+        if ($query !== null && trim($query) !== '') {
+            $params['q'] = trim($query);
+        }
+
+        try {
+            $resp = Http::withToken($token)
+                ->withOptions(['force_ip_resolve' => 'v4'])
+                ->timeout(15)
+                ->get('https://www.googleapis.com/calendar/v3/calendars/primary/events', $params);
+
+            if ($resp->status() === 403) {
+                return [
+                    'ok' => false,
+                    'needs_reconnect' => true,
+                    'error' => 'Google Calendar permission missing. Click "RECONNECT GOOGLE" in System Config to grant Calendar access.',
+                ];
+            }
+
+            if (! $resp->successful()) {
+                return ['ok' => false, 'error' => $resp->json('error.message') ?? 'Failed to fetch Google Calendar events.'];
+            }
+
+            $events = [];
+            foreach ($resp->json('items', []) as $item) {
+                $startRaw = $item['start']['dateTime'] ?? $item['start']['date'] ?? null;
+                $endRaw = $item['end']['dateTime'] ?? $item['end']['date'] ?? null;
+                $isAllDay = isset($item['start']['date']) && ! isset($item['start']['dateTime']);
+
+                $events[] = [
+                    'id' => $item['id'] ?? '',
+                    'summary' => $item['summary'] ?? '(No title)',
+                    'description' => $item['description'] ?? null,
+                    'location' => $item['location'] ?? null,
+                    'start' => $startRaw,
+                    'end' => $endRaw,
+                    'all_day' => $isAllDay,
+                    'start_formatted' => $startRaw
+                        ? Carbon::parse($startRaw)->setTimezone(config('app.timezone'))->format($isAllDay ? 'D, d M Y (All Day)' : 'D, d M Y h:i A')
+                        : null,
+                    'html_link' => $item['htmlLink'] ?? null,
+                    'hangout_link' => $item['hangoutLink'] ?? null,
+                ];
+            }
+
+            return [
+                'ok' => true,
+                'count' => count($events),
+                'events' => $events,
+            ];
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Create a new event on the primary Google Calendar.
+     *
+     * @return array<string, mixed>
+     */
+    public function createCalendarEvent(
+        string $summary,
+        string $startIso,
+        ?string $endIso = null,
+        ?string $description = null,
+        ?string $location = null,
+    ): array {
+        $token = $this->getValidAccessToken();
+        if (! $token) {
+            return ['ok' => false, 'error' => 'Google account not connected. Connect Google in System Config first.'];
+        }
+
+        $tz = config('app.timezone', 'Asia/Dhaka');
+        $start = Carbon::parse($startIso, $tz);
+        $end = $endIso ? Carbon::parse($endIso, $tz) : $start->copy()->addHour();
+
+        if ($end->lessThanOrEqualTo($start)) {
+            $end = $start->copy()->addHour();
+        }
+
+        $payload = [
+            'summary' => $summary,
+            'start' => [
+                'dateTime' => $start->toRfc3339String(),
+                'timeZone' => $tz,
+            ],
+            'end' => [
+                'dateTime' => $end->toRfc3339String(),
+                'timeZone' => $tz,
+            ],
+        ];
+
+        if ($description !== null && trim($description) !== '') {
+            $payload['description'] = trim($description);
+        }
+        if ($location !== null && trim($location) !== '') {
+            $payload['location'] = trim($location);
+        }
+
+        try {
+            $resp = Http::withToken($token)
+                ->withOptions(['force_ip_resolve' => 'v4'])
+                ->timeout(15)
+                ->post('https://www.googleapis.com/calendar/v3/calendars/primary/events', $payload);
+
+            if ($resp->status() === 403) {
+                return [
+                    'ok' => false,
+                    'needs_reconnect' => true,
+                    'error' => 'Google Calendar write permission missing. Click "RECONNECT GOOGLE" in System Config.',
+                ];
+            }
+
+            if (! $resp->successful()) {
+                return ['ok' => false, 'error' => $resp->json('error.message') ?? 'Failed to create Google Calendar event.'];
+            }
+
+            $item = $resp->json() ?? [];
+
+            return [
+                'ok' => true,
+                'event' => [
+                    'id' => $item['id'] ?? '',
+                    'summary' => $item['summary'] ?? $summary,
+                    'start' => $item['start']['dateTime'] ?? $start->toRfc3339String(),
+                    'end' => $item['end']['dateTime'] ?? $end->toRfc3339String(),
+                    'start_formatted' => $start->format('D, d M Y h:i A'),
+                    'html_link' => $item['htmlLink'] ?? null,
+                ],
+            ];
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Delete an event from the primary Google Calendar.
+     *
+     * @return array<string, mixed>
+     */
+    public function deleteCalendarEvent(string $eventId): array
+    {
+        $token = $this->getValidAccessToken();
+        if (! $token) {
+            return ['ok' => false, 'error' => 'Google account not connected.'];
+        }
+
+        try {
+            $resp = Http::withToken($token)
+                ->withOptions(['force_ip_resolve' => 'v4'])
+                ->timeout(15)
+                ->delete('https://www.googleapis.com/calendar/v3/calendars/primary/events/'.urlencode($eventId));
+
+            if ($resp->status() === 403) {
+                return [
+                    'ok' => false,
+                    'needs_reconnect' => true,
+                    'error' => 'Google Calendar permission missing. Click "RECONNECT GOOGLE" in System Config.',
+                ];
+            }
+
+            if (! $resp->successful() && $resp->status() !== 204) {
+                return ['ok' => false, 'error' => $resp->json('error.message') ?? 'Failed to delete Calendar event.'];
+            }
+
+            return ['ok' => true, 'event_id' => $eventId];
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'error' => $e->getMessage()];
         }
     }
 
