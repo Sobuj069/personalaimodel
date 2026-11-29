@@ -7,8 +7,11 @@ use Illuminate\Support\Facades\Http;
 class WebSearchService
 {
     /**
-     * Perform a fast, parallel live web search (DuckDuckGo Web + Google News RSS + Wikipedia API)
-     * with zero extra API keys required.
+     * Fast parallel live search combining:
+     * 1. Google News RSS (sorted newest-first with recent news boost)
+     * 2. Wikipedia Live Summary API (full up-to-date intro paragraph for people/topics/leaders)
+     * 3. DuckDuckGo Web Search
+     * 4. Live Weather (when weather is asked)
      */
     public function search(string $query, int $limit = 6): array
     {
@@ -21,17 +24,19 @@ class WebSearchService
 
         $responses = Http::pool(function ($pool) use ($query, $isWeather) {
             $reqs = [
-                $pool->as('web')
+                // 1. Google News RSS (latest news & current roles/events)
+                $pool->as('google_news_recent')
                     ->withOptions(['force_ip_resolve' => 'v4'])
                     ->connectTimeout(5)
                     ->timeout(8)
-                    ->withHeaders([
-                        'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-                        'Accept-Language' => 'en-US,en;q=0.9,bn;q=0.8',
-                    ])
-                    ->get('https://html.duckduckgo.com/html/', ['q' => $query]),
+                    ->get('https://news.google.com/rss/search', [
+                        'q' => $query.' when:60d',
+                        'hl' => 'en',
+                        'gl' => 'BD',
+                        'ceid' => 'BD:en',
+                    ]),
 
-                $pool->as('google_news')
+                $pool->as('google_news_all')
                     ->withOptions(['force_ip_resolve' => 'v4'])
                     ->connectTimeout(5)
                     ->timeout(8)
@@ -42,18 +47,34 @@ class WebSearchService
                         'ceid' => 'BD:en',
                     ]),
 
+                // 2. Wikipedia Search + Full Current Intro Extracts (always reflects latest real-world status!)
                 $pool->as('wiki')
                     ->withOptions(['force_ip_resolve' => 'v4'])
                     ->connectTimeout(5)
-                    ->timeout(6)
-                    ->withHeaders(['User-Agent' => 'QubitPersonalAI/1.0'])
+                    ->timeout(7)
+                    ->withHeaders(['User-Agent' => 'QubitPersonalAI/1.0 (https://qubitai.smcloudit.top)'])
                     ->get('https://en.wikipedia.org/w/api.php', [
                         'action' => 'query',
-                        'list' => 'search',
-                        'srsearch' => $query,
-                        'srlimit' => 3,
+                        'generator' => 'search',
+                        'gsrsearch' => $query,
+                        'gsrlimit' => 2,
+                        'prop' => 'extracts',
+                        'exintro' => 1,
+                        'explaintext' => 1,
+                        'exsentences' => 4,
                         'format' => 'json',
                     ]),
+
+                // 3. DuckDuckGo Web Search
+                $pool->as('web')
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(5)
+                    ->timeout(8)
+                    ->withHeaders([
+                        'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+                        'Accept-Language' => 'en-US,en;q=0.9,bn;q=0.8',
+                    ])
+                    ->get('https://html.duckduckgo.com/html/', ['q' => $query]),
             ];
 
             if ($isWeather) {
@@ -89,11 +110,60 @@ class WebSearchService
             }
         }
 
-        // 1. Web Search Results (DuckDuckGo HTML)
+        // 1. Live Up-To-Date Wikipedia Full Intro Summaries (sorted by search index)
+        if (isset($responses['wiki']) && ! ($responses['wiki'] instanceof \Throwable) && $responses['wiki']->successful()) {
+            $pages = $responses['wiki']->json('query.pages') ?? [];
+            if (is_array($pages)) {
+                usort($pages, fn ($a, $b) => ($a['index'] ?? 99) <=> ($b['index'] ?? 99));
+                foreach ($pages as $page) {
+                    $title = $this->cleanText((string) ($page['title'] ?? ''));
+                    $extract = $this->cleanText((string) ($page['extract'] ?? ''));
+                    if ($title !== '' && $extract !== '') {
+                        $results[] = [
+                            'source' => 'Wikipedia (Live Updated)',
+                            'title' => $title,
+                            'snippet' => mb_substr($extract, 0, 550),
+                            'url' => 'https://en.wikipedia.org/wiki/'.rawurlencode(str_replace(' ', '_', $title)),
+                        ];
+                    }
+                }
+            }
+        }
+
+        // 2. Google News RSS — merge recent + general and STRICTLY SORT BY NEWEST pubDate FIRST!
+        $newsItems = [];
+        foreach (['google_news_recent', 'google_news_all'] as $key) {
+            if (isset($responses[$key]) && ! ($responses[$key] instanceof \Throwable) && $responses[$key]->successful()) {
+                $xml = @simplexml_load_string($responses[$key]->body());
+                if ($xml && isset($xml->channel->item)) {
+                    foreach ($xml->channel->item as $item) {
+                        $title = $this->cleanText((string) $item->title);
+                        $pub = trim((string) $item->pubDate);
+                        $ts = $pub ? (strtotime($pub) ?: 0) : 0;
+                        if ($title !== '' && ! isset($newsItems[$title])) {
+                            $newsItems[$title] = [
+                                'source' => 'Google News (Latest)',
+                                'title' => $title,
+                                'snippet' => $pub ? "Published: {$pub}" : 'Latest Google News',
+                                'url' => trim((string) $item->link),
+                                '_ts' => $ts,
+                            ];
+                        }
+                    }
+                }
+            }
+        }
+        usort($newsItems, fn ($a, $b) => $b['_ts'] <=> $a['_ts']);
+        foreach (array_slice($newsItems, 0, 5) as $ni) {
+            unset($ni['_ts']);
+            $results[] = $ni;
+        }
+
+        // 3. DuckDuckGo Web Search Results
         if (isset($responses['web']) && ! ($responses['web'] instanceof \Throwable) && $responses['web']->successful()) {
             $html = $responses['web']->body();
             if (preg_match_all('/<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)<\/a>.*?class="result__snippet"[^>]*>(.*?)<\/a>/is', $html, $matches, PREG_SET_ORDER)) {
-                foreach (array_slice($matches, 0, $limit) as $m) {
+                foreach (array_slice($matches, 0, 4) as $m) {
                     $url = $this->cleanDdgUrl(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
                     $title = $this->cleanText($m[2]);
                     $snippet = $this->cleanText($m[3]);
@@ -109,45 +179,9 @@ class WebSearchService
             }
         }
 
-        // 2. Google News RSS Results (Real-time news, prices, current events)
-        if (isset($responses['google_news']) && ! ($responses['google_news'] instanceof \Throwable) && $responses['google_news']->successful()) {
-            $xml = @simplexml_load_string($responses['google_news']->body());
-            if ($xml && isset($xml->channel->item)) {
-                $count = 0;
-                foreach ($xml->channel->item as $item) {
-                    if ($count >= 4) {
-                        break;
-                    }
-                    $title = $this->cleanText((string) $item->title);
-                    $pub = trim((string) $item->pubDate);
-                    $link = trim((string) $item->link);
-                    if ($title !== '') {
-                        $results[] = [
-                            'source' => 'Google News',
-                            'title' => $title,
-                            'snippet' => $pub ? "Published: {$pub}" : 'Latest news result',
-                            'url' => $link,
-                        ];
-                        $count++;
-                    }
-                }
-            }
-        }
-
-        // 3. Wikipedia Facts Fallback / Supplement
-        if (count($results) < $limit && isset($responses['wiki']) && ! ($responses['wiki'] instanceof \Throwable) && $responses['wiki']->successful()) {
-            foreach ($responses['wiki']->json('query.search') ?? [] as $w) {
-                $results[] = [
-                    'source' => 'Wikipedia',
-                    'title' => $this->cleanText((string) ($w['title'] ?? '')),
-                    'snippet' => $this->cleanText((string) ($w['snippet'] ?? '')),
-                    'url' => 'https://en.wikipedia.org/wiki/'.rawurlencode(str_replace(' ', '_', (string) ($w['title'] ?? ''))),
-                ];
-            }
-        }
-
         return [
             'ok' => true,
+            'searched_at' => now()->toDateTimeString(),
             'query' => $query,
             'result_count' => count($results),
             'results' => array_slice($results, 0, max($limit, 8)),
