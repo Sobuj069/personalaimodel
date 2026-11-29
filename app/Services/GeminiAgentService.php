@@ -168,6 +168,25 @@ PROMPT;
             $cleanTurns[] = ['role' => $role, 'content' => $msg->content];
         }
 
+        // Guaranteed code-level live web grounding for factual/person/news queries so the LLM can NEVER skip search & hallucinate!
+        $autoSearchTools = [];
+        if ($this->shouldAutoWebSearch($userMessage)) {
+            $searchQuery = $this->buildCleanSearchQuery($userMessage);
+            $searchRes = $this->webSearch->search($searchQuery, 6);
+            if (! empty($searchRes['ok']) && ! empty($searchRes['results'])) {
+                $autoSearchTools[] = [
+                    'name' => 'search_web',
+                    'arguments' => ['query' => $searchQuery],
+                    'result' => $searchRes,
+                ];
+                $factsJson = json_encode($searchRes['results'], JSON_UNESCAPED_UNICODE);
+                $lastIdx = count($cleanTurns) - 1;
+                if ($lastIdx >= 0) {
+                    $cleanTurns[$lastIdx]['content'] .= "\n\n[VERIFIED LIVE SEARCH RESULTS FOR \"{$searchQuery}\" — ANSWER STRICTLY USING ONLY THESE LIVE FACTS, DO NOT INVENT OR CONTRADICT ANY FACT]:\n{$factsJson}";
+                }
+            }
+        }
+
         $primary = $this->getModel();
         $preferGroq = ! empty($this->getGroqApiKey()) && (str_starts_with($primary, 'groq:') || empty($this->getApiKey()));
 
@@ -191,7 +210,7 @@ PROMPT;
         }
 
         $finalText = trim((string) ($result['reply'] ?? ''));
-        $executedTools = $result['tools_used'] ?? [];
+        $executedTools = array_merge($autoSearchTools, $result['tools_used'] ?? []);
         $usedModel = $result['model'] ?? $primary;
 
         if ($finalText === '') {
@@ -748,11 +767,62 @@ PROMPT;
     }
 
     /**
-     * Translate English/Banglish text into smooth, natural spoken Bengali Unicode script for crystal-clear Bangla TTS.
+     * Detect if a message is a general-knowledge / factual / person / news query that MUST be grounded via live web search.
+     */
+    private function shouldAutoWebSearch(string $message): bool
+    {
+        $m = strtolower(trim($message));
+        if (mb_strlen($m) < 4) {
+            return false;
+        }
+
+        // Skip greetings & conversational chit-chat
+        if (preg_match('/^(hi|hello|hey|yo|assalamu\s*alaikum|salam|thanks|thank you|ok|okay|thik ache|bye|good morning|good night|kemon acho|ki obostha)[\s!?.]*$/i', $m)) {
+            return false;
+        }
+
+        // Skip internal assistant commands (DevTask, Gmail, YouTube, Tasks, Approvals, Antigravity, System Status)
+        if (preg_match('/\b(devtask|email|mail|gmail|inbox|youtube|video|upload|task|remind|reminder|approve|reject|status|system|antigravity|plan|notification|telegram|#\d+)\b/i', $m)) {
+            return false;
+        }
+
+        // Trigger for factual questions, people, news, weather, prices, definitions
+        return (bool) preg_match('/(\?|>|\b(ke|k|ki|kobe|kothay|kemon|who|what|when|where|how|why|prime minister|president|weather|abohawa|news|khobor|price|dam|rate|score|cricket|football|ceo|capital|history)\b)/i', $m);
+    }
+
+    /**
+     * Clean Banglish question words out so Wikipedia & Google News get a crisp canonical entity query.
+     */
+    private function buildCleanSearchQuery(string $message): string
+    {
+        $q = trim($message);
+        $q = preg_replace('/[?>!"\'`]+/', ' ', $q);
+        // Expand common shorthand & fix common Banglish spellings
+        $replacements = [
+            '/\bbd\b/i' => 'Bangladesh',
+            '/\bsekh\b/i' => 'Sheikh',
+            '/\btarek\s+rahoman\b/i' => 'Tarique Rahman',
+            '/\btareq\s+rahman\b/i' => 'Tarique Rahman',
+            '/\bshakib\s+al\s+hassan\b/i' => 'Shakib Al Hasan',
+            '/\bprodhan\s*montri\b/i' => 'Prime Minister',
+            '/\brastropoti\b/i' => 'President',
+            '/\b(er|ar|ke|k|ki|ekhno|ekhon|taholy|tahole|asy|ache|uni|ajke|ajk|bortoman|bolto|bolo|janaw|dao)\b/i' => ' ',
+        ];
+        foreach ($replacements as $pat => $rep) {
+            $q = preg_replace($pat, $rep, (string) $q);
+        }
+        $q = trim(preg_replace('/\s+/', ' ', (string) $q));
+
+        return $q !== '' ? $q : trim($message);
+    }
+
+    /**
+     * Translate English/Banglish text STRICTLY VERBATIM into Bengali Unicode script.
+     * NEVER alters, "corrects", or substitutes any person's name, date, or fact!
      */
     private function toSpokenBangla(string $text): string
     {
-        // If already predominantly Bengali Unicode with almost no Latin words, speak as-is
+        // If already predominantly Bengali Unicode with almost no Latin words, speak as-is (0ms!)
         $bengaliChars = preg_match_all('/[\x{0980}-\x{09FF}]/u', $text);
         $latinChars = preg_match_all('/[A-Za-z]/', $text);
         if ($bengaliChars > 10 && $latinChars < 5) {
@@ -760,8 +830,8 @@ PROMPT;
         }
 
         $res = $this->generateText(
-            $text,
-            'Translate and rewrite the given message into natural, clear, conversational Bangladeshi Bangla using ONLY Bengali script (বাংলা বর্ণমালা). Keep common tech words readable in Bengali script (e.g., পেন্ডিং, টাস্ক, ডেডলাইন, ওয়েব কাস্টমাইজ). Keep it concise and natural for a female voice assistant to speak aloud. Return ONLY the Bangla text, nothing else.'
+            "TEXT TO TRANSLATE VERBATIM:\n{$text}",
+            'You are a STRICT LITERAL TRANSLATOR. Translate the exact given text word-for-word into natural Bengali script (বাংলা বর্ণমালা). CRITICAL RULE: NEVER fact-check, alter, replace, or "correct" ANY person name, place, number, or statement! Transliterate every exact name faithfully (for example, "Tarique Rahman" MUST become "তারেক রহমান", NEVER another person). Output ONLY the exact translated Bangla text.'
         );
 
         if (! empty($res['ok']) && trim((string) ($res['text'] ?? '')) !== '') {
