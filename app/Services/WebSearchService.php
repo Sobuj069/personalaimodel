@@ -2,15 +2,17 @@
 
 namespace App\Services;
 
+use App\Models\AssistantSetting;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 class WebSearchService
 {
     /**
      * Fast parallel live search combining:
-     * 1. Google News RSS (sorted newest-first with recent news boost)
-     * 2. Wikipedia Live Summary API (full up-to-date intro paragraph for people/topics/leaders)
-     * 3. DuckDuckGo Web Search
+     * 1. Wikipedia Live Infobox (incumbent, leader, office, dates) + Full Intro Extract (0.8s, unlimited free!)
+     * 2. Official Google Search Grounding (when backup quota available, with 30-min 429 cooldown)
+     * 3. Google News RSS (strictly sorted newest pubDate first)
      * 4. Live Weather (when weather is asked)
      */
     public function search(string $query, int $limit = 6): array
@@ -21,10 +23,33 @@ class WebSearchService
         }
 
         $isWeather = (bool) preg_match('/\b(weather|abohawa|temperature|tapmatra|rain|brishti)\b/i', $query);
+        $geminiKey = AssistantSetting::getValue('gemini_api_key', config('services.gemini.api_key'));
+        $useGoogleGrounding = ! empty($geminiKey) && ! Cache::has('google_grounding_cooldown');
 
-        $responses = Http::pool(function ($pool) use ($query, $isWeather) {
+        $responses = Http::pool(function ($pool) use ($query, $isWeather, $useGoogleGrounding, $geminiKey) {
             $reqs = [
-                // 1. Google News RSS (latest news & current roles/events)
+                // 1. Wikipedia Search -> Full Intro + Raw Section-0 Infobox (gives live incumbent / dates / office!)
+                $pool->as('wiki')
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(5)
+                    ->timeout(8)
+                    ->withHeaders(['User-Agent' => 'QubitPersonalAI/1.0 (https://qubitai.smcloudit.top)'])
+                    ->get('https://en.wikipedia.org/w/api.php', [
+                        'action' => 'query',
+                        'generator' => 'search',
+                        'gsrsearch' => $query,
+                        'gsrlimit' => 2,
+                        'prop' => 'extracts|revisions',
+                        'exintro' => 1,
+                        'explaintext' => 1,
+                        'exsentences' => 4,
+                        'rvprop' => 'content',
+                        'rvslots' => 'main',
+                        'rvsection' => 0,
+                        'format' => 'json',
+                    ]),
+
+                // 2. Google News RSS (latest 60 days + general, merged & sorted newest first)
                 $pool->as('google_news_recent')
                     ->withOptions(['force_ip_resolve' => 'v4'])
                     ->connectTimeout(5)
@@ -46,37 +71,34 @@ class WebSearchService
                         'gl' => 'BD',
                         'ceid' => 'BD:en',
                     ]),
-
-                // 2. Wikipedia Search + Full Current Intro Extracts (always reflects latest real-world status!)
-                $pool->as('wiki')
-                    ->withOptions(['force_ip_resolve' => 'v4'])
-                    ->connectTimeout(5)
-                    ->timeout(7)
-                    ->withHeaders(['User-Agent' => 'QubitPersonalAI/1.0 (https://qubitai.smcloudit.top)'])
-                    ->get('https://en.wikipedia.org/w/api.php', [
-                        'action' => 'query',
-                        'generator' => 'search',
-                        'gsrsearch' => $query,
-                        'gsrlimit' => 2,
-                        'prop' => 'extracts',
-                        'exintro' => 1,
-                        'explaintext' => 1,
-                        'exsentences' => 4,
-                        'format' => 'json',
-                    ]),
-
-                // 3. DuckDuckGo Web Search
-                $pool->as('web')
-                    ->withOptions(['force_ip_resolve' => 'v4'])
-                    ->connectTimeout(5)
-                    ->timeout(8)
-                    ->withHeaders([
-                        'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-                        'Accept-Language' => 'en-US,en;q=0.9,bn;q=0.8',
-                    ])
-                    ->get('https://html.duckduckgo.com/html/', ['q' => $query]),
             ];
 
+            // 3. Official Google Search Grounding (auto-skips on 429 cooldown for 30 min)
+            if ($useGoogleGrounding) {
+                $reqs[] = $pool->as('google_grounded')
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(5)
+                    ->timeout(10)
+                    ->withHeaders([
+                        'x-goog-api-key' => $geminiKey,
+                        'Content-Type' => 'application/json',
+                    ])
+                    ->post('https://generativelanguage.googleapis.com/v1beta/interactions', [
+                        'model' => 'gemini-3.5-flash-lite',
+                        'store' => false,
+                        'generation_config' => ['thinking_level' => 'minimal'],
+                        'tools' => [['type' => 'google_search']],
+                        'input' => [[
+                            'type' => 'user_input',
+                            'content' => [[
+                                'type' => 'text',
+                                'text' => "Provide concise, verified, up-to-date factual search findings (with exact dates/names) for: {$query}",
+                            ]],
+                        ]],
+                    ]);
+            }
+
+            // 4. Live Weather
             if ($isWeather) {
                 $city = 'Dhaka';
                 if (preg_match('/\b(dhaka|chittagong|chattogram|sylhet|rajshahi|khulna|barisal|rangpur|mymensingh|comilla|gazipur|london|dubai|new york|tokyo|kolkata|delhi)\b/i', $query, $cm)) {
@@ -94,7 +116,35 @@ class WebSearchService
 
         $results = [];
 
-        // 0. Live Weather card if requested
+        // 0. Official Live Google Search Grounded Summary (if available)
+        if (isset($responses['google_grounded']) && ! ($responses['google_grounded'] instanceof \Throwable)) {
+            $gr = $responses['google_grounded'];
+            if ($gr->status() === 429) {
+                Cache::put('google_grounding_cooldown', true, now()->addMinutes(30));
+            } elseif ($gr->successful()) {
+                $gText = [];
+                foreach ($gr->json('steps') ?? [] as $s) {
+                    if (($s['type'] ?? '') === 'model_output') {
+                        foreach ($s['content'] ?? [] as $p) {
+                            if (($p['type'] ?? '') === 'text' && ! empty($p['text'])) {
+                                $gText[] = $p['text'];
+                            }
+                        }
+                    }
+                }
+                $combined = trim(implode("\n", $gText));
+                if ($combined !== '') {
+                    $results[] = [
+                        'source' => 'Live Google Search',
+                        'title' => "Google Search Summary: {$query}",
+                        'snippet' => mb_substr($combined, 0, 700),
+                        'url' => 'https://www.google.com/search?q='.rawurlencode($query),
+                    ];
+                }
+            }
+        }
+
+        // 1. Live Weather card if requested
         if (isset($responses['weather']) && ! ($responses['weather'] instanceof \Throwable) && $responses['weather']->successful()) {
             $w = $responses['weather']->json();
             $cur = $w['current_condition'][0] ?? null;
@@ -110,7 +160,7 @@ class WebSearchService
             }
         }
 
-        // 1. Live Up-To-Date Wikipedia Full Intro Summaries (sorted by search index)
+        // 2. Wikipedia Live Infobox Facts + Full Current Intro (ALWAYS UP-TO-DATE!)
         if (isset($responses['wiki']) && ! ($responses['wiki'] instanceof \Throwable) && $responses['wiki']->successful()) {
             $pages = $responses['wiki']->json('query.pages') ?? [];
             if (is_array($pages)) {
@@ -118,11 +168,22 @@ class WebSearchService
                 foreach ($pages as $page) {
                     $title = $this->cleanText((string) ($page['title'] ?? ''));
                     $extract = $this->cleanText((string) ($page['extract'] ?? ''));
-                    if ($title !== '' && $extract !== '') {
+                    $rawWiki = (string) ($page['revisions'][0]['slots']['main']['*'] ?? '');
+                    $infoboxFacts = $this->extractInfoboxFacts($rawWiki);
+
+                    $snippetParts = [];
+                    if ($infoboxFacts !== '') {
+                        $snippetParts[] = "CURRENT LIVE FACTS: {$infoboxFacts}";
+                    }
+                    if ($extract !== '') {
+                        $snippetParts[] = mb_substr($extract, 0, 480);
+                    }
+
+                    if ($title !== '' && ! empty($snippetParts)) {
                         $results[] = [
                             'source' => 'Wikipedia (Live Updated)',
                             'title' => $title,
-                            'snippet' => mb_substr($extract, 0, 550),
+                            'snippet' => implode(' | ', $snippetParts),
                             'url' => 'https://en.wikipedia.org/wiki/'.rawurlencode(str_replace(' ', '_', $title)),
                         ];
                     }
@@ -130,7 +191,7 @@ class WebSearchService
             }
         }
 
-        // 2. Google News RSS — merge recent + general and STRICTLY SORT BY NEWEST pubDate FIRST!
+        // 3. Google News RSS — merge recent + general and STRICTLY SORT BY NEWEST pubDate FIRST!
         $newsItems = [];
         foreach (['google_news_recent', 'google_news_all'] as $key) {
             if (isset($responses[$key]) && ! ($responses[$key] instanceof \Throwable) && $responses[$key]->successful()) {
@@ -159,26 +220,6 @@ class WebSearchService
             $results[] = $ni;
         }
 
-        // 3. DuckDuckGo Web Search Results
-        if (isset($responses['web']) && ! ($responses['web'] instanceof \Throwable) && $responses['web']->successful()) {
-            $html = $responses['web']->body();
-            if (preg_match_all('/<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)<\/a>.*?class="result__snippet"[^>]*>(.*?)<\/a>/is', $html, $matches, PREG_SET_ORDER)) {
-                foreach (array_slice($matches, 0, 4) as $m) {
-                    $url = $this->cleanDdgUrl(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-                    $title = $this->cleanText($m[2]);
-                    $snippet = $this->cleanText($m[3]);
-                    if ($title !== '' && $snippet !== '') {
-                        $results[] = [
-                            'source' => 'Web',
-                            'title' => $title,
-                            'snippet' => $snippet,
-                            'url' => $url,
-                        ];
-                    }
-                }
-            }
-        }
-
         return [
             'ok' => true,
             'searched_at' => now()->toDateTimeString(),
@@ -188,13 +229,39 @@ class WebSearchService
         ];
     }
 
-    private function cleanDdgUrl(string $url): string
+    /**
+     * Extract key up-to-date structured facts (incumbent, current leaders, dates, office, CEO, capital)
+     * from a Wikipedia page's top Infobox wikitext.
+     */
+    private function extractInfoboxFacts(string $wikitext): string
     {
-        if (preg_match('/uddg=([^&]+)/', $url, $m)) {
-            return urldecode($m[1]);
+        if ($wikitext === '') {
+            return '';
         }
 
-        return $url;
+        $pattern = '/^\|\s*(incumbent|incumbentsince|office|office1|term_start|term_end|predecessor|successor|leader_title1|leader_name1|leader_title2|leader_name2|prime_minister|president|chairman|ceo|founder|capital|currency|population_estimate)\s*=\s*(.+)$/im';
+        if (! preg_match_all($pattern, $wikitext, $matches, PREG_SET_ORDER)) {
+            return '';
+        }
+
+        $facts = [];
+        foreach (array_slice($matches, 0, 10) as $m) {
+            $key = trim($m[1]);
+            $val = $m[2];
+            // Strip refs, wiki links, templates, HTML comments
+            $val = preg_replace('/<!--.*?-->/s', '', $val);
+            $val = preg_replace('/<ref[^>]*>.*?<\/ref>/is', '', (string) $val);
+            $val = preg_replace('/<ref[^>]*\/>/is', '', (string) $val);
+            $val = preg_replace('/\[\[(?:[^|\]]+\|)?([^\]]+)\]\]/', '$1', (string) $val);
+            $val = preg_replace('/\{\{[^}]*\|([^{}|]+)\}\}/', '$1', (string) $val);
+            $val = preg_replace('/\{\{[^{}]*\}\}/', '', (string) $val);
+            $val = trim(preg_replace('/\s+/', ' ', strip_tags((string) $val)), " \t\n\r\0\x0B|");
+            if ($val !== '' && strlen($val) < 120) {
+                $facts[] = "{$key}: {$val}";
+            }
+        }
+
+        return implode('; ', $facts);
     }
 
     private function cleanText(string $html): string
