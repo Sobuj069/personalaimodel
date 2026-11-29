@@ -287,6 +287,9 @@
                     <button onclick="quickPrompt('Amar devtask.fastit.com.bd-er sob pending o on hold task check kore deadline shoho bolo')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#f5d061]/45 bg-[#d4af37]/15 hover:bg-[#d4af37]/30 text-[#ffe594] transition">
                         ⌘ MY DEVTASKS
                     </button>
+                    <button onclick="quickPrompt('Dhaka weather ajke kemon ar ajker Bangladesh top news ki?')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition">
+                        🌐 LIVE GOOGLE SEARCH
+                    </button>
                     <button onclick="quickPrompt('Amar full system status check koro — ki ki connected ache ar koto gula pending task ache?')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition">
                         ◈ DIAGNOSTICS
                     </button>

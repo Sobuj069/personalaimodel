@@ -53,6 +53,7 @@ class GeminiAgentService
         private TelegramService $telegram,
         private DevTaskService $devTasks,
         private TaskRunnerService $taskRunner,
+        private WebSearchService $webSearch,
     ) {}
 
     public function getApiKey(): ?string
@@ -110,7 +111,8 @@ STRICT RESPONSE RULES (NEVER VIOLATE):
 4. Reply in the exact language the user used (Banglish, Bangla, or English) in clean spoken-friendly sentences so it sounds natural when read aloud.
 5. When asked to change a DevTask status (e.g., #281 to In Progress / Completed), execute `update_devtask_status` immediately and confirm in 1 short sentence.
 6. Email workflow: First draft replies using `draft_email_reply` (puts it in Approval Queue). THE MOMENT {$ownerName} approves in chat or voice (e.g., "approve kore dao", "tumi approve kor do", "send kore dao", "pathiye dao", "yes send it", "approve"), IMMEDIATELY call `approve_and_execute_task` to approve and send it right away — NEVER refuse by saying you cannot approve!
-7. For relative times ("tomorrow 10am", "in 30 min"), calculate exact ISO datetime from Current date & time.
+7. LIVE GOOGLE / WEB SEARCH RULE: For ANY general knowledge, news, current price, weather, sports, technology, coding error, person, product, or real-world question (anything that is NOT a simple greeting or local DevTask/Gmail/YouTube/Task command), ALWAYS call `search_web` FIRST to search live Google/Web results before answering! Summarize the live search findings clearly and concisely.
+8. For relative times ("tomorrow 10am", "in 30 min"), calculate exact ISO datetime from Current date & time.
 PROMPT;
 
         if (trim((string) $customRules) !== '') {
@@ -1005,6 +1007,18 @@ PROMPT;
             ],
             [
                 'type' => 'function',
+                'name' => 'search_web',
+                'description' => 'Search live Google News, Web results, Wikipedia, and live Weather for real-time up-to-date answers to any user question.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'query' => ['type' => 'string', 'description' => 'Clean English or Bangla search query (e.g., "gold price Bangladesh today", "Dhaka weather", "Laravel 13 release features")'],
+                    ],
+                    'required' => ['query'],
+                ],
+            ],
+            [
+                'type' => 'function',
                 'name' => 'get_system_status',
                 'description' => 'Check status of Gemini AI, Google OAuth (Gmail/YouTube), Telegram Bot, pending tasks, and unread emails.',
                 'parameters' => [
@@ -1032,6 +1046,7 @@ PROMPT;
                 'update_devtask_status' => $this->toolUpdateDevTaskStatus($args),
                 'add_devtask_comment' => $this->toolAddDevTaskComment($args),
                 'queue_antigravity_plan' => $this->toolQueueAntigravityPlan($args),
+                'search_web' => $this->toolSearchWeb($args),
                 'get_system_status' => $this->toolGetSystemStatus(),
                 default => ['ok' => false, 'error' => "Unknown tool: {$name}"],
             };
@@ -1346,6 +1361,13 @@ PROMPT;
             'status' => 'queued_for_antigravity',
             'message' => 'Plan queued! Antigravity automation will execute it on the next 30-min cycle and notify you on Telegram.',
         ];
+    }
+
+    private function toolSearchWeb(array $args): array
+    {
+        $query = trim((string) ($args['query'] ?? ''));
+
+        return $this->webSearch->search($query, 6);
     }
 
     private function toolGetSystemStatus(): array
