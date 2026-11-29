@@ -66,6 +66,11 @@ class GeminiAgentService
         return AssistantSetting::getValue('groq_api_key', config('services.groq.api_key'));
     }
 
+    public function getElevenLabsApiKey(): ?string
+    {
+        return AssistantSetting::getValue('elevenlabs_api_key', config('services.elevenlabs.api_key'));
+    }
+
     public function isConfigured(): bool
     {
         return ! empty($this->getGroqApiKey()) || ! empty($this->getApiKey());
@@ -108,7 +113,7 @@ STRICT RESPONSE RULES (NEVER VIOLATE):
 1. Answer ONLY what the user just asked — NOTHING extra! Never volunteer system status, Gmail status, YouTube status, or unrelated information unless explicitly requested.
 2. Call ONLY the exact tool needed for the latest question. Example: if asked "devtask a pending task check koro", call ONLY `list_devtasks(status="pending")` — do NOT call `get_system_status`.
 3. Be ultra-concise, direct, and natural (2-5 short lines max unless asked for full details). No filler intros ("Niche dewa holo"), no generic outros ("Onno kono sahajjo lagle bolben"), no `###` headings, no `---` dividers.
-4. Reply in the exact language the user used (Banglish, Bangla, or English) in clean spoken-friendly sentences so it sounds natural when read aloud.
+4. Language rule: If the user writes in Bangla or Banglish, ALWAYS reply in natural, clean conversational Bangladeshi Bengali script (বাংলা বর্ণমালা) so the response is immediately readable and crystal-clear for Bangla female voice playback (zero translation delay!). If the user writes pure English, reply in concise English.
 5. When asked to change a DevTask status (e.g., #281 to In Progress / Completed), execute `update_devtask_status` immediately and confirm in 1 short sentence.
 6. Email workflow: First draft replies using `draft_email_reply` (puts it in Approval Queue). THE MOMENT {$ownerName} approves in chat or voice (e.g., "approve kore dao", "tumi approve kor do", "send kore dao", "pathiye dao", "yes send it", "approve"), IMMEDIATELY call `approve_and_execute_task` to approve and send it right away — NEVER refuse by saying you cannot approve!
 7. LIVE GOOGLE / WEB SEARCH RULE (CRITICAL — NEVER USE OUTDATED MEMORY!):
@@ -510,13 +515,13 @@ PROMPT;
     }
 
     /**
-     * Synthesize INSTANT (~0.4s), crystal-clear natural Bangla female voice (audio/mpeg) with zero quota limits.
-     * Automatically translates English/Banglish text to spoken Bangla script first, fetches parallel MP3 chunks,
-     * and falls back to Gemini Neural TTS if needed.
+     * Synthesize REAL, HUMAN, natural Bangla female voice with smart multi-tier priority:
+     * 1. ElevenLabs Flash v2.5 (0.4s studio human Bangla female — if key configured)
+     * 2. Gemini 3.8 Neural TTS (studio human Bangla female — with smart 429 cooldown)
+     * 3. Universal Bangla MP3 fallback (marked is_fallback=true so Edge browser can prefer Nabanita Natural!)
      */
     public function synthesizeSpeech(string $text, ?string $voice = null): array
     {
-        // Clean markdown, URLs, and symbols
         $clean = preg_replace('/https?:\/\/\S+/', '', $text);
         $clean = preg_replace('/[#*_`~>|]/', '', (string) $clean);
         $clean = preg_replace('/\s+/', ' ', trim((string) $clean));
@@ -526,10 +531,130 @@ PROMPT;
             return ['ok' => false, 'error' => 'Nothing to speak.'];
         }
 
-        // Convert English / Banglish into smooth spoken Bengali Unicode script (0ms if already Bangla!)
+        // Convert English/Banglish into smooth spoken Bengali Unicode script (0ms if already Bangla!)
         $spokenBangla = $this->toSpokenBangla($clean);
 
-        // 1. PRIMARY: Ultra-fast parallel Bangla Female MP3 (~0.4s, zero daily quota exhaustion!)
+        // 1. TIER 1: ElevenLabs Flash v2.5 (Studio-grade 100% real human Bangla female voice, ~0.4s)
+        $elKey = $this->getElevenLabsApiKey();
+        if ($elKey && ! Cache::has('tts_cooldown_elevenlabs')) {
+            try {
+                $voiceId = (string) AssistantSetting::getValue('elevenlabs_voice_id', config('services.elevenlabs.voice_id', 'EXAVITQu4vr4xnSDxMaL'));
+                $elResp = Http::withHeaders([
+                    'xi-api-key' => $elKey,
+                    'Accept' => 'audio/mpeg',
+                    'Content-Type' => 'application/json',
+                ])
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(5)
+                    ->timeout(15)
+                    ->post("https://api.elevenlabs.io/v1/text-to-speech/{$voiceId}?optimize_streaming_latency=3", [
+                        'text' => $spokenBangla,
+                        'model_id' => 'eleven_flash_v2_5',
+                        'voice_settings' => [
+                            'stability' => 0.45,
+                            'similarity_boost' => 0.78,
+                            'style' => 0.25,
+                            'use_speaker_boost' => true,
+                        ],
+                    ]);
+
+                if ($elResp->successful() && strlen($elResp->body()) > 500) {
+                    return [
+                        'ok' => true,
+                        'audio_base64' => base64_encode($elResp->body()),
+                        'mime_type' => 'audio/mpeg',
+                        'voice' => 'Qubit Studio HD (ElevenLabs)',
+                        'model' => 'QUBIT-STUDIO-HD',
+                        'is_fallback' => false,
+                        'spoken_text' => $spokenBangla,
+                    ];
+                }
+
+                if (in_array($elResp->status(), [401, 429], true)) {
+                    Cache::put('tts_cooldown_elevenlabs', true, now()->addMinutes(20));
+                }
+            } catch (\Throwable $e) {
+                Log::warning('ElevenLabs TTS failed', ['error' => $e->getMessage()]);
+            }
+        }
+
+        // 2. TIER 2: Studio Neural TTS (Aoede / Kore / Leda — 100% real human Bangla female voice)
+        $apiKey = $this->getApiKey();
+        if ($apiKey) {
+            $selectedVoice = $voice ?: $this->getTtsVoice();
+            $ttsModels = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
+
+            foreach ($ttsModels as $ttsModel) {
+                if (Cache::has("tts_cooldown_{$ttsModel}")) {
+                    continue;
+                }
+
+                try {
+                    $payload = [
+                        'model' => $ttsModel,
+                        'store' => false,
+                        'input' => [[
+                            'type' => 'user_input',
+                            'content' => [[
+                                'type' => 'text',
+                                'text' => $spokenBangla,
+                                'annotations' => [[
+                                    'type' => 'speech_metadata',
+                                    'style' => 'natural, warm, sweet, crystal-clear Bangladeshi Bengali female voice speaking fluent Dhaka Bangla',
+                                ]],
+                            ]],
+                        ]],
+                        'response_format' => ['type' => 'audio'],
+                        'generation_config' => [
+                            'speech_config' => [
+                                ['voice' => $selectedVoice],
+                            ],
+                        ],
+                    ];
+
+                    $response = Http::withHeaders([
+                        'x-goog-api-key' => $apiKey,
+                        'Content-Type' => 'application/json',
+                    ])
+                        ->withOptions(['force_ip_resolve' => 'v4'])
+                        ->connectTimeout(5)
+                        ->timeout(15)
+                        ->post('https://generativelanguage.googleapis.com/v1beta/interactions', $payload);
+
+                    if ($response->status() === 429) {
+                        Cache::put("tts_cooldown_{$ttsModel}", true, now()->addMinutes(30));
+                        continue;
+                    }
+
+                    if (! $response->successful()) {
+                        continue;
+                    }
+
+                    $steps = $response->json('steps') ?? [];
+                    foreach (array_reverse($steps) as $step) {
+                        if (($step['type'] ?? '') === 'model_output') {
+                            foreach ($step['content'] ?? [] as $part) {
+                                if (($part['type'] ?? '') === 'audio' && ! empty($part['data'])) {
+                                    return [
+                                        'ok' => true,
+                                        'audio_base64' => $part['data'],
+                                        'mime_type' => $part['mime_type'] ?? 'audio/wav',
+                                        'voice' => "Qubit Studio ({$selectedVoice})",
+                                        'model' => 'QUBIT-NEURAL-TTS',
+                                        'is_fallback' => false,
+                                        'spoken_text' => $spokenBangla,
+                                    ];
+                                }
+                            }
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('Neural TTS failed', ['model' => $ttsModel, 'error' => $e->getMessage()]);
+                }
+            }
+        }
+
+        // 3. TIER 3/4: Fast Universal Bangla MP3 fallback (frontend prefers Edge Nabanita Natural if available!)
         $chunks = $this->splitTtsChunks($spokenBangla, 175);
         if (! empty($chunks)) {
             try {
@@ -565,87 +690,18 @@ PROMPT;
                         'ok' => true,
                         'audio_base64' => base64_encode($mp3Binary),
                         'mime_type' => 'audio/mpeg',
-                        'voice' => 'Qubit Bangla Female',
-                        'model' => 'QUBIT-VOICE-INSTANT',
+                        'voice' => 'Qubit Bangla Lite',
+                        'model' => 'QUBIT-VOICE-LITE',
+                        'is_fallback' => true,
                         'spoken_text' => $spokenBangla,
                     ];
                 }
             } catch (\Throwable $e) {
-                Log::warning('Instant Bangla TTS fallback triggered', ['error' => $e->getMessage()]);
+                Log::warning('Fallback Bangla TTS failed', ['error' => $e->getMessage()]);
             }
         }
 
-        // 2. BACKUP: Gemini Neural TTS (if primary ever fails)
-        $apiKey = $this->getApiKey();
-        if (! $apiKey) {
-            return ['ok' => false, 'error' => 'Voice synthesis temporarily unavailable.', 'spoken_text' => $spokenBangla];
-        }
-
-        $selectedVoice = $voice ?: $this->getTtsVoice();
-        $ttsModels = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
-        $lastError = 'TTS generation failed.';
-
-        foreach ($ttsModels as $ttsModel) {
-            try {
-                $payload = [
-                    'model' => $ttsModel,
-                    'store' => false,
-                    'input' => [[
-                        'type' => 'user_input',
-                        'content' => [[
-                            'type' => 'text',
-                            'text' => $spokenBangla,
-                            'annotations' => [[
-                                'type' => 'speech_metadata',
-                                'style' => 'natural, warm, crystal-clear Bangladeshi Bengali female personal assistant voice speaking fluent, sweet, articulate Bangla',
-                            ]],
-                        ]],
-                    ]],
-                    'response_format' => ['type' => 'audio'],
-                    'generation_config' => [
-                        'speech_config' => [
-                            ['voice' => $selectedVoice],
-                        ],
-                    ],
-                ];
-
-                $response = Http::withHeaders([
-                    'x-goog-api-key' => $apiKey,
-                    'Content-Type' => 'application/json',
-                ])
-                    ->withOptions(['force_ip_resolve' => 'v4'])
-                    ->connectTimeout(6)
-                    ->timeout(18)
-                    ->post('https://generativelanguage.googleapis.com/v1beta/interactions', $payload);
-
-                if (! $response->successful()) {
-                    $lastError = $response->json('error.message') ?? $response->body();
-                    continue;
-                }
-
-                $steps = $response->json('steps') ?? [];
-                foreach (array_reverse($steps) as $step) {
-                    if (($step['type'] ?? '') === 'model_output') {
-                        foreach ($step['content'] ?? [] as $part) {
-                            if (($part['type'] ?? '') === 'audio' && ! empty($part['data'])) {
-                                return [
-                                    'ok' => true,
-                                    'audio_base64' => $part['data'],
-                                    'mime_type' => $part['mime_type'] ?? 'audio/wav',
-                                    'voice' => $selectedVoice,
-                                    'model' => $ttsModel,
-                                    'spoken_text' => $spokenBangla,
-                                ];
-                            }
-                        }
-                    }
-                }
-            } catch (\Throwable $e) {
-                $lastError = $e->getMessage();
-            }
-        }
-
-        return ['ok' => false, 'error' => $lastError, 'spoken_text' => $spokenBangla];
+        return ['ok' => false, 'error' => 'Voice synthesis temporarily unavailable.', 'spoken_text' => $spokenBangla];
     }
 
     private function splitTtsChunks(string $text, int $maxLen = 175): array

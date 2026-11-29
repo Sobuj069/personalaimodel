@@ -21,13 +21,15 @@ class ChatController extends Controller
 
         $result = $agent->chat($data['message'], $data['session_id'] ?? 'default');
 
-        // Bundle instant ~0.4s Bangla female audio right inside /api/chat for ZERO-DELAY playback when text appears!
+        // Bundle instant Bangla female audio right inside /api/chat for ZERO-DELAY playback when text appears!
         if (! empty($result['ok']) && $request->boolean('include_audio', false) && ! empty($result['reply'])) {
             $tts = $agent->synthesizeSpeech($result['reply']);
             if (! empty($tts['ok']) && ! empty($tts['audio_base64'])) {
                 $result['audio_base64'] = $tts['audio_base64'];
                 $result['audio_mime'] = $tts['mime_type'] ?? 'audio/mpeg';
                 $result['audio_voice'] = $tts['voice'] ?? 'Qubit Bangla Female';
+                $result['audio_is_fallback'] = (bool) ($tts['is_fallback'] ?? false);
+                $result['spoken_text'] = $tts['spoken_text'] ?? $result['reply'];
             }
         }
 

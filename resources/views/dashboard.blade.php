@@ -516,14 +516,18 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">Q.U.B.I.T. TURBO KEY (PRIMARY ENGINE)</label>
-                                    <input name="groq_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to replace key" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">Q.U.B.I.T. TURBO KEY (PRIMARY)</label>
+                                    <input name="groq_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to replace" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
                                 </div>
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">Q.U.B.I.T. VOICE / BACKUP KEY</label>
-                                    <input name="gemini_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to replace key" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">STUDIO HD VOICE KEY (ELEVENLABS — FREE)</label>
+                                    <input name="elevenlabs_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Optional: elevenlabs.io free key for ultra-real voice" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">Q.U.B.I.T. BACKUP / NEURAL KEY</label>
+                                    <input name="gemini_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to replace" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
                                 </div>
                             </div>
                             <div>
@@ -758,7 +762,43 @@
             setQubitMode('idle', 'STANDBY // READY');
         }
 
-        function playBase64Audio(base64Data, mimeType = 'audio/mpeg', voiceLabel = 'Qubit Bangla Female') {
+        function findNaturalBanglaVoice() {
+            if (!('speechSynthesis' in window)) return null;
+            const voices = window.speechSynthesis.getVoices() || [];
+            // Prioritize Microsoft Edge's real human Bangladeshi female voice (Nabanita Natural) or Tanishaa Natural
+            return voices.find(v => /nabanita/i.test(v.name))
+                || voices.find(v => /tanishaa/i.test(v.name))
+                || voices.find(v => /natural/i.test(v.name) && /bn|bengali|bangla/i.test(v.lang + v.name));
+        }
+
+        // Preload voices list on browser startup
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.getVoices();
+            window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+        }
+
+        function playNaturalBanglaSpeech(spokenText) {
+            const voice = findNaturalBanglaVoice();
+            if (!voice || !spokenText) return false;
+            stopAudioPlayback();
+            const utter = new SpeechSynthesisUtterance(spokenText);
+            utter.voice = voice;
+            utter.lang = voice.lang || 'bn-BD';
+            utter.rate = 1.02;
+            utter.pitch = 1.0;
+            utter.onstart = () => setQubitMode('speaking', 'SPEAKING // REAL BN');
+            utter.onend = () => setQubitMode('idle', 'STANDBY // READY');
+            utter.onerror = () => setQubitMode('idle', 'STANDBY // READY');
+            window.speechSynthesis.speak(utter);
+            pushTelemetry(`Speaking (${voice.name.split(' ')[1] || 'Nabanita'} Natural)`);
+            return true;
+        }
+
+        function playBase64Audio(base64Data, mimeType = 'audio/mpeg', voiceLabel = 'Qubit Bangla Female', isFallback = false, spokenText = '') {
+            // If server returned the basic MP3 fallback AND browser has real human Nabanita Natural (Microsoft Edge!), use Nabanita!
+            if (isFallback && spokenText && playNaturalBanglaSpeech(spokenText)) {
+                return true;
+            }
             if (!base64Data) return false;
             stopAudioPlayback();
             currentAudio.src = `data:${mimeType};base64,${base64Data}`;
@@ -779,7 +819,7 @@
             document.getElementById('voice-toggle-icon').textContent = voiceReplyEnabled ? '🔊' : '🔇';
             document.getElementById('voice-toggle-label').textContent = voiceReplyEnabled ? 'HD VOICE ON' : 'VOICE OFF';
             if (voiceReplyEnabled) unlockAudioChannel();
-            showToast(voiceReplyEnabled ? 'Q.U.B.I.T. Instant Bangla Voice ON' : 'Voice Muted', 'info');
+            showToast(voiceReplyEnabled ? 'Q.U.B.I.T. Real Bangla Voice ON' : 'Voice Muted', 'info');
             if (!voiceReplyEnabled) stopAudioPlayback();
         }
 
@@ -794,7 +834,9 @@
 
             const res = await api('/api/tts', { method: 'POST', body: payload });
             if (res.ok && res.audio_base64) {
-                playBase64Audio(res.audio_base64, res.mime_type || 'audio/mpeg', res.voice || 'Qubit Bangla Female');
+                playBase64Audio(res.audio_base64, res.mime_type || 'audio/mpeg', res.voice || 'Qubit Studio', !!res.is_fallback, res.spoken_text || text);
+            } else if (res.spoken_text && playNaturalBanglaSpeech(res.spoken_text)) {
+                // Played via Nabanita Natural
             } else {
                 setQubitMode('idle', 'STANDBY // READY');
                 if (forcePlay) showToast(res.error || 'Voice synthesis unavailable', 'error');
@@ -1370,7 +1412,7 @@
                 }
 
                 if (voiceReplyEnabled && res.audio_base64) {
-                    playBase64Audio(res.audio_base64, res.audio_mime || 'audio/mpeg', res.audio_voice || 'Qubit Bangla Female');
+                    playBase64Audio(res.audio_base64, res.audio_mime || 'audio/mpeg', res.audio_voice || 'Qubit Studio', !!res.audio_is_fallback, res.spoken_text || res.reply);
                 } else if (voiceReplyEnabled) {
                     speakText(res.reply);
                 } else {

@@ -18,6 +18,7 @@ class IntegrationController extends Controller
         $data = $request->validate([
             'owner_name' => ['nullable', 'string', 'max:80'],
             'groq_api_key' => ['nullable', 'string', 'max:300'],
+            'elevenlabs_api_key' => ['nullable', 'string', 'max:300'],
             'gemini_api_key' => ['nullable', 'string', 'max:300'],
             'gemini_model' => ['nullable', 'string', 'max:80'],
             'gemini_tts_voice' => ['nullable', 'string', 'max:40'],
@@ -36,6 +37,10 @@ class IntegrationController extends Controller
         }
         if (! empty($data['groq_api_key']) && strlen(trim($data['groq_api_key'])) >= 25) {
             AssistantSetting::setValue('groq_api_key', trim($data['groq_api_key']), true);
+        }
+        if (! empty($data['elevenlabs_api_key']) && strlen(trim($data['elevenlabs_api_key'])) >= 20) {
+            AssistantSetting::setValue('elevenlabs_api_key', trim($data['elevenlabs_api_key']), true);
+            \Illuminate\Support\Facades\Cache::forget('tts_cooldown_elevenlabs');
         }
         if (! empty($data['gemini_api_key']) && strlen(trim($data['gemini_api_key'])) >= 25) {
             AssistantSetting::setValue('gemini_api_key', trim($data['gemini_api_key']), true);
