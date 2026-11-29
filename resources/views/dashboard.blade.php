@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Q.U.B.I.T. // PERSONAL AI QUANTUM HUD</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -139,9 +139,13 @@
         ::-webkit-scrollbar { width: 5px; height: 5px; }
         ::-webkit-scrollbar-track { background: rgba(9, 7, 4, 0.95); }
         ::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.42); border-radius: 2px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+        .h-dvh-app { height: 100vh; height: 100dvh; }
     </style>
 </head>
-<body class="h-screen overflow-hidden flex flex-col select-none md:select-auto relative">
+<body class="h-dvh-app overflow-hidden flex flex-col select-none md:select-auto relative">
     @include('partials.qubit-hud-bg')
     <div class="scanlines"></div>
 
@@ -253,7 +257,7 @@
         </aside>
 
         <!-- CENTER COMMAND WORKSPACE -->
-        <main class="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative">
+        <main class="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden relative">
             @if (session('success'))
                 <div class="mx-4 mt-3 px-4 py-2.5 border border-emerald-400/50 bg-emerald-950/60 text-emerald-200 text-xs font-mono-hud">
                     [SYSTEM OK] {{ session('success') }}
@@ -266,61 +270,66 @@
             @endif
 
             <!-- Toast Notification -->
-            <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 border text-xs font-mono-hud shadow-[0_0_25px_rgba(212,175,55,0.28)] max-w-sm"></div>
+            <div id="toast" class="hidden fixed bottom-20 md:bottom-5 right-4 z-50 px-4 py-3 border text-xs font-mono-hud shadow-[0_0_25px_rgba(212,175,55,0.28)] max-w-xs md:max-w-sm"></div>
 
             <!-- TAB 1: NEURAL COMMAND (CHAT) -->
-            <section id="tab-chat" class="tab-panel active flex-1 flex-col h-full overflow-hidden">
-                <div class="px-5 py-3 border-b border-[#d4af37]/20 flex items-center justify-between bg-[#0e0b06]/75 shrink-0">
-                    <div>
-                        <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Neural Command Interface</h2>
-                        <p class="text-xs text-amber-100/60">Speak or type in Banglish, Bangla, or English — Q.U.B.I.T. executes autonomous tools in real time.</p>
+            <section id="tab-chat" class="tab-panel active flex-1 flex-col min-h-0 overflow-hidden">
+                <div class="px-3.5 md:px-5 py-2.5 md:py-3 border-b border-[#d4af37]/20 flex items-center justify-between gap-2 bg-[#0e0b06]/75 shrink-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="lg:hidden shrink-0 scale-75 -m-3">
+                            @include('partials.qubit-robot', ['size' => 'sm'])
+                        </div>
+                        <div class="min-w-0">
+                            <h2 class="font-hud text-xs md:text-sm tracking-[0.16em] text-[#f5d061] uppercase truncate">Neural Command</h2>
+                            <p class="hidden sm:block text-xs text-amber-100/60">Speak or type in Banglish, Bangla, or English — Q.U.B.I.T. executes autonomous tools in real time.</p>
+                        </div>
                     </div>
-                    <button onclick="clearChat()" class="text-[11px] font-mono-hud px-3 py-1.5 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-[#ffe28a]">
-                        PURGE LOG
+                    <button onclick="clearChat()" class="text-[10px] md:text-[11px] font-mono-hud px-2.5 md:px-3 py-1.5 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-[#ffe28a] shrink-0">
+                        PURGE
                     </button>
                 </div>
 
-                <div id="chat-messages" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+                <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto p-3.5 md:p-5 space-y-3.5"></div>
 
-                <!-- Quick Tactical Directives -->
-                <div class="px-5 pt-2.5 pb-1.5 flex flex-wrap gap-2 border-t border-[#d4af37]/20 bg-[#0b0804]/70 shrink-0">
-                    <button onclick="quickPrompt('Amar devtask.fastit.com.bd-er sob pending o on hold task check kore deadline shoho bolo')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#f5d061]/45 bg-[#d4af37]/15 hover:bg-[#d4af37]/30 text-[#ffe594] transition">
-                        ⌘ MY DEVTASKS
+                <!-- Quick Tactical Directives (Single-row horizontal swipe on mobile!) -->
+                <div class="px-3 md:px-5 py-2 flex flex-nowrap md:flex-wrap gap-1.5 md:gap-2 overflow-x-auto no-scrollbar border-t border-[#d4af37]/20 bg-[#0b0804]/80 shrink-0">
+                    <button onclick="quickPrompt('Amar devtask.fastit.com.bd-er sob pending o on hold task check kore deadline shoho bolo')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#f5d061]/45 bg-[#d4af37]/15 hover:bg-[#d4af37]/30 text-[#ffe594] transition whitespace-nowrap shrink-0">
+                        ⌘ DEVTASKS
                     </button>
-                    <button onclick="quickPrompt('Dhaka weather ajke kemon ar ajker Bangladesh top news ki?')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition">
-                        🌐 LIVE GOOGLE SEARCH
+                    <button onclick="quickPrompt('Dhaka weather ajke kemon ar ajker Bangladesh top news ki?')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition whitespace-nowrap shrink-0">
+                        🌐 GOOGLE SEARCH
                     </button>
-                    <button onclick="quickPrompt('Amar full system status check koro — ki ki connected ache ar koto gula pending task ache?')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition">
-                        ◈ DIAGNOSTICS
+                    <button onclick="quickPrompt('Amar full system status check koro — ki ki connected ache ar koto gula pending task ache?')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition whitespace-nowrap shrink-0">
+                        ◈ STATUS
                     </button>
-                    <button onclick="quickPrompt('Amar unread email gula check kore summary dao ar dorkar hole reply draft kore approval-e pathao')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition">
-                        ✉ SCAN INBOX
+                    <button onclick="quickPrompt('Amar unread email gula check kore summary dao ar dorkar hole reply draft kore approval-e pathao')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition whitespace-nowrap shrink-0">
+                        ✉ GMAIL
                     </button>
-                    <button onclick="quickPrompt('Kal sokal 10 tay YouTube-e ekta AI Tech video upload korar task schedule koro with catchy Banglish SEO title and tags')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition">
-                        ▶ SCHEDULE UPLOAD
+                    <button onclick="quickPrompt('Kal sokal 10 tay YouTube-e ekta AI Tech video upload korar task schedule koro with catchy Banglish SEO title and tags')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition whitespace-nowrap shrink-0">
+                        ▶ YOUTUBE
                     </button>
-                    <button onclick="quickPrompt('Ajke rat 9 tay amake notification diye remind koro jeno new video edit complete kori')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition">
-                        ⏱ SET REMINDER
+                    <button onclick="quickPrompt('Ajke rat 9 tay amake notification diye remind koro jeno new video edit complete kori')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition whitespace-nowrap shrink-0">
+                        ⏱ REMINDER
                     </button>
                 </div>
 
-                <!-- Command Input Bar with Voice Mic -->
-                <form id="chat-form" class="p-4 bg-[#080603]/95 border-t border-[#d4af37]/25 shrink-0 flex gap-2">
+                <!-- Command Input Bar with Voice Mic (Always visible above mobile bottom bar!) -->
+                <form id="chat-form" class="px-3 md:px-4 pt-2.5 safe-bottom bg-[#080603]/95 border-t border-[#d4af37]/30 shrink-0 flex items-center gap-2">
                     <button type="button" id="mic-btn" onclick="startVoiceInput()" title="Speak Command to Q.U.B.I.T."
-                        class="px-3.5 py-3 hud-btn font-mono-hud text-sm shrink-0">
+                        class="px-3.5 py-2.5 md:py-3 hud-btn font-mono-hud text-base shrink-0">
                         🎤
                     </button>
-                    <input id="chat-input" type="text" placeholder="Enter directive for Q.U.B.I.T... (e.g. Amar unread mail check koro)"
-                        class="flex-1 px-4 py-3 hud-input text-sm font-medium tracking-wide" autocomplete="off">
+                    <input id="chat-input" type="text" placeholder="Ask or command Q.U.B.I.T..."
+                        class="flex-1 min-w-0 px-3 md:px-4 py-2.5 md:py-3 hud-input text-sm font-medium tracking-wide" autocomplete="off">
                     <button id="chat-send-btn" type="submit"
-                        class="px-6 py-3 hud-btn-primary font-hud text-xs tracking-[0.2em] uppercase shrink-0">
-                        EXECUTE
+                        class="px-4 md:px-6 py-2.5 md:py-3 hud-btn-primary font-hud text-[11px] md:text-xs tracking-[0.15em] uppercase shrink-0">
+                        SEND
                     </button>
                 </form>
             </section>
 
             <!-- TAB 1B: DEV TASKS (devtask.fastit.com.bd) -->
-            <section id="tab-devtasks" class="tab-panel flex-1 flex-col h-full overflow-hidden">
+            <section id="tab-devtasks" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
                 <div class="px-5 py-3 border-b border-[#d4af37]/20 flex flex-wrap items-center justify-between gap-2 bg-[#0e0b06]/75 shrink-0">
                     <div>
                         <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Fast IT DevTask Live Bridge</h2>
@@ -350,7 +359,7 @@
             </section>
 
             <!-- TAB 2: TASK PROTOCOLS & APPROVALS -->
-            <section id="tab-tasks" class="tab-panel flex-1 flex-col h-full overflow-hidden">
+            <section id="tab-tasks" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
                 <div class="px-5 py-3 border-b border-[#d4af37]/20 flex flex-wrap items-center justify-between gap-2 bg-[#0e0b06]/75 shrink-0">
                     <div>
                         <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Autonomous Task Protocols</h2>
@@ -381,7 +390,7 @@
             </section>
 
             <!-- TAB 3: COMMS / GMAIL ASSISTANT -->
-            <section id="tab-emails" class="tab-panel flex-1 flex-col h-full overflow-hidden">
+            <section id="tab-emails" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
                 <div class="px-5 py-3 border-b border-[#d4af37]/20 flex flex-wrap items-center justify-between gap-2 bg-[#0e0b06]/75 shrink-0">
                     <div>
                         <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Gmail Neural Comms</h2>
@@ -400,7 +409,7 @@
             </section>
 
             <!-- TAB 4: YOUTUBE UPLINK -->
-            <section id="tab-youtube" class="tab-panel flex-1 flex-col h-full overflow-hidden">
+            <section id="tab-youtube" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
                 <div class="px-5 py-3 border-b border-[#d4af37]/20 bg-[#0e0b06]/75 shrink-0">
                     <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">YouTube Broadcast Uplink</h2>
                     <p class="text-xs text-amber-100/60">Generate high-CTR SEO metadata via Q.U.B.I.T. and schedule automated uploads from Google Drive or local storage.</p>
@@ -469,7 +478,7 @@
             </section>
 
             <!-- TAB 5: ALERT FEED -->
-            <section id="tab-notifications" class="tab-panel flex-1 flex-col h-full overflow-hidden">
+            <section id="tab-notifications" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
                 <div class="px-5 py-3 border-b border-[#d4af37]/20 flex items-center justify-between bg-[#0e0b06]/75 shrink-0">
                     <div>
                         <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Quantum Alert Feed</h2>
@@ -481,7 +490,7 @@
             </section>
 
             <!-- TAB 6: SYSTEM CONFIG & INTEGRATIONS -->
-            <section id="tab-settings" class="tab-panel flex-1 flex-col h-full overflow-hidden">
+            <section id="tab-settings" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
                 <div class="px-5 py-3 border-b border-[#d4af37]/20 bg-[#0e0b06]/75 shrink-0">
                     <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">System Configuration & Uplinks</h2>
                     <p class="text-xs text-amber-100/60">Calibrate Q.U.B.I.T. Neural Core, Google OAuth (Gmail/YouTube/Drive), Telegram Relay & 24/7 Cron.</p>
@@ -1385,7 +1394,7 @@
 
             const res = await api('/api/chat', { method: 'POST', body: { message: msg, include_audio: voiceReplyEnabled } });
             btn.disabled = false;
-            btn.textContent = 'EXECUTE';
+            btn.textContent = 'SEND';
 
             if (state.messages.length && state.messages[state.messages.length - 1]._pending) {
                 state.messages.pop();

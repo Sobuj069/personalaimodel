@@ -32,7 +32,7 @@ class AssistantTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->get('/')->assertOk()->assertSee('Neural Command Interface');
+        $this->actingAs($user)->get('/')->assertOk()->assertSee('Neural Command');
 
         $this->actingAs($user)
             ->getJson('/api/state')
