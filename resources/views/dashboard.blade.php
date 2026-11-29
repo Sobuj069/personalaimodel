@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#060503">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Q.U.B.I.T.">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
     <title>Q.U.B.I.T. // PERSONAL AI QUANTUM HUD</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -190,8 +197,13 @@
             </div>
         </div>
 
-        <!-- Right Controls: Voice Toggle, Live Clock, Logout -->
+        <!-- Right Controls: Install App, Voice Toggle, Live Clock, Logout -->
         <div class="flex items-center gap-2 shrink-0">
+            <button id="pwa-install-btn" type="button" onclick="installQubitApp()" title="Download & Install Q.U.B.I.T. on Phone"
+                class="text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#f5d061]/60 bg-[#f5d061]/15 text-[#ffe594] hover:bg-[#f5d061]/30 transition flex items-center gap-1.5">
+                <span>📱</span>
+                <span class="hidden sm:inline">INSTALL APP</span>
+            </button>
             <button id="voice-toggle-btn" onclick="toggleVoiceReply()" title="Toggle QUBIT Voice Reply"
                 class="text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#d4af37]/40 bg-[#d4af37]/10 text-[#ffe28a] hover:bg-[#d4af37]/25 transition flex items-center gap-1.5">
                 <span id="voice-toggle-icon">🔇</span>
@@ -745,6 +757,23 @@
                             COMMIT SYSTEM CONFIG
                         </button>
                     </form>
+
+                    <!-- Mobile Phone App (PWA & Android APK Guide) -->
+                    <div class="hud-card p-5 space-y-3 border-[#f5d061]/45">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">📱 Mobile Phone App (Android &amp; iPhone)</div>
+                            <button type="button" onclick="installQubitApp()" class="text-xs font-hud tracking-wider px-4 py-1.5 hud-btn-primary uppercase">
+                                📲 INSTALL ON THIS DEVICE
+                            </button>
+                        </div>
+                        <p class="text-xs text-amber-100/75 leading-relaxed">
+                            Q.U.B.I.T. এখন একটি সম্পূর্ণ <strong>Installable Mobile App (PWA)</strong> — ফোনে Chrome (Android) বা Safari (iPhone) দিয়ে আপনার লাইভ HTTPS লিংকে ঢুকে <strong>INSTALL APP</strong> বা <strong>Add to Home Screen</strong> চাপলেই ফোনের হোম স্ক্রিনে ফুল-স্ক্রিন অ্যাপ হিসেবে ইনস্টল হয়ে যাবে।
+                        </p>
+                        <div class="text-xs font-mono-hud text-amber-200/80 space-y-1">
+                            <div>App URL: <code class="px-1.5 py-0.5 bg-[#090704] border border-[#d4af37]/30 text-[#ffe28a] select-all">{{ url('/') }}</code></div>
+                            <div class="text-[11px] text-amber-200/60">APK ফাইল চাইলে লাইভ HTTPS ডোমেইনে হোস্ট করার পর <code>pwabuilder.com</code>-এ এই URL দিয়ে ১ মিনিটেই Android <code>.apk</code> ডাউনলোড করতে পারবেন।</div>
+                        </div>
+                    </div>
 
                     <!-- 24/7 Cron Heartbeat -->
                     <div class="hud-card p-5 space-y-2 border-emerald-400/35">
@@ -2168,6 +2197,46 @@
 
         loadState();
         setInterval(loadState, 20000);
+
+        // Progressive Web App (PWA) Registration & Install Prompt
+        let deferredInstallPrompt = null;
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+        }
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const btn = document.getElementById('pwa-install-btn');
+            if (btn) btn.classList.add('animate-pulse');
+        });
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            const btn = document.getElementById('pwa-install-btn');
+            if (btn) btn.classList.add('hidden');
+            showToast('Q.U.B.I.T. App installed on your device!', 'success');
+        });
+        if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+            document.getElementById('pwa-install-btn')?.classList.add('hidden');
+        }
+        async function installQubitApp() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                const choice = await deferredInstallPrompt.userChoice;
+                deferredInstallPrompt = null;
+                if (choice.outcome === 'accepted') {
+                    showToast('Installing Q.U.B.I.T. App...', 'success');
+                }
+                return;
+            }
+            const isIOS = /iP(hone|ad|od)/i.test(navigator.userAgent);
+            if (isIOS) {
+                showToast('iPhone-এ Safari Share (⬆) → "Add to Home Screen" চাপুন!', 'info');
+            } else if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                showToast('ফোনে সরাসরি Install করতে সাইটটি HTTPS লিংক দিয়ে খুলুন, অথবা Chrome menu (⋮) → Add to Home screen দিন।', 'info');
+            } else {
+                showToast('Browser menu (⋮) থেকে "Install app" বা "Add to Home screen" সিলেক্ট করুন।', 'info');
+            }
+        }
     </script>
 </body>
 </html>

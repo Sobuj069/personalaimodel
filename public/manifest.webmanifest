@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "Q.U.B.I.T. Personal AI Assistant",
+  "short_name": "Q.U.B.I.T.",
+  "description": "Private 24/7 Personal AI Assistant for Chat, Voice, DevTasks, Gmail, Calendar, Memory Vault, and YouTube.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#060503",
+  "theme_color": "#060503",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

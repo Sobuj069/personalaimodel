@@ -305,4 +305,30 @@ class NewFeaturesTest extends TestCase
         $filename = $userMsg->attachments[0]['filename'];
         $this->actingAs($user)->get("/api/chat/attachments/{$filename}")->assertOk();
     }
+
+    public function test_pwa_manifest_service_worker_and_icons_are_configured(): void
+    {
+        $this->assertFileExists(public_path('manifest.webmanifest'));
+        $this->assertFileExists(public_path('sw.js'));
+        $this->assertFileExists(public_path('offline.html'));
+        $this->assertFileExists(public_path('icons/icon-192.png'));
+        $this->assertFileExists(public_path('icons/icon-512.png'));
+        $this->assertFileExists(public_path('icons/icon-maskable-512.png'));
+        $this->assertFileExists(public_path('icons/apple-touch-icon.png'));
+
+        $manifest = json_decode((string) file_get_contents(public_path('manifest.webmanifest')), true);
+        $this->assertSame('standalone', $manifest['display'] ?? null);
+        $this->assertSame('Q.U.B.I.T.', $manifest['short_name'] ?? null);
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('manifest.webmanifest', false)
+            ->assertSee('/sw.js', false);
+
+        $user = User::factory()->create();
+        $this->actingAs($user)->get('/')
+            ->assertOk()
+            ->assertSee('manifest.webmanifest', false)
+            ->assertSee('INSTALL APP', false);
+    }
 }
