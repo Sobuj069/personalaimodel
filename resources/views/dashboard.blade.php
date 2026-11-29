@@ -693,8 +693,27 @@
     <script>
         const CSRF = document.querySelector('meta[name="csrf-token"]').content;
         let state = null;
-        let voiceReplyEnabled = false;
+        let voiceReplyEnabled = localStorage.getItem('qubit_voice_on') !== '0';
         let devTaskFilter = 'active';
+        let currentAudio = new Audio();
+
+        // Sync initial voice toggle button state
+        (function initVoiceBtn() {
+            const ic = document.getElementById('voice-toggle-icon');
+            const lb = document.getElementById('voice-toggle-label');
+            if (ic) ic.textContent = voiceReplyEnabled ? '🔊' : '🔇';
+            if (lb) lb.textContent = voiceReplyEnabled ? 'HD VOICE ON' : 'VOICE OFF';
+        })();
+
+        // Unlock browser audio channel on user gesture so instant reply playback is NEVER blocked
+        function unlockAudioChannel() {
+            try {
+                if (currentAudio && currentAudio.paused && !currentAudio.src) {
+                    currentAudio.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+                    currentAudio.play().then(() => { currentAudio.pause(); currentAudio.currentTime = 0; }).catch(() => {});
+                }
+            } catch (e) {}
+        }
 
         function updateHudClock() {
             const now = new Date();
@@ -730,67 +749,55 @@
             while (log.children.length > 14) log.removeChild(log.lastChild);
         }
 
-        let currentAudio = null;
-
         function stopAudioPlayback() {
             if (currentAudio) {
                 currentAudio.pause();
-                currentAudio = null;
+                currentAudio.currentTime = 0;
             }
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
             setQubitMode('idle', 'STANDBY // READY');
         }
 
+        function playBase64Audio(base64Data, mimeType = 'audio/mpeg', voiceLabel = 'Qubit Bangla Female') {
+            if (!base64Data) return false;
+            stopAudioPlayback();
+            currentAudio.src = `data:${mimeType};base64,${base64Data}`;
+            currentAudio.onplay = () => setQubitMode('speaking', 'SPEAKING // LIVE');
+            currentAudio.onended = () => setQubitMode('idle', 'STANDBY // READY');
+            currentAudio.onerror = () => setQubitMode('idle', 'STANDBY // READY');
+            currentAudio.play().catch(() => {
+                showToast('Click 🔊 on the message to hear voice.', 'info');
+                setQubitMode('idle', 'STANDBY // READY');
+            });
+            pushTelemetry(`Speaking (${voiceLabel})`);
+            return true;
+        }
+
         function toggleVoiceReply() {
             voiceReplyEnabled = !voiceReplyEnabled;
+            localStorage.setItem('qubit_voice_on', voiceReplyEnabled ? '1' : '0');
             document.getElementById('voice-toggle-icon').textContent = voiceReplyEnabled ? '🔊' : '🔇';
             document.getElementById('voice-toggle-label').textContent = voiceReplyEnabled ? 'HD VOICE ON' : 'VOICE OFF';
-            showToast(voiceReplyEnabled ? 'Q.U.B.I.T. HD Female Neural Voice Enabled' : 'Voice Muted', 'info');
+            if (voiceReplyEnabled) unlockAudioChannel();
+            showToast(voiceReplyEnabled ? 'Q.U.B.I.T. Instant Bangla Voice ON' : 'Voice Muted', 'info');
             if (!voiceReplyEnabled) stopAudioPlayback();
         }
 
         async function speakText(text, forcePlay = false, overrideVoice = null) {
             if (!forcePlay && !voiceReplyEnabled) return;
+            unlockAudioChannel();
             stopAudioPlayback();
             setQubitMode('busy', 'SYNTHESIZING // VOICE');
-            pushTelemetry('Synthesizing HD female voice...');
 
             const payload = { text: String(text) };
             if (overrideVoice) payload.voice = overrideVoice;
 
             const res = await api('/api/tts', { method: 'POST', body: payload });
             if (res.ok && res.audio_base64) {
-                const audio = new Audio(`data:${res.mime_type || 'audio/wav'};base64,${res.audio_base64}`);
-                currentAudio = audio;
-                audio.onplay = () => setQubitMode('speaking', 'SPEAKING // HD VOICE');
-                audio.onended = () => { currentAudio = null; setQubitMode('idle', 'STANDBY // READY'); };
-                audio.onerror = () => { currentAudio = null; setQubitMode('idle', 'STANDBY // READY'); };
-                audio.play().catch(() => {
-                    showToast('Browser blocked autoplay — click 🔊 on the message to play.', 'info');
-                    setQubitMode('idle', 'STANDBY // READY');
-                });
-                pushTelemetry(`Playing HD voice (${res.voice || 'Aoede'})`);
+                playBase64Audio(res.audio_base64, res.mime_type || 'audio/mpeg', res.voice || 'Qubit Bangla Female');
             } else {
-                // Graceful Bangla female fallback if HD TTS daily quota is exhausted
-                if ('speechSynthesis' in window) {
-                    const spoken = res.spoken_text || String(text).replace(/[#*_`~>|]/g, '').slice(0, 350);
-                    const utter = new SpeechSynthesisUtterance(spoken);
-                    utter.lang = 'bn-BD';
-                    const voices = window.speechSynthesis.getVoices();
-                    const femaleBn = voices.find(v => /bn|bengali|bangla/i.test(v.lang + v.name) && /female|tanisha|nabanita|google/i.test(v.name))
-                        || voices.find(v => /bn|bengali|bangla/i.test(v.lang + v.name))
-                        || voices.find(v => /female|zira|aria|jenny|google/i.test(v.name));
-                    if (femaleBn) utter.voice = femaleBn;
-                    utter.rate = 1.0;
-                    utter.pitch = 1.08;
-                    utter.onstart = () => setQubitMode('speaking', 'SPEAKING // VOICE');
-                    utter.onend = () => setQubitMode('idle', 'STANDBY // READY');
-                    window.speechSynthesis.speak(utter);
-                    pushTelemetry('Fallback voice active');
-                } else {
-                    setQubitMode('idle', 'STANDBY // READY');
-                    if (forcePlay) showToast(res.error || 'Voice synthesis unavailable', 'error');
-                }
+                setQubitMode('idle', 'STANDBY // READY');
+                if (forcePlay) showToast(res.error || 'Voice synthesis unavailable', 'error');
             }
         }
 
@@ -1321,6 +1328,8 @@
             const msg = input.value.trim();
             if (!msg) return;
 
+            if (voiceReplyEnabled) unlockAudioChannel();
+
             input.value = '';
             btn.disabled = true;
             btn.textContent = 'SYNCING...';
@@ -1329,15 +1338,13 @@
 
             if (!state) state = { messages: [] };
             state.messages.push({ role: 'user', content: msg });
-            // Show instant live thinking indicator bubble
             state.messages.push({ role: 'assistant', content: '⚡ Q.U.B.I.T. executing directive...', _pending: true });
             renderChat();
 
-            const res = await api('/api/chat', { method: 'POST', body: { message: msg } });
+            const res = await api('/api/chat', { method: 'POST', body: { message: msg, include_audio: voiceReplyEnabled } });
             btn.disabled = false;
             btn.textContent = 'EXECUTE';
 
-            // Remove pending placeholder
             if (state.messages.length && state.messages[state.messages.length - 1]._pending) {
                 state.messages.pop();
             }
@@ -1348,7 +1355,7 @@
                 pushTelemetry('Error: ' + (res.error || 'Failed').slice(0, 40));
                 renderChat();
             } else {
-                // Render AI response INSTANTLY without waiting for a second loadState() round-trip!
+                // Render text & play bundled Bangla female audio AT THE EXACT SAME MILLISECOND!
                 state.messages.push(res.message || {
                     role: 'assistant',
                     content: res.reply,
@@ -1361,10 +1368,15 @@
                 } else {
                     pushTelemetry('Synthesized via ' + (res.model_label || 'Q.U.B.I.T. Core'));
                 }
-                setQubitMode('idle', 'STANDBY // READY');
-                speakText(res.reply);
 
-                // Refresh badges/tasks silently in background
+                if (voiceReplyEnabled && res.audio_base64) {
+                    playBase64Audio(res.audio_base64, res.audio_mime || 'audio/mpeg', res.audio_voice || 'Qubit Bangla Female');
+                } else if (voiceReplyEnabled) {
+                    speakText(res.reply);
+                } else {
+                    setQubitMode('idle', 'STANDBY // READY');
+                }
+
                 loadState();
             }
         });
