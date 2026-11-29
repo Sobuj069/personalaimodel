@@ -291,25 +291,28 @@
 
                 <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto p-3.5 md:p-5 space-y-3.5"></div>
 
-                <!-- Quick Tactical Directives (Single-row horizontal swipe on mobile!) -->
-                <div class="px-3 md:px-5 py-2 flex flex-nowrap md:flex-wrap gap-1.5 md:gap-2 overflow-x-auto no-scrollbar border-t border-[#d4af37]/20 bg-[#0b0804]/80 shrink-0">
-                    <button onclick="quickPrompt('Amar devtask.fastit.com.bd-er sob pending o on hold task check kore deadline shoho bolo')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#f5d061]/45 bg-[#d4af37]/15 hover:bg-[#d4af37]/30 text-[#ffe594] transition whitespace-nowrap shrink-0">
+                <!-- Selectable Tactical Mode Bar (Click any option to select mode, then type/speak or press SEND!) -->
+                <div id="chat-mode-bar" class="px-3 md:px-5 py-2 flex flex-nowrap md:flex-wrap items-center gap-1.5 md:gap-2 overflow-x-auto no-scrollbar border-t border-[#d4af37]/20 bg-[#0b0804]/85 shrink-0">
+                    <button type="button" data-chat-mode="auto" onclick="selectChatMode('auto')" class="chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border transition whitespace-nowrap shrink-0 cursor-pointer">
+                        ✦ AUTO
+                    </button>
+                    <button type="button" data-chat-mode="devtasks" onclick="selectChatMode('devtasks')" class="chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border transition whitespace-nowrap shrink-0 cursor-pointer">
                         ⌘ DEVTASKS
                     </button>
-                    <button onclick="quickPrompt('Dhaka weather ajke kemon ar ajker Bangladesh top news ki?')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition whitespace-nowrap shrink-0">
+                    <button type="button" data-chat-mode="search" onclick="selectChatMode('search')" class="chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border transition whitespace-nowrap shrink-0 cursor-pointer">
                         🌐 GOOGLE SEARCH
                     </button>
-                    <button onclick="quickPrompt('Amar full system status check koro — ki ki connected ache ar koto gula pending task ache?')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition whitespace-nowrap shrink-0">
-                        ◈ STATUS
-                    </button>
-                    <button onclick="quickPrompt('Amar unread email gula check kore summary dao ar dorkar hole reply draft kore approval-e pathao')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition whitespace-nowrap shrink-0">
+                    <button type="button" data-chat-mode="gmail" onclick="selectChatMode('gmail')" class="chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border transition whitespace-nowrap shrink-0 cursor-pointer">
                         ✉ GMAIL
                     </button>
-                    <button onclick="quickPrompt('Kal sokal 10 tay YouTube-e ekta AI Tech video upload korar task schedule koro with catchy Banglish SEO title and tags')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition whitespace-nowrap shrink-0">
+                    <button type="button" data-chat-mode="youtube" onclick="selectChatMode('youtube')" class="chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border transition whitespace-nowrap shrink-0 cursor-pointer">
                         ▶ YOUTUBE
                     </button>
-                    <button onclick="quickPrompt('Ajke rat 9 tay amake notification diye remind koro jeno new video edit complete kori')" class="text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100 transition whitespace-nowrap shrink-0">
+                    <button type="button" data-chat-mode="reminder" onclick="selectChatMode('reminder')" class="chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border transition whitespace-nowrap shrink-0 cursor-pointer">
                         ⏱ REMINDER
+                    </button>
+                    <button type="button" data-chat-mode="status" onclick="selectChatMode('status')" class="chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border transition whitespace-nowrap shrink-0 cursor-pointer">
+                        ◈ STATUS
                     </button>
                 </div>
 
@@ -1463,6 +1466,83 @@
             `).join('');
         }
 
+        // Selectable Tactical Chat Modes
+        let selectedChatMode = localStorage.getItem('qubit_chat_mode') || 'auto';
+        const CHAT_MODES = {
+            auto: {
+                label: 'AUTO',
+                placeholder: 'Ask or command Q.U.B.I.T...',
+                defaultPrompt: '',
+            },
+            devtasks: {
+                label: 'DEVTASKS',
+                placeholder: '[DEVTASKS] Type/speak task command (or tap SEND to check pending tasks)...',
+                defaultPrompt: 'Amar devtask.fastit.com.bd-er sob pending o on hold task check kore deadline shoho bolo',
+            },
+            search: {
+                label: 'GOOGLE SEARCH',
+                placeholder: '[GOOGLE SEARCH] Type or speak anything to search Google LIVE...',
+                defaultPrompt: 'Dhaka weather ajke kemon ar ajker Bangladesh top news ki?',
+            },
+            gmail: {
+                label: 'GMAIL',
+                placeholder: '[GMAIL] Ask about live inbox (or tap SEND to check unread emails)...',
+                defaultPrompt: 'Amar unread email gula check kore summary dao ar dorkar hole reply draft kore approval-e pathao',
+            },
+            youtube: {
+                label: 'YOUTUBE',
+                placeholder: '[YOUTUBE] Type/speak video title, SEO tags, or upload schedule...',
+                defaultPrompt: 'Amar YouTube upload queue check koro ba notun video SEO idea dao',
+            },
+            reminder: {
+                label: 'REMINDER',
+                placeholder: '[REMINDER] Type/speak reminder & time (e.g. Rat 9 tay video edit remind koro)...',
+                defaultPrompt: 'Amar sob pending reminder ar task list dekhao',
+            },
+            status: {
+                label: 'STATUS',
+                placeholder: '[STATUS] Tap SEND to check live system diagnostics...',
+                defaultPrompt: 'Amar full system status check koro — ki ki connected ache ar koto gula pending task ache?',
+            },
+        };
+
+        function selectChatMode(mode, notify = true) {
+            if (!CHAT_MODES[mode]) mode = 'auto';
+            // Clicking an already-selected non-auto mode toggles back to AUTO
+            if (notify && mode !== 'auto' && selectedChatMode === mode) {
+                mode = 'auto';
+            }
+            selectedChatMode = mode;
+            localStorage.setItem('qubit_chat_mode', mode);
+
+            document.querySelectorAll('.chat-mode-btn').forEach(btn => {
+                const isActive = btn.dataset.chatMode === mode;
+                btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                if (isActive) {
+                    btn.className = 'chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border border-[#fff1b8] bg-gradient-to-r from-[#f5d061] to-[#c99722] text-[#090703] font-bold shadow-[0_0_16px_rgba(245,208,97,0.45)] transition whitespace-nowrap shrink-0 cursor-pointer';
+                } else {
+                    btn.className = 'chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37]/25 text-amber-100/85 transition whitespace-nowrap shrink-0 cursor-pointer';
+                }
+            });
+
+            const input = document.getElementById('chat-input');
+            if (input) {
+                input.placeholder = CHAT_MODES[mode].placeholder;
+                if (notify) input.focus();
+            }
+
+            if (notify) {
+                pushTelemetry('Mode selected: ' + CHAT_MODES[mode].label);
+                showToast(
+                    mode === 'auto'
+                        ? 'AUTO mode selected (smart tool detection)'
+                        : `${CHAT_MODES[mode].label} mode selected — type/speak or tap SEND!`,
+                    'info'
+                );
+            }
+        }
+        selectChatMode(selectedChatMode, false);
+
         // Chat Actions
         function quickPrompt(text) {
             document.getElementById('chat-input').value = text;
@@ -1473,7 +1553,10 @@
             e.preventDefault();
             const input = document.getElementById('chat-input');
             const btn = document.getElementById('chat-send-btn');
-            const msg = input.value.trim();
+            let msg = input.value.trim();
+            if (!msg && selectedChatMode !== 'auto' && CHAT_MODES[selectedChatMode]?.defaultPrompt) {
+                msg = CHAT_MODES[selectedChatMode].defaultPrompt;
+            }
             if (!msg) return;
 
             if (voiceReplyEnabled) unlockAudioChannel();
@@ -1482,14 +1565,17 @@
             btn.disabled = true;
             btn.textContent = 'SYNCING...';
             setQubitMode('busy', 'PROCESSING // QUANTUM');
-            pushTelemetry('Directive received');
+            pushTelemetry(`Directive [${CHAT_MODES[selectedChatMode]?.label || 'AUTO'}] received`);
 
             if (!state) state = { messages: [] };
             state.messages.push({ role: 'user', content: msg });
             state.messages.push({ role: 'assistant', content: '⚡ Q.U.B.I.T. executing directive...', _pending: true });
             renderChat();
 
-            const res = await api('/api/chat', { method: 'POST', body: { message: msg, include_audio: voiceReplyEnabled } });
+            const res = await api('/api/chat', {
+                method: 'POST',
+                body: { message: msg, include_audio: voiceReplyEnabled, mode: selectedChatMode }
+            });
             btn.disabled = false;
             btn.textContent = 'SEND';
 

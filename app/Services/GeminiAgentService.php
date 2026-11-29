@@ -136,7 +136,7 @@ PROMPT;
     /**
      * Send a user message to Q.U.B.I.T., run tool calls automatically (Groq Turbo primary -> Gemini failover), and persist the turn.
      */
-    public function chat(string $userMessage, string $sessionId = 'default'): array
+    public function chat(string $userMessage, string $sessionId = 'default', string $mode = 'auto'): array
     {
         if (! $this->isConfigured()) {
             return [
@@ -144,6 +144,10 @@ PROMPT;
                 'error' => 'Q.U.B.I.T. Neural API Key is not configured. Please add it in System Config.',
             ];
         }
+
+        $mode = in_array($mode, ['auto', 'devtasks', 'search', 'gmail', 'youtube', 'reminder', 'status'], true)
+            ? $mode
+            : 'auto';
 
         // Persist user message
         ChatMessage::create([
@@ -171,12 +175,17 @@ PROMPT;
             $cleanTurns[] = ['role' => $role, 'content' => $msg->content];
         }
 
-        // Guaranteed code-level LIVE grounding for Gmail, DevTasks, and Web Search so the LLM NEVER answers from stale chat history!
+        // Guaranteed code-level LIVE grounding driven by either explicit selected mode OR smart auto-detection!
         $autoSearchTools = [];
         $lastIdx = count($cleanTurns) - 1;
         $nowLabel = now()->format('Y-m-d H:i:s T');
 
-        if ($this->shouldAutoCheckEmails($userMessage)) {
+        $isPureApprove = (bool) (preg_match('/\b(approve|confirm|pathiye|send kore)\b/i', $userMessage)
+            && ! preg_match('/\b(check|summary|unread|inbox|sync|list|dekho|dekha|kono|notun|new|latest|ajker|today)\b/i', $userMessage));
+        $isSpecificDevTaskAction = (bool) (preg_match('/#\d+|\b\d{2,5}\b/', $userMessage)
+            && preg_match('/\b(status|update|complete|completed|progress|hold|review|comment|inspect|detail|details|mark|change|move|koro|kor)\b/i', $userMessage));
+
+        if (($mode === 'gmail' && ! $isPureApprove) || ($mode === 'auto' && $this->shouldAutoCheckEmails($userMessage))) {
             $emailQuery = $this->extractEmailSearchQuery($userMessage);
             $emailArgs = ['limit' => 15];
             if ($emailQuery !== null) {
@@ -192,7 +201,7 @@ PROMPT;
                 $emailJson = json_encode($emailRes, JSON_UNESCAPED_UNICODE);
                 $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE GMAIL INBOX SNAPSHOT FETCHED RIGHT NOW AT {$nowLabel} — ANSWER STRICTLY FROM THIS LIVE DATA AND COMPLETELY IGNORE ANY OLDER EMAIL REPLIES IN PREVIOUS CHAT TURNS]:\n{$emailJson}";
             }
-        } elseif ($this->shouldAutoCheckDevTasks($userMessage)) {
+        } elseif (($mode === 'devtasks' && ! $isSpecificDevTaskAction) || ($mode === 'auto' && $this->shouldAutoCheckDevTasks($userMessage))) {
             $dtStatus = $this->detectDevTaskStatus($userMessage);
             $dtArgs = ['status' => $dtStatus, 'refresh' => true];
             $dtRes = $this->toolListDevTasks($dtArgs);
@@ -205,7 +214,18 @@ PROMPT;
                 $dtJson = json_encode($dtRes, JSON_UNESCAPED_UNICODE);
                 $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE DEVTASK PORTAL SNAPSHOT FETCHED RIGHT NOW AT {$nowLabel} — ANSWER STRICTLY FROM THIS LIVE DATA AND COMPLETELY IGNORE OLDER DEVTASK REPLIES IN PREVIOUS CHAT TURNS]:\n{$dtJson}";
             }
-        } elseif ($this->shouldAutoWebSearch($userMessage)) {
+        } elseif ($mode === 'status') {
+            $statusRes = $this->toolGetSystemStatus();
+            $autoSearchTools[] = [
+                'name' => 'get_system_status',
+                'arguments' => [],
+                'result' => $statusRes,
+            ];
+            if ($lastIdx >= 0) {
+                $statusJson = json_encode($statusRes, JSON_UNESCAPED_UNICODE);
+                $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE SYSTEM DIAGNOSTICS AT {$nowLabel}]:\n{$statusJson}";
+            }
+        } elseif ($mode === 'search' || ($mode === 'auto' && $this->shouldAutoWebSearch($userMessage))) {
             $searchQuery = $this->buildCleanSearchQuery($userMessage);
             $searchRes = $this->webSearch->search($searchQuery, 6);
             if (! empty($searchRes['ok']) && ! empty($searchRes['results'])) {
@@ -219,6 +239,10 @@ PROMPT;
                     $cleanTurns[$lastIdx]['content'] .= "\n\n[VERIFIED LIVE SEARCH RESULTS FOR \"{$searchQuery}\" — ANSWER STRICTLY USING ONLY THESE LIVE FACTS, DO NOT INVENT OR CONTRADICT ANY FACT]:\n{$factsJson}";
                 }
             }
+        } elseif ($mode === 'youtube' && $lastIdx >= 0) {
+            $cleanTurns[$lastIdx]['content'] .= "\n\n[ACTIVE MODE: YOUTUBE UPLINK — Use `queue_youtube_upload` if scheduling/creating an upload, or provide crisp SEO title, description, and tags.]";
+        } elseif ($mode === 'reminder' && $lastIdx >= 0) {
+            $cleanTurns[$lastIdx]['content'] .= "\n\n[ACTIVE MODE: TASK & REMINDER SCHEDULER — Use `create_task` / `list_tasks` / `complete_task` immediately for the user's reminder or task request.]";
         }
 
         $primary = $this->getModel();

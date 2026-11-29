@@ -17,9 +17,14 @@ class ChatController extends Controller
             'message' => ['required', 'string', 'max:6000'],
             'session_id' => ['nullable', 'string', 'max:64'],
             'include_audio' => ['nullable', 'boolean'],
+            'mode' => ['nullable', 'string', 'in:auto,devtasks,search,gmail,youtube,reminder,status'],
         ]);
 
-        $result = $agent->chat($data['message'], $data['session_id'] ?? 'default');
+        $result = $agent->chat(
+            $data['message'],
+            $data['session_id'] ?? 'default',
+            $data['mode'] ?? 'auto'
+        );
 
         // Bundle instant Bangla female audio right inside /api/chat for ZERO-DELAY playback when text appears!
         if (! empty($result['ok']) && $request->boolean('include_audio', false) && ! empty($result['reply'])) {

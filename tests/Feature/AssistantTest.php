@@ -219,4 +219,34 @@ class AssistantTest extends TestCase
             'status' => 'unread',
         ]);
     }
+
+    public function test_selectable_chat_mode_forces_selected_tool(): void
+    {
+        $user = User::factory()->create();
+        config(['services.groq.api_key' => null, 'services.gemini.model' => 'gemini-3.5-flash-lite']);
+        AssistantSetting::setValue('gemini_api_key', 'fake-test-key', true);
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'status' => 'completed',
+                'steps' => [
+                    [
+                        'type' => 'model_output',
+                        'content' => [
+                            ['type' => 'text', 'text' => 'সব সিস্টেম অনলাইন আছে।'],
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $res = $this->actingAs($user)->postJson('/api/chat', [
+            'message' => 'check',
+            'mode' => 'status',
+        ]);
+
+        $res->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('tools_used.0.name', 'get_system_status');
+    }
 }
