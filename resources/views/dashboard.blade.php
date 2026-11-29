@@ -773,8 +773,26 @@
                 });
                 pushTelemetry(`Playing HD voice (${res.voice || 'Aoede'})`);
             } else {
-                setQubitMode('idle', 'STANDBY // READY');
-                if (forcePlay) showToast(res.error || 'Voice synthesis failed', 'error');
+                // Graceful Bangla female fallback if HD TTS daily quota is exhausted
+                if ('speechSynthesis' in window) {
+                    const spoken = res.spoken_text || String(text).replace(/[#*_`~>|]/g, '').slice(0, 350);
+                    const utter = new SpeechSynthesisUtterance(spoken);
+                    utter.lang = 'bn-BD';
+                    const voices = window.speechSynthesis.getVoices();
+                    const femaleBn = voices.find(v => /bn|bengali|bangla/i.test(v.lang + v.name) && /female|tanisha|nabanita|google/i.test(v.name))
+                        || voices.find(v => /bn|bengali|bangla/i.test(v.lang + v.name))
+                        || voices.find(v => /female|zira|aria|jenny|google/i.test(v.name));
+                    if (femaleBn) utter.voice = femaleBn;
+                    utter.rate = 1.0;
+                    utter.pitch = 1.08;
+                    utter.onstart = () => setQubitMode('speaking', 'SPEAKING // VOICE');
+                    utter.onend = () => setQubitMode('idle', 'STANDBY // READY');
+                    window.speechSynthesis.speak(utter);
+                    pushTelemetry('Fallback voice active');
+                } else {
+                    setQubitMode('idle', 'STANDBY // READY');
+                    if (forcePlay) showToast(res.error || 'Voice synthesis unavailable', 'error');
+                }
             }
         }
 
