@@ -512,9 +512,15 @@
                                     </div>
                                 </div>
                             </div>
-                            <div>
-                                <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">Q.U.B.I.T. NEURAL API KEY (LEAVE BLANK TO KEEP ACTIVE KEY)</label>
-                                <input name="gemini_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to replace API key" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">Q.U.B.I.T. TURBO KEY (PRIMARY ENGINE)</label>
+                                    <input name="groq_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to replace key" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">Q.U.B.I.T. VOICE / BACKUP KEY</label>
+                                    <input name="gemini_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to replace key" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                </div>
                             </div>
                             <div>
                                 <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">CUSTOM DIRECTIVES / PERSONALITY RULES</label>

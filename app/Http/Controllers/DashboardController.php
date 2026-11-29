@@ -37,7 +37,7 @@ class DashboardController extends Controller
             'currentModel' => $gemini->getModel(),
             'currentModelLabel' => $gemini->getModelDisplayName(),
             'currentVoice' => $gemini->getTtsVoice(),
-            'geminiConfigured' => ! empty($gemini->getApiKey()),
+            'geminiConfigured' => $gemini->isConfigured(),
             'googleConnected' => $google->isConnected(),
             'googleHasCredentials' => $google->hasCredentials(),
             'googleAuthUrl' => $google->getAuthUrl(),
@@ -66,7 +66,7 @@ class DashboardController extends Controller
         return response()->json([
             'ok' => true,
             'status' => [
-                'gemini' => ! empty($gemini->getApiKey()),
+                'gemini' => $gemini->isConfigured(),
                 'model' => $gemini->getModel(),
                 'model_label' => $gemini->getModelDisplayName(),
                 'google' => $google->isConnected(),

@@ -16,17 +16,22 @@ use Illuminate\Support\Facades\Log;
 class GeminiAgentService
 {
     public const AVAILABLE_MODELS = [
-        'gemini-3.5-flash-lite' => 'QUBIT-v3.5 TURBO (Fastest & Recommended)',
-        'gemini-3.1-flash-lite' => 'QUBIT-v3.1 LITE (High Quota)',
-        'gemini-3.6-flash' => 'QUBIT-v3.6 PRO',
-        'gemini-3.8-flash' => 'QUBIT-v3.8 ULTRA',
-        'gemini-3.5-flash' => 'QUBIT-v3.5 FLASH',
-        'gemini-4-hydrogen' => 'QUBIT-v4 HYDROGEN',
-        'gemini-4-neon' => 'QUBIT-v4 NEON',
+        'groq:openai/gpt-oss-120b' => 'QUBIT-120B TURBO (Fastest & High Quota)',
+        'groq:qwen/qwen3.8-27b' => 'QUBIT-27B BANGLA PRO (Ultra-Fast Bangla)',
+        'groq:openai/gpt-oss-20b' => 'QUBIT-20B HYPER (0.3s Instant)',
+        'gemini-3.5-flash-lite' => 'QUBIT-v3.5 LITE (Backup Engine)',
+        'gemini-3.1-flash-lite' => 'QUBIT-v3.1 LITE (Backup Engine)',
+        'gemini-3.6-flash' => 'QUBIT-v3.6 PRO (Backup Engine)',
     ];
 
     public const MODEL_SHORT_NAMES = [
-        'gemini-3.5-flash-lite' => 'QUBIT-v3.5 TURBO',
+        'groq:openai/gpt-oss-120b' => 'QUBIT-120B TURBO',
+        'groq:qwen/qwen3.8-27b' => 'QUBIT-27B PRO',
+        'groq:openai/gpt-oss-20b' => 'QUBIT-20B HYPER',
+        'openai/gpt-oss-120b' => 'QUBIT-120B TURBO',
+        'qwen/qwen3.8-27b' => 'QUBIT-27B PRO',
+        'openai/gpt-oss-20b' => 'QUBIT-20B HYPER',
+        'gemini-3.5-flash-lite' => 'QUBIT-v3.5 LITE',
         'gemini-3.1-flash-lite' => 'QUBIT-v3.1 LITE',
         'gemini-3.6-flash' => 'QUBIT-v3.6 PRO',
         'gemini-3.8-flash' => 'QUBIT-v3.8 ULTRA',
@@ -55,9 +60,24 @@ class GeminiAgentService
         return AssistantSetting::getValue('gemini_api_key', config('services.gemini.api_key'));
     }
 
+    public function getGroqApiKey(): ?string
+    {
+        return AssistantSetting::getValue('groq_api_key', config('services.groq.api_key'));
+    }
+
+    public function isConfigured(): bool
+    {
+        return ! empty($this->getGroqApiKey()) || ! empty($this->getApiKey());
+    }
+
     public function getModel(): string
     {
-        return (string) AssistantSetting::getValue('gemini_model', config('services.gemini.model', 'gemini-3.5-flash-lite'));
+        $saved = (string) AssistantSetting::getValue('gemini_model', config('services.gemini.model', 'groq:openai/gpt-oss-120b'));
+        if (str_starts_with($saved, 'groq:') && empty($this->getGroqApiKey()) && ! empty($this->getApiKey())) {
+            return 'gemini-3.5-flash-lite';
+        }
+
+        return $saved;
     }
 
     public function getModelDisplayName(?string $model = null): string
@@ -101,15 +121,14 @@ PROMPT;
     }
 
     /**
-     * Send a user message to the Personal AI Agent, run tool calls automatically, and persist the turn.
+     * Send a user message to Q.U.B.I.T., run tool calls automatically (Groq Turbo primary -> Gemini failover), and persist the turn.
      */
     public function chat(string $userMessage, string $sessionId = 'default'): array
     {
-        $apiKey = $this->getApiKey();
-        if (! $apiKey) {
+        if (! $this->isConfigured()) {
             return [
                 'ok' => false,
-                'error' => 'Gemini API Key is not configured. Please add it in Settings.',
+                'error' => 'Q.U.B.I.T. Neural API Key is not configured. Please add it in System Config.',
             ];
         }
 
@@ -120,7 +139,7 @@ PROMPT;
             'content' => $userMessage,
         ]);
 
-        // Build clean alternating conversation history (drop orphaned unanswered user turns from old failed requests)
+        // Load clean alternating recent conversation turns (drop orphaned unanswered user turns from old failed requests)
         $recent = ChatMessage::query()
             ->where('session_id', $sessionId)
             ->whereIn('role', ['user', 'assistant'])
@@ -130,16 +149,149 @@ PROMPT;
             ->reverse()
             ->values();
 
-        $history = [];
+        $cleanTurns = [];
         foreach ($recent as $msg) {
-            $stepType = $msg->role === 'user' ? 'user_input' : 'model_output';
-            // If two user_inputs appear back-to-back (because an earlier turn failed), replace the stale one
-            if ($stepType === 'user_input' && ! empty($history) && end($history)['type'] === 'user_input') {
-                array_pop($history);
+            $role = $msg->role === 'user' ? 'user' : 'assistant';
+            if ($role === 'user' && ! empty($cleanTurns) && end($cleanTurns)['role'] === 'user') {
+                array_pop($cleanTurns);
             }
+            $cleanTurns[] = ['role' => $role, 'content' => $msg->content];
+        }
+
+        $primary = $this->getModel();
+        $preferGroq = ! empty($this->getGroqApiKey()) && (str_starts_with($primary, 'groq:') || empty($this->getApiKey()));
+
+        $result = $preferGroq
+            ? $this->runGroqToolLoop($cleanTurns)
+            : $this->runGeminiToolLoop($cleanTurns);
+
+        // Automatic cross-provider failover if primary engine fails or hits quota
+        if (! $result['ok']) {
+            if ($preferGroq && ! empty($this->getApiKey())) {
+                Log::warning('QUBIT primary engine failed; failing over to backup engine', ['error' => $result['error']]);
+                $result = $this->runGeminiToolLoop($cleanTurns);
+            } elseif (! $preferGroq && ! empty($this->getGroqApiKey())) {
+                Log::warning('QUBIT backup engine failed; failing over to turbo engine', ['error' => $result['error']]);
+                $result = $this->runGroqToolLoop($cleanTurns);
+            }
+        }
+
+        if (! $result['ok']) {
+            return ['ok' => false, 'error' => $result['error']];
+        }
+
+        $finalText = trim((string) ($result['reply'] ?? ''));
+        $executedTools = $result['tools_used'] ?? [];
+        $usedModel = $result['model'] ?? $primary;
+
+        if ($finalText === '') {
+            $finalText = ! empty($executedTools)
+                ? 'Done! Ami apnar requested action execute kore diyechi.'
+                : 'Sorry, kono response pawa jayni. Abar try korun.';
+        }
+
+        $assistantMsg = ChatMessage::create([
+            'session_id' => $sessionId,
+            'role' => 'assistant',
+            'content' => $finalText,
+            'tool_calls' => ! empty($executedTools) ? $executedTools : null,
+            'metadata' => ['model' => $usedModel],
+        ]);
+
+        return [
+            'ok' => true,
+            'message' => $assistantMsg,
+            'reply' => $finalText,
+            'tools_used' => $executedTools,
+            'model' => $usedModel,
+            'model_label' => $this->getModelDisplayName($usedModel),
+        ];
+    }
+
+    private function runGroqToolLoop(array $cleanTurns): array
+    {
+        $messages = [
+            ['role' => 'system', 'content' => $this->getSystemInstruction()],
+        ];
+        foreach ($cleanTurns as $t) {
+            $messages[] = ['role' => $t['role'], 'content' => $t['content']];
+        }
+
+        $openAiTools = array_map(fn (array $t) => [
+            'type' => 'function',
+            'function' => [
+                'name' => $t['name'],
+                'description' => $t['description'],
+                'parameters' => $t['parameters'],
+            ],
+        ], $this->getToolDeclarations());
+
+        $executedTools = [];
+        $finalText = '';
+        $usedModel = 'groq:openai/gpt-oss-120b';
+
+        for ($round = 0; $round < 5; $round++) {
+            $res = $this->callGroqApi($messages, $openAiTools);
+            if (! $res['ok']) {
+                return $res;
+            }
+
+            $usedModel = 'groq:'.$res['model'];
+            $msg = $res['data']['choices'][0]['message'] ?? [];
+            $toolCalls = $msg['tool_calls'] ?? [];
+
+            if (empty($toolCalls)) {
+                $finalText = trim((string) ($msg['content'] ?? ''));
+                // Strip any accidental <think>...</think> tags from reasoning models
+                $finalText = trim((string) preg_replace('/<think>.*?<\/think>/is', '', $finalText));
+                break;
+            }
+
+            // Append assistant tool-call turn
+            $messages[] = [
+                'role' => 'assistant',
+                'content' => $msg['content'] ?? null,
+                'tool_calls' => $toolCalls,
+            ];
+
+            foreach ($toolCalls as $tc) {
+                $name = $tc['function']['name'] ?? '';
+                $callId = $tc['id'] ?? uniqid('tc_');
+                $rawArgs = $tc['function']['arguments'] ?? '{}';
+                $args = is_string($rawArgs) ? (json_decode($rawArgs, true) ?: []) : (is_array($rawArgs) ? $rawArgs : []);
+
+                $toolResult = $this->executeTool($name, $args);
+
+                $executedTools[] = [
+                    'name' => $name,
+                    'arguments' => $args,
+                    'result' => $toolResult,
+                ];
+
+                $messages[] = [
+                    'role' => 'tool',
+                    'tool_call_id' => $callId,
+                    'name' => $name,
+                    'content' => json_encode($toolResult, JSON_UNESCAPED_UNICODE),
+                ];
+            }
+        }
+
+        return [
+            'ok' => true,
+            'reply' => $finalText,
+            'tools_used' => $executedTools,
+            'model' => $usedModel,
+        ];
+    }
+
+    private function runGeminiToolLoop(array $cleanTurns): array
+    {
+        $history = [];
+        foreach ($cleanTurns as $t) {
             $history[] = [
-                'type' => $stepType,
-                'content' => [['type' => 'text', 'text' => $msg->content]],
+                'type' => $t['role'] === 'user' ? 'user_input' : 'model_output',
+                'content' => [['type' => 'text', 'text' => $t['content']]],
             ];
         }
 
@@ -147,15 +299,10 @@ PROMPT;
         $finalText = '';
         $usedModel = $this->getModel();
 
-        // Allow up to 5 tool-calling rounds
         for ($round = 0; $round < 5; $round++) {
             $apiResult = $this->callInteractionsApi($history, $this->getToolDeclarations());
-
             if (! $apiResult['ok']) {
-                return [
-                    'ok' => false,
-                    'error' => $apiResult['error'],
-                ];
+                return $apiResult;
             }
 
             $data = $apiResult['data'];
@@ -169,7 +316,6 @@ PROMPT;
                 $type = $step['type'] ?? '';
 
                 if ($type === 'function_call') {
-                    // PHP json_decode(..., true) turns {} into []; preserve JSON object for Turn 2
                     if (! isset($step['arguments']) || (is_array($step['arguments']) && empty($step['arguments']))) {
                         $step['arguments'] = new \stdClass();
                     }
@@ -190,7 +336,6 @@ PROMPT;
                 break;
             }
 
-            // Execute every requested tool call and push function_result back into history
             foreach ($functionCalls as $fc) {
                 $name = $fc['name'] ?? '';
                 $callId = $fc['id'] ?? uniqid('fc_');
@@ -215,35 +360,119 @@ PROMPT;
             }
         }
 
-        if ($finalText === '') {
-            $finalText = ! empty($executedTools)
-                ? 'Done! Ami apnar requested tool actions execute kore diyesi.'
-                : 'Sorry, kono response pawa jayni. Abar try korun.';
-        }
-
-        $assistantMsg = ChatMessage::create([
-            'session_id' => $sessionId,
-            'role' => 'assistant',
-            'content' => $finalText,
-            'tool_calls' => ! empty($executedTools) ? $executedTools : null,
-            'metadata' => ['model' => $usedModel],
-        ]);
-
         return [
             'ok' => true,
-            'message' => $assistantMsg,
             'reply' => $finalText,
             'tools_used' => $executedTools,
             'model' => $usedModel,
-            'model_label' => $this->getModelDisplayName($usedModel),
         ];
     }
 
+    private function callGroqApi(array $messages, array $tools = []): array
+    {
+        $groqKey = $this->getGroqApiKey();
+        if (! $groqKey) {
+            return ['ok' => false, 'error' => 'Q.U.B.I.T. Turbo API key not configured.'];
+        }
+
+        $primary = $this->getModel();
+        $primaryGroq = str_starts_with($primary, 'groq:') ? substr($primary, 5) : 'openai/gpt-oss-120b';
+
+        $allCandidates = array_values(array_unique([
+            $primaryGroq,
+            'openai/gpt-oss-120b',
+            'qwen/qwen3.8-27b',
+            'openai/gpt-oss-20b',
+        ]));
+
+        $candidates = array_values(array_filter(
+            $allCandidates,
+            fn (string $m) => ! Cache::has('groq_cooldown_'.md5($m))
+        ));
+        if (empty($candidates)) {
+            $candidates = $allCandidates;
+        }
+
+        $lastError = 'Q.U.B.I.T. Turbo request failed.';
+
+        foreach ($candidates as $model) {
+            $payload = [
+                'model' => $model,
+                'messages' => $messages,
+                'temperature' => 0.35,
+                'max_completion_tokens' => 1024,
+            ];
+
+            if (! empty($tools)) {
+                $payload['tools'] = $tools;
+                $payload['tool_choice'] = 'auto';
+            }
+
+            try {
+                $response = Http::withToken($groqKey)
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(6)
+                    ->timeout(18)
+                    ->post('https://api.groq.com/openai/v1/chat/completions', $payload);
+
+                if ($response->successful()) {
+                    return [
+                        'ok' => true,
+                        'data' => $response->json() ?? [],
+                        'model' => $model,
+                    ];
+                }
+
+                $errMsg = $response->json('error.message') ?? $response->body();
+                $lastError = $errMsg;
+
+                if ($response->status() === 429) {
+                    Cache::put('groq_cooldown_'.md5($model), true, now()->addMinutes(5));
+                    Log::warning('Groq model rate-limited; cooling down', ['model' => $model]);
+                    continue;
+                }
+
+                if (in_array($response->status(), [400, 404, 500, 502, 503], true)) {
+                    Log::warning('Groq model fallback triggered', ['model' => $model, 'status' => $response->status(), 'err' => $errMsg]);
+                    continue;
+                }
+
+                return ['ok' => false, 'error' => $lastError];
+            } catch (\Throwable $e) {
+                $lastError = $e->getMessage();
+                Log::warning('Groq HTTP exception', ['model' => $model, 'error' => $lastError]);
+            }
+        }
+
+        return ['ok' => false, 'error' => $lastError];
+    }
+
     /**
-     * Lightweight single-shot helper for summarizing emails, drafting replies, or generating YouTube SEO metadata.
+     * Ultra-fast single-shot helper (uses Groq Turbo first -> Gemini failover) for Email Summary, YouTube SEO, DevTask Fix Plan & Bangla TTS translation.
      */
     public function generateText(string $prompt, ?string $systemInstruction = null): array
     {
+        if (! empty($this->getGroqApiKey())) {
+            $msgs = [];
+            if ($systemInstruction) {
+                $msgs[] = ['role' => 'system', 'content' => $systemInstruction];
+            }
+            $msgs[] = ['role' => 'user', 'content' => $prompt];
+
+            $gRes = $this->callGroqApi($msgs);
+            if ($gRes['ok']) {
+                $txt = trim((string) ($gRes['data']['choices'][0]['message']['content'] ?? ''));
+                $txt = trim((string) preg_replace('/<think>.*?<\/think>/is', '', $txt));
+                if ($txt !== '') {
+                    return [
+                        'ok' => true,
+                        'text' => $txt,
+                        'model' => 'groq:'.$gRes['model'],
+                    ];
+                }
+            }
+        }
+
         $history = [
             [
                 'type' => 'user_input',
@@ -390,19 +619,56 @@ PROMPT;
     }
 
     /**
-     * Transcribe user microphone audio (Bangla / Banglish / English) accurately via Gemini multimodal audio understanding.
+     * Transcribe user microphone audio (Bangla / Banglish / English) accurately.
+     * Uses Groq Whisper-Large-v3-Turbo FIRST (~0.4s, huge quota) with Gemini audio failover.
      */
     public function transcribeAudio(string $base64Audio, string $mimeType = 'audio/webm'): array
     {
-        $apiKey = $this->getApiKey();
-        if (! $apiKey) {
-            return ['ok' => false, 'error' => 'Gemini API key missing.'];
-        }
-
-        // Normalize MIME type (strip codec suffix like ";codecs=opus")
         $cleanMime = trim(explode(';', $mimeType)[0]) ?: 'audio/webm';
         if ($cleanMime === 'video/webm') {
             $cleanMime = 'audio/webm';
+        }
+
+        // 1. Primary: Ultra-fast Groq Whisper Large v3 Turbo (~0.4s, high accuracy Bangla + English)
+        $groqKey = $this->getGroqApiKey();
+        if ($groqKey) {
+            try {
+                $ext = match ($cleanMime) {
+                    'audio/wav', 'audio/x-wav' => 'wav',
+                    'audio/mp4', 'audio/m4a' => 'm4a',
+                    'audio/mpeg', 'audio/mp3' => 'mp3',
+                    'audio/ogg' => 'ogg',
+                    default => 'webm',
+                };
+                $binary = base64_decode($base64Audio);
+
+                $resp = Http::withToken($groqKey)
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(6)
+                    ->timeout(20)
+                    ->attach('file', $binary, "voice.{$ext}")
+                    ->post('https://api.groq.com/openai/v1/audio/transcriptions', [
+                        'model' => 'whisper-large-v3-turbo',
+                        'response_format' => 'json',
+                        'prompt' => 'Bangladeshi Bangla, Banglish, and English voice commands for Qubit AI assistant (devtask, email, approve, status, YouTube).',
+                    ]);
+
+                if ($resp->successful() && trim((string) $resp->json('text')) !== '') {
+                    return [
+                        'ok' => true,
+                        'text' => trim((string) $resp->json('text')),
+                        'model' => 'QUBIT-WHISPER-TURBO',
+                    ];
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Whisper STT fallback triggered', ['error' => $e->getMessage()]);
+            }
+        }
+
+        // 2. Backup: Gemini multimodal audio transcription
+        $apiKey = $this->getApiKey();
+        if (! $apiKey) {
+            return ['ok' => false, 'error' => 'Q.U.B.I.T. audio transcription key missing.'];
         }
 
         $models = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash'];
@@ -475,8 +741,9 @@ PROMPT;
         }
 
         $primaryModel = $this->getModel();
+        $geminiPrimary = str_starts_with($primaryModel, 'groq:') ? 'gemini-3.5-flash-lite' : $primaryModel;
         $allCandidates = array_values(array_unique(array_merge(
-            [$primaryModel],
+            [$geminiPrimary],
             [
                 'gemini-3.5-flash-lite',
                 'gemini-3.1-flash-lite',

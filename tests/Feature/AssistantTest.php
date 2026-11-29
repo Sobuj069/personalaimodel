@@ -72,6 +72,7 @@ class AssistantTest extends TestCase
     public function test_gemini_chat_executes_function_calling_tool_loop(): void
     {
         $user = User::factory()->create();
+        config(['services.groq.api_key' => null, 'services.gemini.model' => 'gemini-3.5-flash-lite']);
         AssistantSetting::setValue('gemini_api_key', 'fake-test-key', true);
 
         Http::fake([
