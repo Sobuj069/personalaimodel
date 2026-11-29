@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AssistantSetting;
+use App\Models\AssistantTask;
 use App\Services\GoogleIntegrationService;
 use App\Services\TaskRunnerService;
 use App\Services\TelegramService;
@@ -135,5 +136,88 @@ class IntegrationController extends Controller
         $summary = $runner->runDueTasks();
 
         return response()->json(['ok' => true, 'executed_at' => now()->toIso8601String(), 'summary' => $summary]);
+    }
+
+    private function verifyAntigravityToken(Request $request): bool
+    {
+        $provided = (string) ($request->query('token') ?: $request->bearerToken() ?: '');
+        if ($provided === '') {
+            return false;
+        }
+
+        $bridgeToken = (string) config('services.antigravity.bridge_token', '');
+        $cronToken = (string) AssistantSetting::getValue('cron_secret_token', '');
+
+        if ($bridgeToken !== '' && hash_equals($bridgeToken, $provided)) {
+            return true;
+        }
+
+        return $cronToken !== '' && hash_equals($cronToken, $provided);
+    }
+
+    public function antigravityPlans(Request $request): JsonResponse
+    {
+        if (! $this->verifyAntigravityToken($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized bridge token'], 403);
+        }
+
+        $plans = AssistantTask::query()
+            ->where('type', 'antigravity_plan')
+            ->whereIn('status', ['pending', 'scheduled'])
+            ->where(function ($q) {
+                $q->whereNull('scheduled_at')->orWhere('scheduled_at', '<=', now());
+            })
+            ->orderBy('id')
+            ->limit(10)
+            ->get(['id', 'title', 'description', 'priority', 'payload', 'scheduled_at', 'created_at']);
+
+        return response()->json([
+            'ok' => true,
+            'count' => $plans->count(),
+            'plans' => $plans,
+        ]);
+    }
+
+    public function antigravityClaim(Request $request, AssistantTask $task): JsonResponse
+    {
+        if (! $this->verifyAntigravityToken($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized bridge token'], 403);
+        }
+
+        if ($task->type !== 'antigravity_plan') {
+            return response()->json(['ok' => false, 'error' => 'Not an Antigravity plan task'], 422);
+        }
+
+        $task->update(['status' => 'running']);
+
+        return response()->json(['ok' => true, 'task' => $task->fresh()]);
+    }
+
+    public function antigravityComplete(Request $request, AssistantTask $task, TelegramService $telegram): JsonResponse
+    {
+        if (! $this->verifyAntigravityToken($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized bridge token'], 403);
+        }
+
+        $data = $request->validate([
+            'status' => ['nullable', 'in:completed,failed'],
+            'summary' => ['required', 'string', 'max:4000'],
+        ]);
+
+        $finalStatus = $data['status'] ?? 'completed';
+        $task->update([
+            'status' => $finalStatus,
+            'executed_at' => now(),
+            'result_log' => $data['summary'],
+        ]);
+
+        $telegram->notify(
+            $finalStatus === 'completed' ? "Antigravity Plan Completed: {$task->title}" : "Antigravity Plan Failed: {$task->title}",
+            $data['summary'],
+            $finalStatus === 'completed' ? 'success' : 'warning',
+            $task->id
+        );
+
+        return response()->json(['ok' => true, 'task' => $task->fresh()]);
     }
 }

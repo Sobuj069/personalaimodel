@@ -11,11 +11,14 @@ use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Controllers\YoutubeController;
 use Illuminate\Support\Facades\Route;
 
-// Public Auth & Webhook / External Cron Routes
+// Public Auth, Webhook, Cron & Token-Protected Antigravity Bridge Routes
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::post('/telegram/webhook', [TelegramWebhookController::class, 'handle'])->name('telegram.webhook');
 Route::get('/cron/run', [IntegrationController::class, 'cronRun'])->name('cron.run');
+Route::get('/api/antigravity/plans', [IntegrationController::class, 'antigravityPlans'])->name('api.antigravity.plans');
+Route::post('/api/antigravity/plans/{task}/claim', [IntegrationController::class, 'antigravityClaim'])->name('api.antigravity.claim');
+Route::post('/api/antigravity/plans/{task}/complete', [IntegrationController::class, 'antigravityComplete'])->name('api.antigravity.complete');
 
 // Private Personal AI Assistant Routes
 Route::middleware('auth')->group(function () {

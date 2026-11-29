@@ -16,7 +16,7 @@ class TaskController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:4000'],
-            'type' => ['nullable', 'in:general,reminder,email_check,email_reply,youtube_upload'],
+            'type' => ['nullable', 'in:general,reminder,email_check,email_reply,youtube_upload,antigravity_plan'],
             'priority' => ['nullable', 'in:low,normal,high'],
             'scheduled_at' => ['nullable', 'date'],
             'requires_approval' => ['nullable', 'boolean'],

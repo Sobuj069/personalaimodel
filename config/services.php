@@ -61,4 +61,8 @@ return [
         'password' => env('DEVTASK_PASSWORD'),
     ],
 
+    'antigravity' => [
+        'bridge_token' => env('ANTIGRAVITY_BRIDGE_TOKEN'),
+    ],
+
 ];

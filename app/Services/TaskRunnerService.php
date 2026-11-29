@@ -27,6 +27,7 @@ class TaskRunnerService
 
         $dueTasks = AssistantTask::query()
             ->whereIn('status', ['pending', 'scheduled'])
+            ->where('type', '!=', 'antigravity_plan')
             ->where('requires_approval', false)
             ->where(function ($q) {
                 $q->whereNull('scheduled_at')

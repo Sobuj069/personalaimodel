@@ -362,6 +362,7 @@
                     <form id="task-form" class="hud-card p-4 grid grid-cols-1 md:grid-cols-12 gap-3">
                         <input name="title" required placeholder="Protocol Directive Title..." class="md:col-span-4 px-3 py-2 hud-input text-sm">
                         <select name="type" class="md:col-span-2 px-3 py-2 hud-input text-sm">
+                            <option value="antigravity_plan">🤖 Antigravity Plan</option>
                             <option value="general">General</option>
                             <option value="reminder">Reminder</option>
                             <option value="email_check">Email Sync</option>

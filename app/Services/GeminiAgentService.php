@@ -990,6 +990,21 @@ PROMPT;
             ],
             [
                 'type' => 'function',
+                'name' => 'queue_antigravity_plan',
+                'description' => 'Queue a coding, project, or automation plan for Antigravity to execute automatically in the background and report back on Telegram.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'title' => ['type' => 'string', 'description' => 'Short title of the plan'],
+                        'instructions' => ['type' => 'string', 'description' => 'Detailed step-by-step coding or automation instructions for Antigravity'],
+                        'workspace' => ['type' => 'string', 'description' => 'Optional local workspace path (default G:\\laragon\\www\\AI MODEL)'],
+                        'priority' => ['type' => 'string', 'enum' => ['low', 'normal', 'high']],
+                    ],
+                    'required' => ['title', 'instructions'],
+                ],
+            ],
+            [
+                'type' => 'function',
                 'name' => 'get_system_status',
                 'description' => 'Check status of Gemini AI, Google OAuth (Gmail/YouTube), Telegram Bot, pending tasks, and unread emails.',
                 'parameters' => [
@@ -1016,6 +1031,7 @@ PROMPT;
                 'inspect_devtask' => $this->toolInspectDevTask($args),
                 'update_devtask_status' => $this->toolUpdateDevTaskStatus($args),
                 'add_devtask_comment' => $this->toolAddDevTaskComment($args),
+                'queue_antigravity_plan' => $this->toolQueueAntigravityPlan($args),
                 'get_system_status' => $this->toolGetSystemStatus(),
                 default => ['ok' => false, 'error' => "Unknown tool: {$name}"],
             };
@@ -1307,6 +1323,29 @@ PROMPT;
         }
 
         return $this->devTasks->postComment($id, $comment);
+    }
+
+    private function toolQueueAntigravityPlan(array $args): array
+    {
+        $task = AssistantTask::create([
+            'title' => $args['title'] ?? 'Antigravity Plan',
+            'description' => $args['instructions'] ?? '',
+            'type' => 'antigravity_plan',
+            'priority' => $args['priority'] ?? 'high',
+            'status' => 'pending',
+            'requires_approval' => false,
+            'payload' => [
+                'workspace' => $args['workspace'] ?? 'G:\\laragon\\www\\AI MODEL',
+            ],
+        ]);
+
+        return [
+            'ok' => true,
+            'plan_id' => $task->id,
+            'title' => $task->title,
+            'status' => 'queued_for_antigravity',
+            'message' => 'Plan queued! Antigravity automation will execute it on the next 30-min cycle and notify you on Telegram.',
+        ];
     }
 
     private function toolGetSystemStatus(): array
