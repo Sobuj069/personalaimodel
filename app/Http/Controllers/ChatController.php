@@ -17,7 +17,7 @@ class ChatController extends Controller
             'message' => ['required', 'string', 'max:6000'],
             'session_id' => ['nullable', 'string', 'max:64'],
             'include_audio' => ['nullable', 'boolean'],
-            'mode' => ['nullable', 'string', 'in:auto,devtasks,search,gmail,youtube,reminder,status'],
+            'mode' => ['nullable', 'string', 'in:auto,devtasks,search,gmail,antigravity,youtube,reminder,status'],
         ]);
 
         $result = $agent->chat(

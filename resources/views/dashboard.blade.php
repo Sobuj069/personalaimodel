@@ -305,6 +305,9 @@
                     <button type="button" data-chat-mode="gmail" onclick="selectChatMode('gmail')" class="chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border transition whitespace-nowrap shrink-0 cursor-pointer">
                         ✉ GMAIL
                     </button>
+                    <button type="button" data-chat-mode="antigravity" onclick="selectChatMode('antigravity')" class="chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border transition whitespace-nowrap shrink-0 cursor-pointer">
+                        🚀 ANTIGRAVITY
+                    </button>
                     <button type="button" data-chat-mode="youtube" onclick="selectChatMode('youtube')" class="chat-mode-btn text-[11px] font-mono-hud px-2.5 py-1 border transition whitespace-nowrap shrink-0 cursor-pointer">
                         ▶ YOUTUBE
                     </button>
@@ -1488,6 +1491,11 @@
                 label: 'GMAIL',
                 placeholder: '[GMAIL] Ask about live inbox (or tap SEND to check unread emails)...',
                 defaultPrompt: 'Amar unread email gula check kore summary dao ar dorkar hole reply draft kore approval-e pathao',
+            },
+            antigravity: {
+                label: 'ANTIGRAVITY',
+                placeholder: '[ANTIGRAVITY] Queue a coding/automation plan (or tap SEND to check Antigravity plans)...',
+                defaultPrompt: 'Amar Antigravity automation queue-te ki ki plan pending ba completed ache dekhao',
             },
             youtube: {
                 label: 'YOUTUBE',

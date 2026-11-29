@@ -145,7 +145,7 @@ PROMPT;
             ];
         }
 
-        $mode = in_array($mode, ['auto', 'devtasks', 'search', 'gmail', 'youtube', 'reminder', 'status'], true)
+        $mode = in_array($mode, ['auto', 'devtasks', 'search', 'gmail', 'antigravity', 'youtube', 'reminder', 'status'], true)
             ? $mode
             : 'auto';
 
@@ -239,6 +239,10 @@ PROMPT;
                     $cleanTurns[$lastIdx]['content'] .= "\n\n[VERIFIED LIVE SEARCH RESULTS FOR \"{$searchQuery}\" — ANSWER STRICTLY USING ONLY THESE LIVE FACTS, DO NOT INVENT OR CONTRADICT ANY FACT]:\n{$factsJson}";
                 }
             }
+        } elseif ($mode === 'antigravity' && $lastIdx >= 0) {
+            $plans = AssistantTask::where('type', 'antigravity_plan')->latest('id')->limit(10)->get(['id', 'title', 'status', 'priority', 'created_at', 'executed_at', 'result_log'])->toArray();
+            $plansJson = json_encode($plans, JSON_UNESCAPED_UNICODE);
+            $cleanTurns[$lastIdx]['content'] .= "\n\n[ACTIVE MODE: ANTIGRAVITY PLAN AUTOMATION — If the user asks to queue/create a coding, bug-fix, feature, or automation plan, IMMEDIATELY call `queue_antigravity_plan(title, instructions, priority)` so Antigravity Plan Runner executes it automatically and reports on Telegram. If the user asks to check queued/completed Antigravity plans, report directly from this live queue snapshot]:\n{$plansJson}";
         } elseif ($mode === 'youtube' && $lastIdx >= 0) {
             $cleanTurns[$lastIdx]['content'] .= "\n\n[ACTIVE MODE: YOUTUBE UPLINK — Use `queue_youtube_upload` if scheduling/creating an upload, or provide crisp SEO title, description, and tags.]";
         } elseif ($mode === 'reminder' && $lastIdx >= 0) {
