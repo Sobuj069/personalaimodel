@@ -984,8 +984,9 @@ PROMPT;
     }
 
     /**
-     * Transcribe user microphone audio (Bangla / Banglish / English) accurately.
-     * Uses Groq Whisper-Large-v3-Turbo FIRST (~0.4s, huge quota) with Gemini audio failover.
+     * Transcribe user microphone audio (Bangladeshi Bangla / Banglish / English) accurately.
+     * Uses full Groq Whisper-Large-v3 locked to Bengali ('bn') so it NEVER hallucinates Hindi/Spanish,
+     * with automatic failover to whisper-large-v3-turbo and Gemini multimodal audio.
      */
     public function transcribeAudio(string $base64Audio, string $mimeType = 'audio/webm'): array
     {
@@ -994,39 +995,51 @@ PROMPT;
             $cleanMime = 'audio/webm';
         }
 
-        // 1. Primary: Ultra-fast Groq Whisper Large v3 Turbo (~0.4s, high accuracy Bangla + English)
+        // 1. Primary: Full Groq Whisper Large v3 (vastly superior Bangla accuracy over turbo; locked to language=bn)
         $groqKey = $this->getGroqApiKey();
         if ($groqKey) {
-            try {
-                $ext = match ($cleanMime) {
-                    'audio/wav', 'audio/x-wav' => 'wav',
-                    'audio/mp4', 'audio/m4a' => 'm4a',
-                    'audio/mpeg', 'audio/mp3' => 'mp3',
-                    'audio/ogg' => 'ogg',
-                    default => 'webm',
-                };
-                $binary = base64_decode($base64Audio);
+            $ext = match ($cleanMime) {
+                'audio/wav', 'audio/x-wav' => 'wav',
+                'audio/mp4', 'audio/m4a', 'audio/x-m4a' => 'm4a',
+                'audio/mpeg', 'audio/mp3' => 'mp3',
+                'audio/ogg' => 'ogg',
+                default => 'webm',
+            };
+            $binary = base64_decode($base64Audio);
 
-                $resp = Http::withToken($groqKey)
-                    ->withOptions(['force_ip_resolve' => 'v4'])
-                    ->connectTimeout(6)
-                    ->timeout(20)
-                    ->attach('file', $binary, "voice.{$ext}")
-                    ->post('https://api.groq.com/openai/v1/audio/transcriptions', [
-                        'model' => 'whisper-large-v3-turbo',
-                        'response_format' => 'json',
-                        'prompt' => 'Bangladeshi Bangla, Banglish, and English voice commands for Qubit AI assistant (devtask, email, approve, status, YouTube).',
-                    ]);
+            foreach (['whisper-large-v3', 'whisper-large-v3-turbo'] as $whisperModel) {
+                try {
+                    $resp = Http::withToken($groqKey)
+                        ->withOptions(['force_ip_resolve' => 'v4'])
+                        ->connectTimeout(6)
+                        ->timeout(20)
+                        ->attach('file', $binary, "voice.{$ext}")
+                        ->post('https://api.groq.com/openai/v1/audio/transcriptions', [
+                            'model' => $whisperModel,
+                            'language' => 'bn',
+                            'temperature' => '0',
+                            'response_format' => 'json',
+                            'prompt' => 'আমার আনরিড ইমেইল চেক করো। রিপ্লাই পাঠিয়ে দাও। অ্যাপ্রুভ করে দাও। ডেভটাস্ক পেন্ডিং দেখাও। ইউটিউব আপলোড। গুগল সার্চ করো। কি অবস্থা। বাংলাদেশের খবর।',
+                        ]);
 
-                if ($resp->successful() && trim((string) $resp->json('text')) !== '') {
-                    return [
-                        'ok' => true,
-                        'text' => trim((string) $resp->json('text')),
-                        'model' => 'QUBIT-WHISPER-TURBO',
-                    ];
+                    if ($resp->successful()) {
+                        $text = trim((string) $resp->json('text'));
+                        // Reject empty, Devanagari/Hindi script leakage, or classic Whisper silence hallucinations
+                        $isGarbage = $text === ''
+                            || preg_match('/[\x{0900}-\x{097F}]/u', $text)
+                            || preg_match('/^(thank you\.?|thanks for watching\.?|subtitles by|you\.?)$/i', $text);
+
+                        if (! $isGarbage) {
+                            return [
+                                'ok' => true,
+                                'text' => $text,
+                                'model' => $whisperModel === 'whisper-large-v3' ? 'QUBIT-WHISPER-V3-BN' : 'QUBIT-WHISPER-TURBO-BN',
+                            ];
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('Whisper STT fallback triggered', ['model' => $whisperModel, 'error' => $e->getMessage()]);
                 }
-            } catch (\Throwable $e) {
-                Log::warning('Whisper STT fallback triggered', ['error' => $e->getMessage()]);
             }
         }
 

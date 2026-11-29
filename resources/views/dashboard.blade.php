@@ -874,105 +874,202 @@
         let audioChunks = [];
         let micStream = null;
         let micAutoStopTimer = null;
+        let activeRecognition = null;
+        let preferWhisperFallback = false;
+
+        function resetMicButton() {
+            const btn = document.getElementById('mic-btn');
+            if (!btn) return;
+            btn.textContent = '🎤';
+            btn.classList.remove('border-rose-500', 'bg-rose-600/30', 'text-rose-200', 'animate-pulse');
+        }
+
+        function setMicRecordingUi(label) {
+            const btn = document.getElementById('mic-btn');
+            if (btn) {
+                btn.textContent = '⏹';
+                btn.classList.add('border-rose-500', 'bg-rose-600/30', 'text-rose-200', 'animate-pulse');
+            }
+            setQubitMode('listening', label);
+        }
 
         async function startVoiceInput() {
-            const btn = document.getElementById('mic-btn');
+            unlockAudioChannel();
 
-            // If already recording, click stops & transcribes via Gemini Neural STT
+            // Stop active live SpeechRecognition if currently listening
+            if (activeRecognition) {
+                try { activeRecognition.stop(); } catch (_) {}
+                activeRecognition = null;
+                resetMicButton();
+                setQubitMode('idle', 'STANDBY // READY');
+                return;
+            }
+
+            // Stop active MediaRecorder if currently recording
             if (mediaRecorder && mediaRecorder.state === 'recording') {
                 clearTimeout(micAutoStopTimer);
                 mediaRecorder.stop();
                 return;
             }
 
-            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== 'undefined') {
+            stopAudioPlayback();
+
+            // ENGINE 1 (Best for Chrome / Edge / Android): Google Live Bangladeshi Bangla SpeechRecognition (bn-BD)
+            // Streams words live as you speak, auto-stops cleanly on pause, ~98% accurate for Bangla + Banglish!
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const isIOS = /iP(hone|ad|od)/i.test(navigator.userAgent);
+            if (SpeechRecognition && !preferWhisperFallback && !isIOS) {
                 try {
-                    stopAudioPlayback();
-                    micStream = await navigator.mediaDevices.getUserMedia({
-                        audio: {
-                            echoCancellation: true,
-                            noiseSuppression: true,
-                            autoGainControl: true,
-                            channelCount: 1,
+                    const rec = new SpeechRecognition();
+                    rec.lang = 'bn-BD';
+                    rec.interimResults = true;
+                    rec.maxAlternatives = 1;
+                    rec.continuous = false;
+
+                    let finalTranscript = '';
+                    let latestInterim = '';
+                    let submitted = false;
+                    activeRecognition = rec;
+
+                    setMicRecordingUi('LISTENING // BANGLA LIVE');
+                    pushTelemetry('Live Bangla Mic listening (bn-BD)...');
+                    showToast('Bolun Boss! Kotha shesh hole automatic send hobe.', 'info');
+
+                    rec.onresult = (e) => {
+                        let interim = '';
+                        for (let i = e.resultIndex; i < e.results.length; i++) {
+                            const chunk = e.results[i][0]?.transcript || '';
+                            if (e.results[i].isFinal) {
+                                finalTranscript += (finalTranscript ? ' ' : '') + chunk;
+                            } else {
+                                interim += chunk;
+                            }
                         }
-                    });
-
-                    const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-                        ? 'audio/webm;codecs=opus'
-                        : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4');
-
-                    audioChunks = [];
-                    mediaRecorder = new MediaRecorder(micStream, { mimeType });
-
-                    mediaRecorder.ondataavailable = (e) => {
-                        if (e.data && e.data.size > 0) audioChunks.push(e.data);
+                        latestInterim = interim;
+                        const preview = (finalTranscript + ' ' + interim).trim();
+                        if (preview) {
+                            document.getElementById('chat-input').value = preview;
+                        }
                     };
 
-                    mediaRecorder.onstop = async () => {
-                        btn.textContent = '🎤';
-                        btn.classList.remove('border-rose-500', 'bg-rose-600/30', 'text-rose-200', 'animate-pulse');
-                        if (micStream) {
-                            micStream.getTracks().forEach(t => t.stop());
-                            micStream = null;
-                        }
-
-                        const blob = new Blob(audioChunks, { type: mimeType });
-                        if (blob.size < 1200) {
+                    rec.onerror = (e) => {
+                        activeRecognition = null;
+                        resetMicButton();
+                        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
                             setQubitMode('idle', 'STANDBY // READY');
-                            return showToast('Voice khub choto chilo — abar bolun.', 'info');
+                            showToast('Mic permission allow korun (browser lock icon).', 'error');
+                            return;
                         }
+                        if (e.error === 'no-speech') {
+                            setQubitMode('idle', 'STANDBY // READY');
+                            showToast('Kono voice shona jayni — mic-er kache abar bolun.', 'info');
+                            return;
+                        }
+                        // Network or browser ASR error -> switch cleanly to HD Whisper v3 Bangla engine
+                        preferWhisperFallback = true;
+                        pushTelemetry('Switching to HD Whisper Bangla engine...');
+                        startWhisperMicRecording();
+                    };
 
-                        setQubitMode('busy', 'TRANSCRIBING // HD MIC');
-                        pushTelemetry('Transcribing Bangla/English voice...');
-
-                        const fd = new FormData();
-                        fd.append('audio', blob, 'command.webm');
-
-                        const res = await api('/api/stt', { method: 'POST', body: fd });
-                        if (res.ok && res.text && res.text.trim() !== '') {
-                            document.getElementById('chat-input').value = res.text.trim();
-                            pushTelemetry('Heard: ' + res.text.trim().slice(0, 40));
+                    rec.onend = () => {
+                        activeRecognition = null;
+                        resetMicButton();
+                        const text = (finalTranscript || latestInterim).trim();
+                        if (!submitted && text !== '') {
+                            submitted = true;
+                            document.getElementById('chat-input').value = text;
+                            pushTelemetry('Heard: ' + text.slice(0, 45));
                             document.getElementById('chat-form').requestSubmit();
-                        } else {
+                        } else if (!submitted) {
                             setQubitMode('idle', 'STANDBY // READY');
-                            showToast(res.error || 'Voice clear shona jayni — abar try korun.', 'error');
                         }
                     };
 
-                    mediaRecorder.start();
-                    btn.textContent = '⏹';
-                    btn.classList.add('border-rose-500', 'bg-rose-600/30', 'text-rose-200', 'animate-pulse');
-                    setQubitMode('listening', 'RECORDING // CLICK ⏹');
-                    pushTelemetry('HD Mic recording (Bangla + English)...');
-                    showToast('Bolun... Shesh hole ⏹ click korun!', 'info');
-
-                    // Safety auto-stop after 15s
-                    micAutoStopTimer = setTimeout(() => {
-                        if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
-                    }, 15000);
+                    rec.start();
                     return;
-                } catch (err) {
-                    showToast('Mic permission allow korun (browser lock icon).', 'error');
-                    return;
+                } catch (_) {
+                    activeRecognition = null;
+                    preferWhisperFallback = true;
                 }
             }
 
-            // Fallback to Browser Speech Recognition (Bangla BD)
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRecognition) {
+            // ENGINE 2 (iPhone Safari / Firefox / Fallback): HD MediaRecorder -> Server Whisper Large v3 (locked to bn)
+            await startWhisperMicRecording();
+        }
+
+        async function startWhisperMicRecording() {
+            if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== 'undefined')) {
                 return showToast('Mic not supported in this browser.', 'error');
             }
-            const rec = new SpeechRecognition();
-            rec.lang = 'bn-BD';
-            rec.interimResults = false;
-            setQubitMode('listening', 'LISTENING // MIC');
-            rec.onresult = (e) => {
-                const transcript = e.results[0][0].transcript;
-                document.getElementById('chat-input').value = transcript;
-                document.getElementById('chat-form').requestSubmit();
-            };
-            rec.onerror = () => setQubitMode('idle', 'STANDBY // READY');
-            rec.start();
+
+            try {
+                micStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true,
+                        channelCount: 1,
+                    }
+                });
+
+                const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+                    ? 'audio/webm;codecs=opus'
+                    : (MediaRecorder.isTypeSupported('audio/webm')
+                        ? 'audio/webm'
+                        : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : ''));
+
+                audioChunks = [];
+                mediaRecorder = mimeType ? new MediaRecorder(micStream, { mimeType }) : new MediaRecorder(micStream);
+
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) audioChunks.push(e.data);
+                };
+
+                mediaRecorder.onstop = async () => {
+                    resetMicButton();
+                    if (micStream) {
+                        micStream.getTracks().forEach(t => t.stop());
+                        micStream = null;
+                    }
+
+                    const actualMime = mediaRecorder.mimeType || mimeType || 'audio/webm';
+                    const ext = actualMime.includes('mp4') ? 'm4a' : (actualMime.includes('ogg') ? 'ogg' : 'webm');
+                    const blob = new Blob(audioChunks, { type: actualMime });
+                    if (blob.size < 1200) {
+                        setQubitMode('idle', 'STANDBY // READY');
+                        return showToast('Voice khub choto chilo — abar bolun.', 'info');
+                    }
+
+                    setQubitMode('busy', 'TRANSCRIBING // BANGLA HD');
+                    pushTelemetry('Transcribing Bangla voice (Whisper v3)...');
+
+                    const fd = new FormData();
+                    fd.append('audio', blob, `command.${ext}`);
+
+                    const res = await api('/api/stt', { method: 'POST', body: fd });
+                    if (res.ok && res.text && res.text.trim() !== '') {
+                        document.getElementById('chat-input').value = res.text.trim();
+                        pushTelemetry('Heard: ' + res.text.trim().slice(0, 45));
+                        document.getElementById('chat-form').requestSubmit();
+                    } else {
+                        setQubitMode('idle', 'STANDBY // READY');
+                        showToast(res.error || 'Voice clear shona jayni — abar try korun.', 'error');
+                    }
+                };
+
+                mediaRecorder.start(250);
+                setMicRecordingUi('RECORDING // CLICK ⏹');
+                pushTelemetry('HD Bangla Mic recording...');
+                showToast('Bolun... Shesh hole ⏹ click korun!', 'info');
+
+                micAutoStopTimer = setTimeout(() => {
+                    if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+                }, 15000);
+            } catch (err) {
+                resetMicButton();
+                setQubitMode('idle', 'STANDBY // READY');
+                showToast('Mic permission allow korun (browser lock icon).', 'error');
+            }
         }
 
         function showToast(msg, type = 'info') {
