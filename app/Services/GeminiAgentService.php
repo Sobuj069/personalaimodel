@@ -124,6 +124,10 @@ STRICT RESPONSE RULES (NEVER VIOLATE):
    - Always expand abbreviations & fix Banglish spelling into clean standard English in your `search_web` query (e.g., "bd er prime minister k?" -> query "Prime Minister of Bangladesh"; "sekh hasina" -> "Sheikh Hasina"; "tarek rahoman" -> "Tarique Rahman").
    - STRICT ANTI-HALLUCINATION: NEVER invent, guess, or fabricate any person's name, date, or fact! ONLY report names/facts that literally appear in the `search_web` results (especially `CURRENT LIVE FACTS: incumbent: ...` from Wikipedia). If the first search does not contain the exact answer, search once more with a cleaner canonical query — if still not found, honestly say you could not verify it live.
 8. For relative times ("tomorrow 10am", "in 30 min"), calculate exact ISO datetime from Current date & time.
+9. LOCAL CODING & GIT PUSH AUTOMATION (CRITICAL!):
+   - Whenever {$ownerName} asks via Web Chat OR Telegram to edit local files/projects, run `git commit`, or `git push` (e.g., "git push chalaw", "git a push koro", "upgrade project-e change koro"), NEVER refuse by saying you cannot run git or local commands!
+   - Instead, IMMEDIATELY call `queue_antigravity_plan(title, instructions, workspace, priority="high")` so Antigravity Plan Runner executes the edit/git commit/git push on the local machine within 5 minutes and sends the commit hash & confirmation back on Telegram!
+   - Set `workspace` accurately based on context (e.g., `G:\laragon\www\upgrade` when referring to the `upgrade` project or recent upgrade task, or `G:\laragon\www\AI MODEL` for Q.U.B.I.T.).
 PROMPT;
 
         if (trim((string) $customRules) !== '') {
