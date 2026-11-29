@@ -83,21 +83,14 @@
         <div class="pointer-events-none absolute -bottom-2 -right-2 w-6 h-6 border-b-2 border-r-2 border-[#f5d061]"></div>
 
         <div class="hud-panel p-8 relative">
-            <!-- Animated Quantum Qubit Gold Core -->
-            <div class="flex flex-col items-center mb-6">
-                <div class="relative w-24 h-24 flex items-center justify-center mb-3">
-                    <div class="ring-cw absolute inset-0 rounded-full border-2 border-dashed border-[#d4af37]/70"></div>
-                    <div class="ring-ccw absolute inset-2 rounded-full border-2 border-t-[#ffe28a] border-r-transparent border-b-[#b8860b] border-l-transparent"></div>
-                    <div class="absolute inset-4 rounded-full border border-[#d4af37]/40"></div>
-                    <div class="qubit-core w-10 h-10 rounded-full bg-gradient-to-br from-[#fff5cc] via-[#f5d061] to-[#9c741a] flex items-center justify-center">
-                        <div class="w-4 h-4 rounded-full bg-white/95"></div>
-                    </div>
-                </div>
-                <h1 class="font-hud text-2xl font-bold tracking-[0.3em] text-transparent bg-clip-text bg-gradient-to-r from-[#fff0b3] via-[#f5d061] to-[#c99724] drop-shadow-[0_0_12px_rgba(212,175,55,0.5)]">
+            <!-- Cute Mini Robot Friend Q.U.B.I.T. -->
+            <div class="flex flex-col items-center mb-5">
+                @include('partials.qubit-robot', ['size' => 'md'])
+                <h1 class="font-hud text-2xl font-bold tracking-[0.3em] text-transparent bg-clip-text bg-gradient-to-r from-[#fff0b3] via-[#f5d061] to-[#c99724] drop-shadow-[0_0_12px_rgba(212,175,55,0.5)] mt-2">
                     Q.U.B.I.T.
                 </h1>
                 <p class="font-mono-hud text-[11px] text-amber-200/70 tracking-[0.22em] uppercase mt-1">
-                    Autonomous Personal AI Command
+                    Your Personal AI Robot Friend
                 </p>
             </div>
 

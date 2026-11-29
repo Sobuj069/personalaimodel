@@ -628,26 +628,17 @@
 
         <!-- RIGHT QUANTUM QUBIT GOLD CORE TELEMETRY PANEL -->
         <aside class="hidden lg:flex w-72 bg-[#0a0804]/62 backdrop-blur-md border-l border-[#d4af37]/30 flex-col p-4 gap-4 shrink-0 overflow-y-auto">
-            <!-- Animated 24K Gold Quantum Core -->
+            <!-- Animated 24K Gold Q.U.B.I.T. Mini Companion Robot -->
             <div id="qubit-core-box" class="hud-card p-5 flex flex-col items-center text-center">
-                <div class="text-[10px] font-mono-hud tracking-[0.25em] text-[#f5d061]/85 uppercase mb-3">
-                    QUBIT CORE // ONLINE
+                <div class="text-[10px] font-mono-hud tracking-[0.25em] text-[#f5d061]/85 uppercase mb-2">
+                    Q.U.B.I.T. // COMPANION ONLINE
                 </div>
-                <div class="relative w-36 h-36 flex items-center justify-center my-1">
-                    <!-- Outer dashed gold ring -->
-                    <div class="qubit-ring-1 absolute inset-0 rounded-full border-2 border-dashed border-[#d4af37]/65"></div>
-                    <!-- Mid metallic arc ring -->
-                    <div class="qubit-ring-2 absolute inset-2.5 rounded-full border-[3px] border-t-[#ffe594] border-r-transparent border-b-[#b8860b] border-l-[#d4af37]/45"></div>
-                    <!-- Inner orbital scanner ring -->
-                    <div class="qubit-ring-3 absolute inset-6 rounded-full border border-dotted border-[#ffe594]/80"></div>
-                    <!-- Glowing 24K Gold Core Orb -->
-                    <div class="qubit-core-orb w-16 h-16 rounded-full bg-gradient-to-br from-[#fff8db] via-[#f5d061] to-[#9c741a] flex items-center justify-center">
-                        <div class="w-7 h-7 rounded-full bg-white/95 shadow-[0_0_18px_#fff4cc]"></div>
-                    </div>
+                <div class="my-1">
+                    @include('partials.qubit-robot', ['size' => 'lg'])
                 </div>
 
                 <!-- Gold Equalizer Bars -->
-                <div id="qubit-eq" class="flex items-end justify-center gap-1.5 h-7 mt-3">
+                <div id="qubit-eq" class="flex items-end justify-center gap-1.5 h-6 mt-2">
                     <div class="eq-bar"></div>
                     <div class="eq-bar"></div>
                     <div class="eq-bar"></div>
@@ -659,7 +650,7 @@
                     STANDBY // READY
                 </div>
                 <div class="text-[11px] font-mono-hud text-amber-200/60 mt-1">
-                    Awaiting operator directive
+                    Click me to say hi, Boss! 💛
                 </div>
             </div>
 
@@ -720,6 +711,9 @@
             box.classList.toggle('qubit-busy', mode === 'busy' || mode === 'listening');
             eq?.classList.toggle('eq-active', mode === 'busy' || mode === 'speaking' || mode === 'listening');
             label.textContent = text;
+            if (typeof window.setQubitRobotMood === 'function') {
+                window.setQubitRobotMood(mode);
+            }
         }
 
         function pushTelemetry(line) {
