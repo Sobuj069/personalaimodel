@@ -331,4 +331,35 @@ class NewFeaturesTest extends TestCase
             ->assertSee('manifest.webmanifest', false)
             ->assertSee('INSTALL APP', false);
     }
+
+    public function test_local_ollama_custom_bangla_model_chat(): void
+    {
+        $user = User::factory()->create();
+        config(['services.groq.api_key' => null, 'services.gemini.api_key' => null]);
+        AssistantSetting::setValue('gemini_model', 'ollama:qubit-bangla');
+        AssistantSetting::setValue('ollama_url', 'http://127.0.0.1:11434');
+
+        Http::fake([
+            '127.0.0.1:11434/api/chat' => Http::response([
+                'model' => 'qubit-bangla',
+                'message' => [
+                    'role' => 'assistant',
+                    'content' => 'আমি Q.U.B.I.T., বস সবুজের নিজস্ব অফলাইন বাংলা এআই মডেল।',
+                ],
+                'done' => true,
+            ], 200),
+        ]);
+
+        $this->actingAs($user)->postJson('/api/chat', [
+            'message' => 'তুমি কে?',
+        ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('model', 'ollama:qubit-bangla')
+            ->assertJsonPath('model_label', 'QUBIT-BANGLA LOCAL')
+            ->assertJsonPath('reply', 'আমি Q.U.B.I.T., বস সবুজের নিজস্ব অফলাইন বাংলা এআই মডেল।');
+
+        Http::assertSent(fn ($req) => $req->url() === 'http://127.0.0.1:11434/api/chat'
+            && ($req->data()['model'] ?? '') === 'qubit-bangla');
+    }
 }

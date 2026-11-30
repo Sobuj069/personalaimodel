@@ -55,6 +55,7 @@ class DashboardController extends Controller
             'telegramWebhookUrl' => url('/telegram/webhook'),
             'briefingEnabled' => AssistantSetting::getValue('briefing_enabled', '0') === '1',
             'briefingTime' => AssistantSetting::getValue('briefing_time', '09:00'),
+            'ollamaUrl' => $gemini->getOllamaUrl(),
         ]);
     }
 

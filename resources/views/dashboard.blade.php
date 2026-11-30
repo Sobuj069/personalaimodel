@@ -700,6 +700,15 @@
                                     <input name="gemini_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to replace" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
                                 </div>
                             </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
+                                <div>
+                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">LOCAL OLLAMA URL (OFFLINE QUBIT-BANGLA-3B)</label>
+                                    <input name="ollama_url" value="{{ $ollamaUrl }}" placeholder="http://127.0.0.1:11434" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                </div>
+                                <div class="text-[11px] font-mono-hud text-amber-200/65 bg-[#090704]/70 border border-[#d4af37]/20 px-3 py-2">
+                                    Offline command: <code class="text-[#ffe28a]">ollama create qubit-bangla -f "ml/Modelfile"</code>
+                                </div>
+                            </div>
                             <div>
                                 <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">CUSTOM DIRECTIVES / PERSONALITY RULES</label>
                                 <textarea name="custom_instructions" rows="3" placeholder="e.g., Address me as Sir/Boss in stylish Banglish as Qubit. Draft concise professional replies for sponsor emails." class="w-full px-3 py-2 hud-input text-sm">{{ $customInstructions }}</textarea>

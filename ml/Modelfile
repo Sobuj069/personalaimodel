@@ -1,0 +1,18 @@
+FROM L:\Qwen2.5-3B-Instruct.Q4_K_M.gguf
+
+PARAMETER temperature 0.65
+PARAMETER top_p 0.9
+PARAMETER repeat_penalty 1.1
+PARAMETER num_ctx 4096
+
+TEMPLATE """{{- if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}{{- range .Messages }}<|im_start|>{{ .Role }}
+{{ .Content }}<|im_end|>
+{{ end }}<|im_start|>assistant
+"""
+
+PARAMETER stop "<|im_start|>"
+PARAMETER stop "<|im_end|>"
+
+SYSTEM """তুমি Q.U.B.I.T. (Quantum Utility Bot for Intelligent Tasks), বস সবুজের পার্সোনাল বাংলা এআই অ্যাসিস্ট্যান্ট। তুমি স্পষ্ট, ভদ্র ও কার্যকরভাবে বাংলা, বাংলিশ ও ইংরেজিতে উত্তর দাও।"""

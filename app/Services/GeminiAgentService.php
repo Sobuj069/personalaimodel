@@ -19,6 +19,7 @@ class GeminiAgentService
 {
     public const AVAILABLE_MODELS = [
         'groq:openai/gpt-oss-120b' => 'QUBIT-120B TURBO (Fastest & High Quota)',
+        'ollama:qubit-bangla' => 'LOCAL: QUBIT-BANGLA-3B (Your Trained Offline Model)',
         'groq:qwen/qwen3.8-27b' => 'QUBIT-27B BANGLA PRO (Ultra-Fast Bangla)',
         'groq:openai/gpt-oss-20b' => 'QUBIT-20B HYPER (0.3s Instant)',
         'gemini-3.5-flash-lite' => 'QUBIT-v3.5 LITE (Backup Engine)',
@@ -27,6 +28,8 @@ class GeminiAgentService
     ];
 
     public const MODEL_SHORT_NAMES = [
+        'ollama:qubit-bangla' => 'QUBIT-BANGLA LOCAL',
+        'qubit-bangla' => 'QUBIT-BANGLA LOCAL',
         'groq:openai/gpt-oss-120b' => 'QUBIT-120B TURBO',
         'groq:qwen/qwen3.8-27b' => 'QUBIT-27B PRO',
         'groq:openai/gpt-oss-20b' => 'QUBIT-20B HYPER',
@@ -74,9 +77,16 @@ class GeminiAgentService
         return AssistantSetting::getValue('elevenlabs_api_key', config('services.elevenlabs.api_key'));
     }
 
+    public function getOllamaUrl(): string
+    {
+        return rtrim((string) AssistantSetting::getValue('ollama_url', 'http://127.0.0.1:11434'), '/');
+    }
+
     public function isConfigured(): bool
     {
-        return ! empty($this->getGroqApiKey()) || ! empty($this->getApiKey());
+        return str_starts_with($this->getModel(), 'ollama:')
+            || ! empty($this->getGroqApiKey())
+            || ! empty($this->getApiKey());
     }
 
     public function getModel(): string
@@ -364,20 +374,26 @@ PROMPT;
             $result = $this->runGeminiToolLoop($cleanTurns, $geminiMediaParts);
         } else {
             $primary = $this->getModel();
-            $preferGroq = ! empty($this->getGroqApiKey()) && (str_starts_with($primary, 'groq:') || empty($this->getApiKey()));
+            $preferOllama = str_starts_with($primary, 'ollama:');
+            $preferGroq = ! $preferOllama && ! empty($this->getGroqApiKey()) && (str_starts_with($primary, 'groq:') || empty($this->getApiKey()));
 
-            $result = $preferGroq
-                ? $this->runGroqToolLoop($cleanTurns)
-                : $this->runGeminiToolLoop($cleanTurns);
+            if ($preferOllama) {
+                $ollamaModel = substr($primary, 7) ?: 'qubit-bangla';
+                $result = $this->runOllamaChat($cleanTurns, $ollamaModel);
+            } else {
+                $result = $preferGroq
+                    ? $this->runGroqToolLoop($cleanTurns)
+                    : $this->runGeminiToolLoop($cleanTurns);
 
-            // Automatic cross-provider failover if primary engine fails or hits quota
-            if (! $result['ok']) {
-                if ($preferGroq && ! empty($this->getApiKey())) {
-                    Log::warning('QUBIT primary engine failed; failing over to backup engine', ['error' => $result['error']]);
-                    $result = $this->runGeminiToolLoop($cleanTurns);
-                } elseif (! $preferGroq && ! empty($this->getGroqApiKey())) {
-                    Log::warning('QUBIT backup engine failed; failing over to turbo engine', ['error' => $result['error']]);
-                    $result = $this->runGroqToolLoop($cleanTurns);
+                // Automatic cross-provider failover if primary engine fails or hits quota
+                if (! $result['ok']) {
+                    if ($preferGroq && ! empty($this->getApiKey())) {
+                        Log::warning('QUBIT primary engine failed; failing over to backup engine', ['error' => $result['error']]);
+                        $result = $this->runGeminiToolLoop($cleanTurns);
+                    } elseif (! $preferGroq && ! empty($this->getGroqApiKey())) {
+                        Log::warning('QUBIT backup engine failed; failing over to turbo engine', ['error' => $result['error']]);
+                        $result = $this->runGroqToolLoop($cleanTurns);
+                    }
                 }
             }
         }
@@ -412,6 +428,54 @@ PROMPT;
             'model' => $usedModel,
             'model_label' => $this->getModelDisplayName($usedModel),
         ];
+    }
+
+    private function runOllamaChat(array $cleanTurns, string $modelName): array
+    {
+        $messages = [
+            ['role' => 'system', 'content' => $this->getSystemInstruction()],
+        ];
+        foreach ($cleanTurns as $t) {
+            $messages[] = ['role' => $t['role'], 'content' => $t['content']];
+        }
+
+        $url = $this->getOllamaUrl().'/api/chat';
+
+        try {
+            $response = Http::timeout(90)->post($url, [
+                'model' => $modelName,
+                'messages' => $messages,
+                'stream' => false,
+                'options' => [
+                    'temperature' => 0.65,
+                    'top_p' => 0.9,
+                ],
+            ]);
+
+            if (! $response->successful()) {
+                $err = $response->json('error') ?: ('HTTP '.$response->status());
+
+                return [
+                    'ok' => false,
+                    'error' => "Local Ollama ({$modelName}) error: {$err}. Run: ollama create {$modelName} -f \"ml/Modelfile\"",
+                ];
+            }
+
+            $reply = trim((string) ($response->json('message.content') ?? ''));
+            $reply = trim((string) preg_replace('/<think>.*?<\/think>/is', '', $reply));
+
+            return [
+                'ok' => true,
+                'reply' => $reply,
+                'tools_used' => [],
+                'model' => 'ollama:'.$modelName,
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'ok' => false,
+                'error' => "Local Ollama ({$this->getOllamaUrl()}) offline! Start Ollama app and run: ollama create {$modelName} -f \"ml/Modelfile\"",
+            ];
+        }
     }
 
     private function runGroqToolLoop(array $cleanTurns): array
@@ -1296,7 +1360,9 @@ PROMPT;
         }
 
         $primaryModel = $this->getModel();
-        $geminiPrimary = str_starts_with($primaryModel, 'groq:') ? 'gemini-3.5-flash-lite' : $primaryModel;
+        $geminiPrimary = (str_starts_with($primaryModel, 'groq:') || str_starts_with($primaryModel, 'ollama:'))
+            ? 'gemini-3.5-flash-lite'
+            : $primaryModel;
         $allCandidates = array_values(array_unique(array_merge(
             [$geminiPrimary],
             [

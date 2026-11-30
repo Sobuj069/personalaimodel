@@ -34,6 +34,7 @@ class IntegrationController extends Controller
             'devtask_password' => ['nullable', 'string', 'max:200'],
             'briefing_enabled' => ['nullable', 'boolean'],
             'briefing_time' => ['nullable', 'regex:/^\d{2}:\d{2}$/'],
+            'ollama_url' => ['nullable', 'url', 'max:250'],
         ]);
 
         if (isset($data['owner_name'])) {
@@ -84,6 +85,9 @@ class IntegrationController extends Controller
         }
         if (! empty($data['briefing_time'])) {
             AssistantSetting::setValue('briefing_time', $data['briefing_time']);
+        }
+        if (! empty($data['ollama_url'])) {
+            AssistantSetting::setValue('ollama_url', rtrim(trim($data['ollama_url']), '/'));
         }
 
         return response()->json(['ok' => true, 'message' => 'Settings saved securely!']);
