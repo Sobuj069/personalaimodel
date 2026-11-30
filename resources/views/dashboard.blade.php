@@ -981,6 +981,17 @@
             window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
         }
 
+        let _happyResetTimer = null;
+        function flashQubitHappy(ms = 2200) {
+            clearTimeout(_happyResetTimer);
+            setQubitMode('happy', 'STANDBY // READY');
+            _happyResetTimer = setTimeout(() => {
+                if (window._qubitCurrentMood === 'happy') {
+                    setQubitMode('idle', 'STANDBY // READY');
+                }
+            }, ms);
+        }
+
         function playNaturalBanglaSpeech(spokenText) {
             const voice = findNaturalBanglaVoice();
             if (!voice || !spokenText) return false;
@@ -991,7 +1002,7 @@
             utter.rate = 1.02;
             utter.pitch = 1.0;
             utter.onstart = () => setQubitMode('speaking', 'SPEAKING // REAL BN');
-            utter.onend = () => setQubitMode('idle', 'STANDBY // READY');
+            utter.onend = () => flashQubitHappy(2200);
             utter.onerror = () => setQubitMode('idle', 'STANDBY // READY');
             window.speechSynthesis.speak(utter);
             pushTelemetry(`Speaking (${voice.name.split(' ')[1] || 'Nabanita'} Natural)`);
@@ -1007,7 +1018,7 @@
             stopAudioPlayback();
             currentAudio.src = `data:${mimeType};base64,${base64Data}`;
             currentAudio.onplay = () => setQubitMode('speaking', 'SPEAKING // LIVE');
-            currentAudio.onended = () => setQubitMode('idle', 'STANDBY // READY');
+            currentAudio.onended = () => flashQubitHappy(2200);
             currentAudio.onerror = () => setQubitMode('idle', 'STANDBY // READY');
             currentAudio.play().catch(() => {
                 showToast('Click 🔊 on the message to hear voice.', 'info');
@@ -1877,7 +1888,10 @@
 
             if (!res.ok) {
                 showToast(res.error || 'Neural Core Error', 'error');
-                setQubitMode('idle', 'STANDBY // ERROR');
+                setQubitMode('error', 'STANDBY // ERROR');
+                setTimeout(() => {
+                    if (window._qubitCurrentMood === 'error') setQubitMode('idle', 'STANDBY // READY');
+                }, 3000);
                 pushTelemetry('Error: ' + (res.error || 'Failed').slice(0, 40));
                 renderChat();
             } else {
@@ -1900,7 +1914,7 @@
                 } else if (voiceReplyEnabled) {
                     speakText(res.reply);
                 } else {
-                    setQubitMode('idle', 'STANDBY // READY');
+                    flashQubitHappy(2400);
                 }
 
                 loadState();
