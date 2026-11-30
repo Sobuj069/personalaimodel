@@ -565,12 +565,17 @@ PROMPT;
                     'result' => $toolResult,
                 ];
 
+                $encodedResult = json_encode($toolResult, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+                if ($encodedResult === false) {
+                    $encodedResult = json_encode(['ok' => false, 'error' => 'Tool result could not be JSON encoded.']);
+                }
+
                 $history[] = [
                     'type' => 'function_result',
                     'name' => $name,
                     'call_id' => $callId,
                     'result' => [
-                        ['type' => 'text', 'text' => json_encode($toolResult, JSON_UNESCAPED_UNICODE)],
+                        ['type' => 'text', 'text' => $encodedResult],
                     ],
                 ];
             }
