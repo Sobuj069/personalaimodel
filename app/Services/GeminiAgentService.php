@@ -432,11 +432,18 @@ PROMPT;
 
     private function runOllamaChat(array $cleanTurns, string $modelName): array
     {
+        $ownerName = (string) AssistantSetting::getValue('owner_name', 'Boss');
+        // Keep local 3B prompt compact (~60 tokens instead of 1500+) so CPU/GPU replies in ~2-4 seconds!
+        $compactSystem = "তুমি Q.U.B.I.T., {$ownerName}-এর পার্সোনাল বাংলা এআই অ্যাসিস্ট্যান্ট। সবসময় সংক্ষেপে, স্পষ্ট ও ভদ্রভাবে বাংলা বা বাংলিশে উত্তর দাও।";
+
         $messages = [
-            ['role' => 'system', 'content' => $this->getSystemInstruction()],
+            ['role' => 'system', 'content' => $compactSystem],
         ];
-        foreach ($cleanTurns as $t) {
-            $messages[] = ['role' => $t['role'], 'content' => $t['content']];
+        foreach (array_slice($cleanTurns, -4) as $t) {
+            $messages[] = [
+                'role' => $t['role'],
+                'content' => mb_substr((string) $t['content'], 0, 600),
+            ];
         }
 
         $url = $this->getOllamaUrl().'/api/chat';
@@ -446,9 +453,12 @@ PROMPT;
                 'model' => $modelName,
                 'messages' => $messages,
                 'stream' => false,
+                'keep_alive' => '30m',
                 'options' => [
                     'temperature' => 0.65,
                     'top_p' => 0.9,
+                    'num_ctx' => 1024,
+                    'num_predict' => 180,
                 ],
             ]);
 
