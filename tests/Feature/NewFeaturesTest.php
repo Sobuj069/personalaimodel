@@ -8,6 +8,7 @@ use App\Models\AssistantTask;
 use App\Models\ChatMessage;
 use App\Models\DevTaskItem;
 use App\Models\User;
+use App\Services\WebSearchService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -361,5 +362,23 @@ class NewFeaturesTest extends TestCase
 
         Http::assertSent(fn ($req) => $req->url() === 'http://127.0.0.1:11434/api/chat'
             && ($req->data()['model'] ?? '') === 'qubit-bangla');
+    }
+
+    public function test_web_search_normalizes_banglish_and_bangla_queries(): void
+    {
+        $ws = app(WebSearchService::class);
+
+        $this->assertSame(
+            '2026 bangladesh Prime Minister',
+            $ws->normalizeSearchQuery('2026 sal er bangladesh er prime minster k ?')
+        );
+        $this->assertSame(
+            'Bangladesh current Prime Minister',
+            $ws->normalizeSearchQuery('বাংলাদেশের বর্তমান প্রধানমন্ত্রী কে?')
+        );
+        $this->assertSame(
+            'dhaka weather',
+            $ws->normalizeSearchQuery('ajker dhaka er abohawa kemon?')
+        );
     }
 }

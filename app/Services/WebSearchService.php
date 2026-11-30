@@ -22,20 +22,19 @@ class WebSearchService
             return ['ok' => false, 'error' => 'Search query cannot be empty.'];
         }
 
-        // Normalize common abbreviations so "bd er prime minister" ALWAYS resolves to "Bangladesh"
-        $normalizedQuery = preg_replace('/\bbd\b/i', 'Bangladesh', $query);
-        $normalizedQuery = preg_replace('/\b(usa|us)\b/i', 'United States', (string) $normalizedQuery);
-        $normalizedQuery = preg_replace('/\buk\b/i', 'United Kingdom', (string) $normalizedQuery);
+        // Normalize Banglish/Bangla filler words, typos & abbreviations into clean English search terms
+        $normalizedQuery = $this->normalizeSearchQuery($query);
 
         // Clean canonical query specifically for Wikipedia Infobox lookup (strip years/filler words)
-        $wikiQuery = trim((string) preg_replace('/\b(current|now|today|latest|who is|what is|2024|2025|2026|2027|news)\b/i', '', (string) $normalizedQuery));
-        $wikiQuery = trim(preg_replace('/\s+/', ' ', $wikiQuery)) ?: $normalizedQuery;
+        $wikiQuery = trim((string) preg_replace('/\b(current|now|today|latest|who|what|when|where|is|are|was|the|of|in|for|2023|2024|2025|2026|2027|news)\b/i', '', $normalizedQuery));
+        $wikiQuery = trim((string) preg_replace('/\s+/', ' ', $wikiQuery)) ?: $normalizedQuery;
 
+        $hasBanglaScript = (bool) preg_match('/[\x{0980}-\x{09FF}]/u', $query);
         $isWeather = (bool) preg_match('/\b(weather|abohawa|temperature|tapmatra|rain|brishti)\b/i', $normalizedQuery);
         $geminiKey = AssistantSetting::getValue('gemini_api_key', config('services.gemini.api_key'));
         $useGoogleGrounding = ! empty($geminiKey) && ! Cache::has('google_grounding_cooldown');
 
-        $responses = Http::pool(function ($pool) use ($normalizedQuery, $wikiQuery, $isWeather, $useGoogleGrounding, $geminiKey) {
+        $responses = Http::pool(function ($pool) use ($query, $normalizedQuery, $wikiQuery, $hasBanglaScript, $isWeather, $useGoogleGrounding, $geminiKey) {
             $reqs = [
                 // 1. Wikipedia Search -> Full Intro + Raw Section-0 Infobox (gives live incumbent / dates / office!)
                 $pool->as('wiki')
@@ -47,7 +46,7 @@ class WebSearchService
                         'action' => 'query',
                         'generator' => 'search',
                         'gsrsearch' => $wikiQuery,
-                        'gsrlimit' => 2,
+                        'gsrlimit' => 3,
                         'prop' => 'extracts|revisions',
                         'exintro' => 1,
                         'explaintext' => 1,
@@ -81,6 +80,20 @@ class WebSearchService
                         'ceid' => 'BD:en',
                     ]),
             ];
+
+            // 2b. Bangla Google News RSS when the user wrote in Bangla script
+            if ($hasBanglaScript) {
+                $reqs[] = $pool->as('google_news_bn')
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(5)
+                    ->timeout(8)
+                    ->get('https://news.google.com/rss/search', [
+                        'q' => $query,
+                        'hl' => 'bn',
+                        'gl' => 'BD',
+                        'ceid' => 'BD:bn',
+                    ]);
+            }
 
             // 3. Official Google Search Grounding (auto-skips on 429 cooldown for 30 min)
             if ($useGoogleGrounding) {
@@ -132,6 +145,11 @@ class WebSearchService
                 Cache::put('google_grounding_cooldown', true, now()->addMinutes(30));
             } elseif ($gr->successful()) {
                 $gText = [];
+                foreach ($gr->json('outputs') ?? [] as $out) {
+                    if (($out['type'] ?? '') === 'text' && ! empty($out['text'])) {
+                        $gText[] = $out['text'];
+                    }
+                }
                 foreach ($gr->json('steps') ?? [] as $s) {
                     if (($s['type'] ?? '') === 'model_output') {
                         foreach ($s['content'] ?? [] as $p) {
@@ -200,9 +218,9 @@ class WebSearchService
             }
         }
 
-        // 3. Google News RSS — merge recent + general and STRICTLY SORT BY NEWEST pubDate FIRST!
+        // 3. Google News RSS — merge recent + general + Bangla and STRICTLY SORT BY NEWEST pubDate FIRST!
         $newsItems = [];
-        foreach (['google_news_recent', 'google_news_all'] as $key) {
+        foreach (['google_news_recent', 'google_news_all', 'google_news_bn'] as $key) {
             if (isset($responses[$key]) && ! ($responses[$key] instanceof \Throwable) && $responses[$key]->successful()) {
                 $xml = @simplexml_load_string($responses[$key]->body());
                 if ($xml && isset($xml->channel->item)) {
@@ -248,7 +266,7 @@ class WebSearchService
             return '';
         }
 
-        $pattern = '/^\|\s*(incumbent|incumbentsince|office|office1|term_start|term_end|predecessor|successor|leader_title1|leader_name1|leader_title2|leader_name2|prime_minister|president|chairman|ceo|founder|capital|currency|population_estimate)\s*=\s*(.+)$/im';
+        $pattern = '/^\|\s*(incumbent|incumbentsince|office|office1|term_start|term_end|predecessor|successor|leader_title1|leader_name1|leader_title2|leader_name2|leader_title3|leader_name3|prime_minister|chief_adviser|president|chairman|ceo|founder|capital|currency|population_estimate|captain|coach)\s*=\s*(.+)$/im';
         if (! preg_match_all($pattern, $wikitext, $matches, PREG_SET_ORDER)) {
             return '';
         }
@@ -271,6 +289,92 @@ class WebSearchService
         }
 
         return implode('; ', $facts);
+    }
+
+    /**
+     * Normalize Banglish/Bangla filler words, common typos, and abbreviations
+     * into clean English search terms so Wikipedia & Google News return accurate live results.
+     */
+    public function normalizeSearchQuery(string $query): string
+    {
+        $q = trim($query);
+        // Strip punctuation
+        $q = (string) preg_replace('/[?？!।,;:]+/u', ' ', $q);
+
+        // Translate common Bangla script keywords -> clean English search terms
+        $banglaMap = [
+            'বাংলাদেশের' => 'Bangladesh',
+            'বাংলাদেশে' => 'Bangladesh',
+            'বাংলাদেশ' => 'Bangladesh',
+            'প্রধানমন্ত্রী' => 'Prime Minister',
+            'রাষ্ট্রপতি' => 'President',
+            'প্রধান উপদেষ্টা' => 'Chief Adviser',
+            'বর্তমান' => 'current',
+            'বর্তমানে' => 'current',
+            'আজকের' => 'today',
+            'আবহাওয়া' => 'weather',
+            'আবহাওয়া' => 'weather',
+            'তাপমাত্রা' => 'temperature',
+            'সোনার' => 'gold',
+            'সোনা' => 'gold',
+            'ডলার' => 'USD',
+            'টাকা' => 'BDT',
+            'দাম' => 'price',
+            'মূল্য' => 'price',
+            'রাজধানী' => 'capital',
+            'ক্রিকেট' => 'cricket',
+            'অধিনায়ক' => 'captain',
+            'অধিনায়ক' => 'captain',
+            'খবর' => 'news',
+            'ভারতের' => 'India',
+            'ভারত' => 'India',
+            'যুক্তরাষ্ট্রের' => 'United States',
+            'আমেরিকার' => 'United States',
+            'ঢাকা' => 'Dhaka',
+            'সালের' => '',
+            'সাল' => '',
+            'কে' => '',
+            'কী' => '',
+            'কি' => '',
+            'কত' => '',
+            'কোথায়' => '',
+            'কোথায়' => '',
+            'কবে' => '',
+            'এর' => '',
+        ];
+        $q = str_replace(array_keys($banglaMap), array_values($banglaMap), $q);
+
+        // Fix common English typos & Banglish domain terms
+        $replacements = [
+            '/\bbd\b/i' => 'Bangladesh',
+            '/\bbangldesh\b/i' => 'Bangladesh',
+            '/\b(usa|us)\b/i' => 'United States',
+            '/\buk\b/i' => 'United Kingdom',
+            '/\b(pm|prodhan\s*montri|prodhanmontri)\b/i' => 'Prime Minister',
+            '/\bprime\s*minst[ea]?r\b/i' => 'Prime Minister',
+            '/\bminst[ea]?r\b/i' => 'Minister',
+            '/\b(rashtropoti|presidnt|presedent)\b/i' => 'President',
+            '/\b(bortoman|bortomane|ekhonkar|ekhon)\b/i' => 'current',
+            '/\b(abohawa|wether|weathr)\b/i' => 'weather',
+            '/\b(shona|sonar|shonar)\b/i' => 'gold',
+            '/\b(dam|daam)\b/i' => 'price',
+            '/\b(rajdhani)\b/i' => 'capital',
+            '/\b(khobor)\b/i' => 'news',
+            '/\bgoverment\b/i' => 'government',
+            '/\belecton\b/i' => 'election',
+        ];
+        $q = (string) preg_replace(array_keys($replacements), array_values($replacements), $q);
+
+        // Remove Banglish grammar / question filler words that break English search engines
+        $q = (string) preg_replace(
+            '/\b(sal|saal|sall|shaler|saler|er|ar|r|k|ke|ki|koto|kothay|kobe|kemon|keno|kno|bol|bolo|bolto|janaw|janao|dekho|koro|kor|please|plz|ta|ti|te|ajker|ajke|ajk|amar|amr|tomar|tmr)\b/i',
+            '',
+            $q
+        );
+
+        $q = trim((string) preg_replace('/\s+/', ' ', $q));
+
+        return $q !== '' ? $q : trim($query);
     }
 
     private function cleanText(string $html): string
