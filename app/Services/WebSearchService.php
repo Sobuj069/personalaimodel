@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AssistantSetting;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
@@ -22,11 +23,23 @@ class WebSearchService
             return ['ok' => false, 'error' => 'Search query cannot be empty.'];
         }
 
+        $tz = (string) config('app.timezone', 'Asia/Dhaka');
+        $now = now()->timezone($tz);
+        $todayFull = $now->format('l, d F Y (Y-m-d), h:i A P T');
+
         // Normalize Banglish/Bangla filler words, typos & abbreviations into clean English search terms
         $normalizedQuery = $this->normalizeSearchQuery($query);
 
-        // Clean canonical query specifically for Wikipedia Infobox lookup (strip years/filler words)
-        $wikiQuery = trim((string) preg_replace('/\b(current|now|today|latest|who|what|when|where|is|are|was|the|of|in|for|2023|2024|2025|2026|2027|news)\b/i', '', $normalizedQuery));
+        // Clean canonical query specifically for Wikipedia Infobox lookup:
+        // Strip filler words, and only strip standalone years when asking about an incumbent/office/weather/price
+        $isOfficeOrStatusLookup = (bool) preg_match('/\b(prime minister|president|chief adviser|ceo|captain|coach|mayor|governor|minister|chairman|leader|weather|price|rate|capital)\b/i', $normalizedQuery)
+            && ! preg_match('/\b(election|world cup|olympics|budget|summit|conference|tournament|cup|league|award|war|crisis|film|movie|release)\b/i', $normalizedQuery);
+
+        $wikiStripPattern = $isOfficeOrStatusLookup
+            ? '/\b(current|now|today|latest|who|what|when|where|is|are|was|the|of|in|for|2020|2021|2022|2023|2024|2025|2026|2027|2028|news)\b/i'
+            : '/\b(current|now|today|latest|who|what|when|where|is|are|was|the|of|in|for|news)\b/i';
+
+        $wikiQuery = trim((string) preg_replace($wikiStripPattern, '', $normalizedQuery));
         $wikiQuery = trim((string) preg_replace('/\s+/', ' ', $wikiQuery)) ?: $normalizedQuery;
 
         $hasBanglaScript = (bool) preg_match('/[\x{0980}-\x{09FF}]/u', $query);
@@ -34,9 +47,9 @@ class WebSearchService
         $geminiKey = AssistantSetting::getValue('gemini_api_key', config('services.gemini.api_key'));
         $useGoogleGrounding = ! empty($geminiKey) && ! Cache::has('google_grounding_cooldown');
 
-        $responses = Http::pool(function ($pool) use ($query, $normalizedQuery, $wikiQuery, $hasBanglaScript, $isWeather, $useGoogleGrounding, $geminiKey) {
+        $responses = Http::pool(function ($pool) use ($query, $normalizedQuery, $wikiQuery, $hasBanglaScript, $isWeather, $useGoogleGrounding, $geminiKey, $todayFull) {
             $reqs = [
-                // 1. Wikipedia Search -> Full Intro + Raw Section-0 Infobox (gives live incumbent / dates / office!)
+                // 1. Wikipedia Search -> Full Intro + Raw Section-0 Infobox + Revision Timestamp
                 $pool->as('wiki')
                     ->withOptions(['force_ip_resolve' => 'v4'])
                     ->connectTimeout(5)
@@ -51,7 +64,7 @@ class WebSearchService
                         'exintro' => 1,
                         'explaintext' => 1,
                         'exsentences' => 4,
-                        'rvprop' => 'content',
+                        'rvprop' => 'content|timestamp',
                         'rvslots' => 'main',
                         'rvsection' => 0,
                         'format' => 'json',
@@ -114,7 +127,7 @@ class WebSearchService
                             'type' => 'user_input',
                             'content' => [[
                                 'type' => 'text',
-                                'text' => "Provide concise, verified, up-to-date factual search findings (with exact dates/names) for: {$normalizedQuery}",
+                                'text' => "Today's exact live date and time is {$todayFull}. Provide concise, verified, up-to-date factual search findings (preserving exact calendar dates, years, timestamps, and names — never guess or extrapolate dates) for: {$normalizedQuery}",
                             ]],
                         ]],
                     ]);
@@ -164,7 +177,8 @@ class WebSearchService
                     $results[] = [
                         'source' => 'Live Google Search',
                         'title' => "Google Search Summary: {$query}",
-                        'snippet' => mb_substr($combined, 0, 700),
+                        'snippet' => mb_substr($combined, 0, 1200),
+                        'retrieved_at' => $now->toIso8601String(),
                         'url' => 'https://www.google.com/search?q='.rawurlencode($query),
                     ];
                 }
@@ -181,7 +195,8 @@ class WebSearchService
                 $results[] = [
                     'source' => 'Live Weather',
                     'title' => "Live Weather in {$area}",
-                    'snippet' => "Temperature: {$cur['temp_C']}°C (Feels like {$cur['FeelsLikeC']}°C), Condition: {$desc}, Humidity: {$cur['humidity']}%, Wind: {$cur['windspeedKmph']} km/h.",
+                    'snippet' => "As of {$now->format('Y-m-d h:i A T')}: Temperature: {$cur['temp_C']}°C (Feels like {$cur['FeelsLikeC']}°C), Condition: {$desc}, Humidity: {$cur['humidity']}%, Wind: {$cur['windspeedKmph']} km/h.",
+                    'observed_at' => $now->toIso8601String(),
                     'url' => 'https://wttr.in/'.rawurlencode($area),
                 ];
             }
@@ -196,6 +211,16 @@ class WebSearchService
                     $title = $this->cleanText((string) ($page['title'] ?? ''));
                     $extract = $this->cleanText((string) ($page['extract'] ?? ''));
                     $rawWiki = (string) ($page['revisions'][0]['slots']['main']['*'] ?? '');
+                    $wikiTsRaw = (string) ($page['revisions'][0]['timestamp'] ?? '');
+                    $wikiUpdated = null;
+                    if ($wikiTsRaw !== '') {
+                        try {
+                            $wikiUpdated = Carbon::parse($wikiTsRaw)->setTimezone($tz)->format('Y-m-d H:i P');
+                        } catch (\Throwable) {
+                            $wikiUpdated = $wikiTsRaw;
+                        }
+                    }
+
                     $infoboxFacts = $this->extractInfoboxFacts($rawWiki);
 
                     $snippetParts = [];
@@ -203,16 +228,23 @@ class WebSearchService
                         $snippetParts[] = "CURRENT LIVE FACTS: {$infoboxFacts}";
                     }
                     if ($extract !== '') {
-                        $snippetParts[] = mb_substr($extract, 0, 480);
+                        $snippetParts[] = mb_substr($extract, 0, 520);
+                    }
+                    if ($wikiUpdated !== null) {
+                        $snippetParts[] = "Wikipedia Page Updated: {$wikiUpdated}";
                     }
 
                     if ($title !== '' && ! empty($snippetParts)) {
-                        $results[] = [
+                        $item = [
                             'source' => 'Wikipedia (Live Updated)',
                             'title' => $title,
                             'snippet' => implode(' | ', $snippetParts),
                             'url' => 'https://en.wikipedia.org/wiki/'.rawurlencode(str_replace(' ', '_', $title)),
                         ];
+                        if ($wikiUpdated !== null) {
+                            $item['updated_at'] = $wikiUpdated;
+                        }
+                        $results[] = $item;
                     }
                 }
             }
@@ -227,21 +259,56 @@ class WebSearchService
                     foreach ($xml->channel->item as $item) {
                         $title = $this->cleanText((string) $item->title);
                         $pub = trim((string) $item->pubDate);
-                        $ts = $pub ? (strtotime($pub) ?: 0) : 0;
+                        $ts = 0;
+                        $publishedIso = null;
+                        $publishedDate = null;
+                        $publishedHuman = null;
+
+                        if ($pub !== '') {
+                            try {
+                                $dt = Carbon::parse($pub)->setTimezone($tz);
+                                $ts = $dt->getTimestamp();
+                                $publishedIso = $dt->toIso8601String();
+                                $publishedDate = $dt->format('Y-m-d');
+                                $publishedHuman = $dt->format('d M Y, h:i A T');
+                            } catch (\Throwable) {
+                                $ts = strtotime($pub) ?: 0;
+                            }
+                        }
+
                         if ($title !== '' && ! isset($newsItems[$title])) {
-                            $newsItems[$title] = [
+                            $snippet = $publishedDate
+                                ? "Published: {$publishedDate} ({$publishedHuman} — {$pub})"
+                                : ($pub !== '' ? "Published: {$pub}" : 'Latest Google News (date unavailable)');
+
+                            $entry = [
                                 'source' => 'Google News (Latest)',
                                 'title' => $title,
-                                'snippet' => $pub ? "Published: {$pub}" : 'Latest Google News',
+                                'snippet' => $snippet,
                                 'url' => trim((string) $item->link),
                                 '_ts' => $ts,
                             ];
+                            if ($publishedIso !== null) {
+                                $entry['published_at'] = $publishedIso;
+                                $entry['published_date'] = $publishedDate;
+                            }
+                            $newsItems[$title] = $entry;
                         }
                     }
                 }
             }
         }
-        usort($newsItems, fn ($a, $b) => $b['_ts'] <=> $a['_ts']);
+        usort($newsItems, function ($a, $b) {
+            // Valid timestamps always rank ahead of undated items; newest first
+            if ($a['_ts'] === 0 && $b['_ts'] > 0) {
+                return 1;
+            }
+            if ($b['_ts'] === 0 && $a['_ts'] > 0) {
+                return -1;
+            }
+
+            return $b['_ts'] <=> $a['_ts'];
+        });
         foreach (array_slice($newsItems, 0, 5) as $ni) {
             unset($ni['_ts']);
             $results[] = $ni;
@@ -249,8 +316,13 @@ class WebSearchService
 
         return [
             'ok' => true,
-            'searched_at' => now()->toDateTimeString(),
+            'searched_at' => $now->format('Y-m-d H:i:s P'),
+            'current_date' => $now->toDateString(),
+            'current_day' => $now->format('l'),
+            'current_time' => $now->format('h:i A T'),
+            'timezone' => $tz,
             'query' => $query,
+            'normalized_query' => $normalizedQuery,
             'result_count' => count($results),
             'results' => array_slice($results, 0, max($limit, 8)),
         ];
@@ -258,7 +330,7 @@ class WebSearchService
 
     /**
      * Extract key up-to-date structured facts (incumbent, current leaders, dates, office, CEO, capital)
-     * from a Wikipedia page's top Infobox wikitext.
+     * from a Wikipedia page's top Infobox wikitext, preserving Wikipedia date templates accurately.
      */
     private function extractInfoboxFacts(string $wikitext): string
     {
@@ -266,29 +338,100 @@ class WebSearchService
             return '';
         }
 
-        $pattern = '/^\|\s*(incumbent|incumbentsince|office|office1|term_start|term_end|predecessor|successor|leader_title1|leader_name1|leader_title2|leader_name2|leader_title3|leader_name3|prime_minister|chief_adviser|president|chairman|ceo|founder|capital|currency|population_estimate|captain|coach)\s*=\s*(.+)$/im';
+        $pattern = '/^\|\s*(incumbent|incumbent1|incumbentsince|office|office1|term_start|term_start1|term_end|term_end1|assumed_office|predecessor|successor|leader_title1|leader_name1|leader_title2|leader_name2|leader_title3|leader_name3|prime_minister|chief_adviser|president|chairman|ceo|founder|founded|established|capital|currency|population_estimate|captain|coach|date|release_date|released|start_date|end_date|election_date|next_election|as_of|updated|status|born|died)\s*=\s*(.+)$/im';
         if (! preg_match_all($pattern, $wikitext, $matches, PREG_SET_ORDER)) {
             return '';
         }
 
         $facts = [];
-        foreach (array_slice($matches, 0, 10) as $m) {
+        foreach (array_slice($matches, 0, 14) as $m) {
             $key = trim($m[1]);
-            $val = $m[2];
-            // Strip refs, wiki links, templates, HTML comments
-            $val = preg_replace('/<!--.*?-->/s', '', $val);
-            $val = preg_replace('/<ref[^>]*>.*?<\/ref>/is', '', (string) $val);
-            $val = preg_replace('/<ref[^>]*\/>/is', '', (string) $val);
-            $val = preg_replace('/\[\[(?:[^|\]]+\|)?([^\]]+)\]\]/', '$1', (string) $val);
-            $val = preg_replace('/\{\{[^}]*\|([^{}|]+)\}\}/', '$1', (string) $val);
-            $val = preg_replace('/\{\{[^{}]*\}\}/', '', (string) $val);
-            $val = trim(preg_replace('/\s+/', ' ', strip_tags((string) $val)), " \t\n\r\0\x0B|");
-            if ($val !== '' && strlen($val) < 120) {
+            $val = $this->cleanInfoboxValue($m[2]);
+            if ($val !== '' && mb_strlen($val) < 180) {
                 $facts[] = "{$key}: {$val}";
             }
         }
 
         return implode('; ', $facts);
+    }
+
+    /**
+     * Clean a Wikipedia Infobox field value while accurately formatting date and list templates.
+     */
+    private function cleanInfoboxValue(string $val): string
+    {
+        // Strip HTML comments and <ref> tags first
+        $val = (string) preg_replace('/<!--.*?-->/s', '', $val);
+        $val = (string) preg_replace('/<ref[^>]*>.*?<\/ref>/is', '', $val);
+        $val = (string) preg_replace('/<ref[^>]*\/>/is', '', $val);
+
+        // Preserve Wikipedia date templates BEFORE generic template cleanup!
+        // Examples: {{start date and age|2026|02|17}}, {{Start date|2026|2|17|df=yes}}, {{birth date and age|1965|11|20}}
+        $val = (string) preg_replace_callback(
+            '/\{\{\s*(?:start|end|birth|death|release|film)?\s*date(?:\s+and\s+age)?\s*\|\s*(\d{4})(?:\s*\|\s*(\d{1,2}))?(?:\s*\|\s*(\d{1,2}))?[^}]*\}\}/i',
+            function (array $dm): string {
+                $year = $dm[1];
+                $month = isset($dm[2]) && $dm[2] !== '' ? str_pad($dm[2], 2, '0', STR_PAD_LEFT) : null;
+                $day = isset($dm[3]) && $dm[3] !== '' ? str_pad($dm[3], 2, '0', STR_PAD_LEFT) : null;
+
+                if ($month !== null && $day !== null) {
+                    return "{$year}-{$month}-{$day}";
+                }
+                if ($month !== null) {
+                    return "{$year}-{$month}";
+                }
+
+                return $year;
+            },
+            $val
+        );
+
+        // {{as of|2026|11|30}} / {{as of|2026|11}} / {{as of|2026}}
+        $val = (string) preg_replace_callback(
+            '/\{\{\s*as\s+of\s*\|\s*(\d{4})(?:\s*\|\s*(\d{1,2}))?(?:\s*\|\s*(\d{1,2}))?[^}]*\}\}/i',
+            function (array $dm): string {
+                $parts = [$dm[1]];
+                if (! empty($dm[2])) {
+                    $parts[] = str_pad($dm[2], 2, '0', STR_PAD_LEFT);
+                }
+                if (! empty($dm[3])) {
+                    $parts[] = str_pad($dm[3], 2, '0', STR_PAD_LEFT);
+                }
+
+                return 'as of '.implode('-', $parts);
+            },
+            $val
+        );
+
+        // Preserve simple wrapper templates like {{nowrap|...}}, {{small|...}}, {{ubl|a|b}}, {{plainlist|...}}
+        $val = (string) preg_replace_callback(
+            '/\{\{\s*(?:nowrap|small|big|ubl|unbulleted list|plainlist|flatlist|hlist)\s*\|([^{}]+)\}\}/i',
+            fn (array $wm) => str_replace('|', ', ', $wm[1]),
+            $val
+        );
+
+        // Unwrap [[Link|Label]] -> Label and [[Link]] -> Link
+        $val = (string) preg_replace('/\[\[(?:[^|\]]+\|)?([^\]]+)\]\]/', '$1', $val);
+
+        // Strip remaining generic templates safely (ignoring key=value options like df=yes)
+        $val = (string) preg_replace_callback(
+            '/\{\{([^{}]+)\}\}/',
+            function (array $tm): string {
+                $parts = array_values(array_filter(
+                    array_map('trim', explode('|', $tm[1])),
+                    fn (string $p) => $p !== '' && ! str_contains($p, '=')
+                ));
+                if (count($parts) <= 1) {
+                    return '';
+                }
+                array_shift($parts);
+
+                return implode(', ', $parts);
+            },
+            $val
+        );
+
+        return trim((string) preg_replace('/\s+/', ' ', strip_tags($val)), " \t\n\r\0\x0B|,");
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\WebSearchService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -380,5 +381,191 @@ class NewFeaturesTest extends TestCase
             'dhaka weather',
             $ws->normalizeSearchQuery('ajker dhaka er abohawa kemon?')
         );
+    }
+
+    public function test_web_search_preserves_wikipedia_date_templates_and_news_dates(): void
+    {
+        config(['services.gemini.api_key' => null]);
+
+        Http::fake([
+            'en.wikipedia.org/w/api.php*' => Http::response([
+                'query' => [
+                    'pages' => [
+                        '1' => [
+                            'index' => 1,
+                            'title' => 'Prime Minister of Bangladesh',
+                            'extract' => 'The Prime Minister of Bangladesh is the chief executive of the government.',
+                            'revisions' => [[
+                                'timestamp' => '2026-12-01T10:00:00Z',
+                                'slots' => [
+                                    'main' => [
+                                        '*' => "| incumbent = [[Tarique Rahman]]\n| term_start = {{start date and age|2026|02|17}}\n| as_of = {{as of|2026|11|30}}",
+                                    ],
+                                ],
+                            ]],
+                        ],
+                    ],
+                ],
+            ], 200),
+            'news.google.com/rss/search*' => Http::response(
+                '<rss><channel><item><title>Latest Cabinet Update - Dhaka Tribune</title><pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate><link>https://example.com/news</link></item></channel></rss>',
+                200
+            ),
+        ]);
+
+        $ws = app(WebSearchService::class);
+        $res = $ws->search('Bangladesh current Prime Minister');
+
+        $this->assertTrue($res['ok']);
+        $this->assertSame(now()->timezone(config('app.timezone', 'Asia/Dhaka'))->toDateString(), $res['current_date']);
+        $this->assertNotEmpty($res['searched_at']);
+        $this->assertNotEmpty($res['timezone']);
+
+        $wikiResult = collect($res['results'])->firstWhere('source', 'Wikipedia (Live Updated)');
+        $this->assertNotNull($wikiResult);
+        $this->assertStringContainsString('term_start: 2026-02-17', $wikiResult['snippet']);
+        $this->assertStringContainsString('as of 2026-11-30', $wikiResult['snippet']);
+        $this->assertArrayHasKey('updated_at', $wikiResult);
+
+        $newsResult = collect($res['results'])->firstWhere('source', 'Google News (Latest)');
+        $this->assertNotNull($newsResult);
+        $this->assertSame('2026-12-01', $newsResult['published_date']);
+        $this->assertStringContainsString('2026-12-01', $newsResult['snippet']);
+
+        // Year-scoped event query must keep 2026 in Wikipedia gsrsearch
+        $ws->search('2026 FIFA World Cup');
+        Http::assertSent(function ($req) {
+            return str_contains($req->url(), 'en.wikipedia.org/w/api.php')
+                && str_contains((string) ($req['gsrsearch'] ?? ''), '2026');
+        });
+    }
+
+    public function test_pure_date_query_uses_live_clock_and_retains_search_dates_across_turns(): void
+    {
+        $user = User::factory()->create();
+        config(['services.groq.api_key' => null, 'services.gemini.model' => 'gemini-3.5-flash-lite']);
+        AssistantSetting::setValue('gemini_api_key', 'fake-test-key', true);
+        Cache::put('google_grounding_cooldown', true, now()->addMinutes(5));
+
+        Http::fake([
+            'en.wikipedia.org/w/api.php*' => Http::response([
+                'query' => [
+                    'pages' => [
+                        '1' => [
+                            'index' => 1,
+                            'title' => 'Prime Minister of Bangladesh',
+                            'extract' => 'The Prime Minister of Bangladesh is the head of government.',
+                            'revisions' => [[
+                                'timestamp' => '2026-12-01T10:00:00Z',
+                                'slots' => [
+                                    'main' => [
+                                        '*' => "| incumbent = [[Tarique Rahman]]\n| term_start = {{Start date|2026|02|17|df=yes}}",
+                                    ],
+                                ],
+                            ]],
+                        ],
+                    ],
+                ],
+            ], 200),
+            'news.google.com/rss/search*' => Http::response('<rss><channel></channel></rss>', 200),
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push([
+                    'status' => 'completed',
+                    'steps' => [[
+                        'type' => 'model_output',
+                        'content' => [['type' => 'text', 'text' => 'আজকের তারিখ হলো '.now()->timezone(config('app.timezone', 'Asia/Dhaka'))->format('d F Y').' সবুজ।']],
+                    ]],
+                ], 200)
+                ->push([
+                    'status' => 'completed',
+                    'steps' => [[
+                        'type' => 'model_output',
+                        'content' => [['type' => 'text', 'text' => 'বাংলাদেশের বর্তমান প্রধানমন্ত্রী তারেক রহমান।']],
+                    ]],
+                ], 200)
+                ->push([
+                    'status' => 'completed',
+                    'steps' => [[
+                        'type' => 'model_output',
+                        'content' => [['type' => 'text', 'text' => 'সবুজ, লাইভ তথ্য অনুযায়ী তিনি ২০২৬-০২-১৭ তারিখে দায়িত্ব নিয়েছেন।']],
+                    ]],
+                ], 200),
+        ]);
+
+        // 1. Pure date query uses verified live system clock without hitting web search
+        $clockRes = $this->actingAs($user)->postJson('/api/chat', [
+            'message' => 'ajke koto tarikh?',
+            'session_id' => 'temporal_test',
+        ]);
+        $clockRes->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('tools_used.0.name', 'get_current_datetime');
+
+        // 2. Factual query fetches live search results with preserved 2026-02-17 date
+        $turn1 = $this->actingAs($user)->postJson('/api/chat', [
+            'message' => 'bd er bortoman prime minister k?',
+            'session_id' => 'temporal_test',
+        ]);
+        $turn1->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('tools_used.0.name', 'search_web');
+
+        // 3. Follow-up turn retains Turn 1's fetched live dates and search facts in conversation history
+        $turn2 = $this->actingAs($user)->postJson('/api/chat', [
+            'message' => 'Uni kobe theke dayitto niyechen?',
+            'session_id' => 'temporal_test',
+        ]);
+        $turn2->assertOk()->assertJsonPath('ok', true);
+
+        Http::assertSent(function ($req) {
+            if (! str_contains($req->url(), 'generativelanguage.googleapis.com')) {
+                return false;
+            }
+            $data = $req->data();
+            $sys = (string) ($data['system_instruction'] ?? '');
+            $inputJson = json_encode($data['input'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+            return str_contains($sys, 'Asia/Dhaka')
+                && str_contains((string) $inputJson, 'RETAINED LIVE SEARCH/TOOL FACTS & DATES FROM THIS TURN')
+                && str_contains((string) $inputJson, '2026-02-17');
+        });
+    }
+
+    public function test_zero_result_search_injects_strict_anti_hallucination_guard(): void
+    {
+        $user = User::factory()->create();
+        config(['services.groq.api_key' => null, 'services.gemini.model' => 'gemini-3.5-flash-lite']);
+        AssistantSetting::setValue('gemini_api_key', 'fake-test-key', true);
+        Cache::put('google_grounding_cooldown', true, now()->addMinutes(5));
+
+        Http::fake([
+            'en.wikipedia.org/w/api.php*' => Http::response(['query' => ['pages' => []]], 200),
+            'news.google.com/rss/search*' => Http::response('<rss><channel></channel></rss>', 200),
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'status' => 'completed',
+                'steps' => [[
+                    'type' => 'model_output',
+                    'content' => [['type' => 'text', 'text' => 'সবুজ, লাইভ সার্চে এখন এই তথ্যটা পাওয়া যায়নি।']],
+                ]],
+            ], 200),
+        ]);
+
+        $res = $this->actingAs($user)->postJson('/api/chat', [
+            'message' => 'xyzzyx999 unknown future event news?',
+            'mode' => 'search',
+        ]);
+
+        $res->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('tools_used.0.name', 'search_web');
+
+        Http::assertSent(function ($req) {
+            if (! str_contains($req->url(), 'generativelanguage.googleapis.com')) {
+                return false;
+            }
+            $inputJson = json_encode($req->data()['input'] ?? [], JSON_UNESCAPED_UNICODE);
+
+            return str_contains((string) $inputJson, '0 LIVE RESULTS FOUND. DO NOT GUESS OR FABRICATE FACTS, NAMES, OR DATES');
+        });
     }
 }

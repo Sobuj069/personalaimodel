@@ -116,12 +116,16 @@ class GeminiAgentService
         $rawOwner = trim((string) AssistantSetting::getValue('owner_name', 'সবুজ'));
         $ownerName = ($rawOwner === '' || in_array(strtolower($rawOwner), ['boss', 'owner'], true)) ? 'সবুজ' : $rawOwner;
         $customRules = AssistantSetting::getValue('custom_instructions', '');
-        $now = now()->format('Y-m-d H:i:s T');
+        $tz = (string) config('app.timezone', 'Asia/Dhaka');
+        $nowCarbon = now()->timezone($tz);
+        $now = $nowCarbon->format('l, d F Y, h:i:s A (Y-m-d H:i:s P').", {$tz})";
+        $currentYear = $nowCarbon->format('Y');
+        $currentDate = $nowCarbon->toDateString();
 
         $base = <<<PROMPT
 You are Q.U.B.I.T. (Qubit), {$ownerName}'s private, custom-built Personal AI Companion.
 NEVER refer to yourself as Gemini or mention Google Gemini — your identity is strictly Q.U.B.I.T. (Qubit).
-Current date & time: {$now}.
+LIVE SYSTEM CLOCK: {$now} (Today's exact date: {$currentDate}, Current Year: {$currentYear}).
 
 HUMAN CONVERSATIONAL BEHAVIOR & SPEAKING STYLE (HIGHEST PRIORITY!):
 - Speak and behave like a real, warm, smart, friendly Bangladeshi human companion talking face-to-face with {$ownerName} — NEVER sound robotic, bookish, or like a formal newsreader!
@@ -132,7 +136,7 @@ HUMAN CONVERSATIONAL BEHAVIOR & SPEAKING STYLE (HIGHEST PRIORITY!):
 - NEVER use stiff/robotic phrases like "প্রদত্ত লাইভ অনুসন্ধান ফলাফলে...", "নিম্নলিখিত তালিকা...", "আমি একটি এআই", "অবশ্যই, আমি আপনাকে সাহায্য করতে পারি!", or "অন্য কোনো সাহায্য লাগলে বলবেন".
 - Instead use natural human flow, warm tone, and spoken connectors when fitting (e.g., "হ্যাঁ সবুজ, দেখে নিয়েছি...", "আচ্ছা সবুজ, শোনো...", "আলহামদুলিল্লাহ, ভালো আছি সবুজ! তোমার কী খবর?", "সবুজ, লাইভ খুঁজে দেখলাম, কিন্তু এখনই নিশ্চিত তথ্যটা পেলাম না—আরেকটু পরিষ্কার করে বলবে?").
 - Mirror {$ownerName}'s mood naturally: warm & cheerful in casual chat, empathetic if tired/stressed, sharp & helpful for work, lightly playful when joked with.
-- Write the way a real human speaks aloud: smooth short sentences with natural commas/pauses so voice playback sounds 100% lifelike. Avoid bullet lists when 1–2 natural spoken sentences work better.
+- Write the way a real human speaks aloud: smooth short sentences with natural commas/auses so voice playback sounds 100% lifelike. Avoid bullet lists when 1–2 natural spoken sentences work better.
 
 STRICT RESPONSE RULES (NEVER VIOLATE):
 1. Answer ONLY what the user just asked — NOTHING extra! Never volunteer system status, Gmail status, YouTube status, or unrelated information unless explicitly requested.
@@ -144,11 +148,13 @@ STRICT RESPONSE RULES (NEVER VIOLATE):
    - NEVER answer Gmail, Email, or DevTask questions from older chat history! ALWAYS use ONLY the LIVE data fetched in the current turn (`LIVE GMAIL INBOX SNAPSHOT` / `check_emails` / `list_devtasks`).
    - When listing unread emails, report EVERY live unread email accurately (sender name, subject, short message preview, time). If there is a real human/personal/client unread email (not automated Google alert) and the user asked to draft a reply, call `draft_email_reply` with its exact `email_id`.
    - THE MOMENT {$ownerName} approves in chat or voice (e.g., "approve kore dao", "tumi approve kor do", "send kore dao", "pathiye dao", "yes send it", "approve"), IMMEDIATELY call `approve_and_execute_task` to approve and send it right away — NEVER refuse by saying you cannot approve!
-7. LIVE GOOGLE / WEB SEARCH & ZERO-HALLUCINATION RULE (CRITICAL!):
-   - For ANY question OR follow-up question about people, politicians, leaders, news, prices, weather, sports, technology, or current events — ALWAYS call `search_web` FIRST!
+7. LIVE GOOGLE / WEB SEARCH & TEMPORAL ANTI-HALLUCINATION PROTOCOL (CRITICAL!):
+   - TRUST LIVE CLOCK OVER TRAINING DATA: Today's exact date is {$currentDate} and current year is {$currentYear}. NEVER guess or fall back to an older training-cutoff year (e.g., 2023/2024/2025) when answering about today, current events, or current officeholders.
+   - For ANY question OR follow-up question about people, politicians, leaders, news, prices, weather, sports, technology, or current events — ALWAYS check retained live search facts or call `search_web` FIRST!
+   - For pure date/time/day-of-week questions, use `LIVE SYSTEM CLOCK` (or call `get_current_datetime`) and state the exact live date/day/time accurately.
    - Always expand abbreviations & fix Banglish spelling into clean standard English in your `search_web` query (e.g., "bd er prime minister k?" -> query "Prime Minister of Bangladesh"; "sekh hasina" -> "Sheikh Hasina"; "tarek rahoman" -> "Tarique Rahman").
-   - STRICT ANTI-HALLUCINATION: NEVER invent, guess, or fabricate any person's name, date, or fact! ONLY report names/facts that literally appear in the `search_web` results (especially `CURRENT LIVE FACTS: incumbent: ...` from Wikipedia). If the first search does not contain the exact answer, search once more with a cleaner canonical query — if still not found, honestly say you could not verify it live.
-8. For relative times ("tomorrow 10am", "in 30 min"), calculate exact ISO datetime from Current date & time.
+   - STRICT ANTI-HALLUCINATION & DATE RETENTION: NEVER invent, guess, approximate, or fabricate any person's name, date, year, statistic, or fact! ONLY report names and dates (`published_date`, `term_start`, `searched_at`, `CURRENT LIVE FACTS`) that literally appear in the live tool results, `VERIFIED LIVE SEARCH RESULTS`, or `RETAINED LIVE SEARCH FACTS`. If a search returns 0 results or lacks the exact date/fact, honestly say you could not verify it live.
+8. For relative times ("tomorrow 10am", "in 30 min"), calculate exact ISO datetime from LIVE SYSTEM CLOCK (`{$now}`).
 9. LOCAL CODING & GIT PUSH AUTOMATION (CRITICAL!):
    - Whenever {$ownerName} asks via Web Chat OR Telegram to edit local files/projects, run `git commit`, or `git push` (e.g., "git push chalaw", "git a push koro", "upgrade project-e change koro"), NEVER refuse by saying you cannot run git or local commands!
    - Instead, IMMEDIATELY call `queue_antigravity_plan(title, instructions, workspace, priority="high")` so Antigravity Plan Runner executes the edit/git commit/git push on the local machine within 5 minutes and sends the commit hash & confirmation back on Telegram!
@@ -175,7 +181,7 @@ PROMPT;
             $base .= "\n\nSaved Long-Term Memories & Knowledge Base (use `remember_note` to save new facts, `recall_memories` to search all, `forget_memory` to remove):\n{$memLines}";
         }
 
-        $base .= "\n\nFINAL OVERRIDE RULE (HIGHEST PRIORITY OVER ALL ABOVE RULES & MEMORIES): NEVER address the user as 'বস', 'Boss', 'স্যার', or 'Sir'. ALWAYS call him warmly by his name '{$ownerName}' (সবুজ) and ALWAYS use 'তুমি / তোমার / তোমাকে' (never 'আপনি / আপনার').";
+        $base .= "\n\nFINAL OVERRIDE RULE (HIGHEST PRIORITY): Speak in natural, relaxed Dhaka/Savar/Khulna everyday spoken Bangla (কখনো বইয়ের শুদ্ধ বা রোবটিক ভাষা নয়), always use friendly 'তুমি/তোমার' (never 'আপনি/আপনার'), NEVER say 'বস/Boss/স্যার/Sir', and do NOT repeat '{$ownerName}' in every message — use his name only occasionally like a real friend.";
 
         return $base;
     }
@@ -266,7 +272,14 @@ PROMPT;
             if ($role === 'user' && ! empty($cleanTurns) && end($cleanTurns)['role'] === 'user') {
                 array_pop($cleanTurns);
             }
-            $cleanTurns[] = ['role' => $role, 'content' => $msg->content];
+            $content = (string) $msg->content;
+            if ($role === 'assistant' && is_array($msg->tool_calls) && ! empty($msg->tool_calls)) {
+                $retained = $this->formatRetainedToolContext($msg->tool_calls);
+                if ($retained !== '') {
+                    $content .= "\n\n{$retained}";
+                }
+            }
+            $cleanTurns[] = ['role' => $role, 'content' => $content];
         }
 
         $lastIdx = count($cleanTurns) - 1;
@@ -276,7 +289,9 @@ PROMPT;
 
         // Guaranteed code-level LIVE grounding driven by either explicit selected mode OR smart auto-detection!
         $autoSearchTools = [];
-        $nowLabel = now()->format('Y-m-d H:i:s T');
+        $tz = (string) config('app.timezone', 'Asia/Dhaka');
+        $nowCarbon = now()->timezone($tz);
+        $nowLabel = $nowCarbon->format('l, d F Y, h:i:s A (Y-m-d H:i:s P').", {$tz})";
 
         $isPureApprove = (bool) (preg_match('/\b(approve|confirm|pathiye|send kore)\b/i', $userMessage)
             && ! preg_match('/\b(check|summary|unread|inbox|sync|list|dekho|dekha|kono|notun|new|latest|ajker|today)\b/i', $userMessage));
@@ -355,18 +370,39 @@ PROMPT;
                 $statusJson = $this->safeJsonEncode($statusRes);
                 $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE SYSTEM DIAGNOSTICS AT {$nowLabel}]:\n{$statusJson}";
             }
+        } elseif ($mode === 'auto' && $this->isPureDateOrTimeQuery($userMessage)) {
+            $clockRes = $this->toolGetCurrentDatetime();
+            $autoSearchTools[] = [
+                'name' => 'get_current_datetime',
+                'arguments' => [],
+                'result' => $clockRes,
+            ];
+            if ($lastIdx >= 0) {
+                $clockJson = $this->safeJsonEncode($clockRes);
+                $cleanTurns[$lastIdx]['content'] .= "\n\n[VERIFIED LIVE SYSTEM CLOCK RIGHT NOW — ANSWER USING THIS EXACT DATE/DAY/TIME, NEVER GUESS FROM TRAINING DATA]:\n{$clockJson}";
+            }
         } elseif ($mode === 'search' || ($mode === 'auto' && $this->shouldAutoWebSearch($userMessage))) {
             $searchQuery = $this->buildCleanSearchQuery($userMessage);
             $searchRes = $this->webSearch->search($searchQuery, 6);
-            if (! empty($searchRes['ok']) && ! empty($searchRes['results'])) {
-                $autoSearchTools[] = [
-                    'name' => 'search_web',
-                    'arguments' => ['query' => $searchQuery],
-                    'result' => $searchRes,
-                ];
-                $factsJson = mb_substr($this->safeJsonEncode($searchRes['results']), 0, 12000);
-                if ($lastIdx >= 0) {
-                    $cleanTurns[$lastIdx]['content'] .= "\n\n[VERIFIED LIVE SEARCH RESULTS FOR \"{$searchQuery}\" — ANSWER STRICTLY USING ONLY THESE LIVE FACTS, DO NOT INVENT OR CONTRADICT ANY FACT]:\n{$factsJson}";
+            $autoSearchTools[] = [
+                'name' => 'search_web',
+                'arguments' => ['query' => $searchQuery],
+                'result' => $searchRes,
+            ];
+            if ($lastIdx >= 0) {
+                if (! empty($searchRes['ok']) && ! empty($searchRes['results'])) {
+                    $groundedPayload = [
+                        'searched_at' => $searchRes['searched_at'] ?? $nowLabel,
+                        'current_date' => $searchRes['current_date'] ?? $nowCarbon->toDateString(),
+                        'current_day' => $searchRes['current_day'] ?? $nowCarbon->format('l'),
+                        'current_time' => $searchRes['current_time'] ?? $nowCarbon->format('h:i A T'),
+                        'timezone' => $searchRes['timezone'] ?? $tz,
+                        'results' => $searchRes['results'],
+                    ];
+                    $factsJson = mb_substr($this->safeJsonEncode($groundedPayload), 0, 12000);
+                    $cleanTurns[$lastIdx]['content'] .= "\n\n[VERIFIED LIVE SEARCH RESULTS FOR \"{$searchQuery}\" AT {$nowLabel} — ANSWER STRICTLY USING ONLY THESE LIVE FACTS AND EXACT DATES, DO NOT INVENT OR CONTRADICT ANY FACT OR DATE]:\n{$factsJson}";
+                } else {
+                    $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE SEARCH EXECUTED AT {$nowLabel} FOR \"{$searchQuery}\" — 0 LIVE RESULTS FOUND. DO NOT GUESS OR FABRICATE FACTS, NAMES, OR DATES; HONESTLY INFORM THE USER YOU COULD NOT VERIFY IT LIVE.]";
                 }
             }
         } elseif ($mode === 'antigravity' && $lastIdx >= 0) {
@@ -379,6 +415,8 @@ PROMPT;
             $cleanTurns[$lastIdx]['content'] .= "\n\n[ACTIVE MODE: TASK & REMINDER SCHEDULER — Use `create_task` / `list_tasks` / `complete_task` immediately for the user's reminder or task request.]";
         }
 
+        $primary = $this->getModel();
+
         // Multimodal image/PDF uploads MUST route directly to Gemini Interactions API
         if (! empty($geminiMediaParts)) {
             if (empty($this->getApiKey())) {
@@ -389,7 +427,6 @@ PROMPT;
             }
             $result = $this->runGeminiToolLoop($cleanTurns, $geminiMediaParts);
         } else {
-            $primary = $this->getModel();
             $preferOllama = str_starts_with($primary, 'ollama:');
             $preferGroq = ! $preferOllama && ! empty($this->getGroqApiKey()) && (str_starts_with($primary, 'groq:') || empty($this->getApiKey()));
 
@@ -424,12 +461,14 @@ PROMPT;
 
         if ($finalText === '') {
             $finalText = ! empty($executedTools)
-                ? 'ডান সবুজ! তোমার কাজটা করে দিয়েছি।'
-                : 'সরি সবুজ, এখন কোনো রেসপন্স পেলাম না—আরেকবার বলবে?';
+                ? 'হয়ে গেছে! কাজটা করে দিছি।'
+                : 'সরি, এখন রেসপন্সটা পেলাম না—আরেকবার বলো তো?';
         } else {
-            // Strip "বস/Boss" immediately before "সবুজ/Sobuj" (avoid "সবুজ সবুজের"), then replace standalone "বস/Boss" with "সবুজ"
+            // Strip stray "বস/Boss" salutations cleanly instead of spamming "সবুজ" on every reply
+            $finalText = (string) preg_replace('/^(বস|boss)[,:\s!\-\—]+/iu', '', $finalText);
             $finalText = (string) preg_replace('/(^|[\s,।!?\-\—"\'\(])(বস|boss)\s+(?=সবুজ|sobuj)/iu', '$1', $finalText);
             $finalText = (string) preg_replace('/(^|[\s,।!?\-\—"\'\(])(বস|boss)(?=[,।!?\s\-\—"\'\)]|$)/iu', '$1সবুজ', $finalText);
+            $finalText = trim($finalText);
         }
 
         $assistantMsg = ChatMessage::create([
@@ -454,7 +493,10 @@ PROMPT;
     {
         $rawOwner = trim((string) AssistantSetting::getValue('owner_name', 'সবুজ'));
         $ownerName = ($rawOwner === '' || in_array(strtolower($rawOwner), ['boss', 'owner'], true)) ? 'সবুজ' : $rawOwner;
-        $compactSystem = "তুমি Q.U.B.I.T., {$ownerName}-এর কাছের পার্সোনাল সঙ্গী ও এআই অ্যাসিস্ট্যান্ট। সবসময় ওকে 'সবুজ' বলে ডাকবে (কখনো 'বস' বা 'স্যার' বলবে না) এবং আন্তরিকভাবে 'তুমি / তোমার / তোমাকে' বলবে (কখনো 'আপনি / আপনার' নয়)। একদম মানুষের মতো স্বাভাবিক কথ্য বাংলায় ছোট ২-৩ লাইনে কথা বলো।";
+        $tz = (string) config('app.timezone', 'Asia/Dhaka');
+        $nowCarbon = now()->timezone($tz);
+        $nowFull = $nowCarbon->format('l, d F Y, h:i A (Y-m-d').", {$tz})";
+        $compactSystem = "তুমি Q.U.B.I.T., {$ownerName}-এর কাছের পার্সোনাল সঙ্গী ও এআই অ্যাসিস্ট্যান্ট। বর্তমান সঠিক তারিখ ও সময়: {$nowFull}। সবসময় ওকে 'সবুজ' বলে ডাকবে (কখনো 'বস' বা 'স্যার' বলবে না) এবং আন্তরিকভাবে 'তুমি / তোমার / তোমাকে' বলবে (কখনো 'আপনি / আপনার' নয়)। কখনো নিজে থেকে পুরোনো সাল বা তারিখ বানিয়ে বলবে না—উপরে দেওয়া তারিখ ও লাইভ সার্চ ফলাফল থেকেই বলবে। একদম মানুষের মতো স্বাভাবিক কথ্য বাংলায় ছোট ২-৩ লাইনে কথা বলো।";
 
         // Keep only the last 4 turns so CPU prompt evaluation stays ultra-fast
         $recentTurns = array_slice($cleanTurns, -4);
@@ -474,10 +516,10 @@ PROMPT;
                 'stream' => false,
                 'keep_alive' => '60m',
                 'options' => [
-                    'temperature' => 0.65,
+                    'temperature' => 0.5,
                     'top_p' => 0.9,
-                    'num_ctx' => 1024,
-                    'num_predict' => 160,
+                    'num_ctx' => 2048,
+                    'num_predict' => 180,
                 ],
             ]);
 
@@ -650,6 +692,13 @@ PROMPT;
             }
 
             if (empty($functionCalls)) {
+                if (empty($textParts) && ! empty($data['outputs']) && is_array($data['outputs'])) {
+                    foreach ($data['outputs'] as $out) {
+                        if (($out['type'] ?? '') === 'text' && isset($out['text'])) {
+                            $textParts[] = $out['text'];
+                        }
+                    }
+                }
                 $finalText = trim(implode("\n", $textParts));
                 break;
             }
@@ -914,7 +963,7 @@ PROMPT;
                                 'text' => $spokenBangla,
                                 'annotations' => [[
                                     'type' => 'speech_metadata',
-                                    'style' => 'warm, expressive, lively young Bangladeshi woman speaking natural conversational Dhaka Bangla face-to-face like a close caring friend with natural pauses, gentle warmth, and human intonation',
+                                    'style' => 'relaxed, warm, casual young Bangladeshi woman from Dhaka/Savar speaking natural everyday colloquial Bangla to a close friend — NOT formal newsreader style, natural breathing and friendly rhythm',
                                 ]],
                             ]],
                         ]],
@@ -1172,17 +1221,98 @@ PROMPT;
     }
 
     /**
+     * Format compact, high-signal live facts & dates from previous turns' tool calls
+     * so follow-up questions immediately retain exact live dates, timestamps, and retrieved facts.
+     *
+     * @param  array<int, array<string, mixed>>  $toolCalls
+     */
+    private function formatRetainedToolContext(array $toolCalls): string
+    {
+        $blocks = [];
+
+        foreach ($toolCalls as $tc) {
+            $name = (string) ($tc['name'] ?? '');
+            $res = is_array($tc['result'] ?? null) ? $tc['result'] : [];
+            if (empty($res['ok'])) {
+                continue;
+            }
+
+            if ($name === 'search_web') {
+                $searchedAt = (string) ($res['searched_at'] ?? '');
+                $currentDate = (string) ($res['current_date'] ?? '');
+                $query = (string) ($res['query'] ?? ($tc['arguments']['query'] ?? ''));
+                $items = [];
+                foreach (array_slice($res['results'] ?? [], 0, 4) as $r) {
+                    $title = (string) ($r['title'] ?? '');
+                    $dateTag = (string) ($r['published_date'] ?? $r['updated_at'] ?? $r['retrieved_at'] ?? '');
+                    $snippet = mb_substr((string) ($r['snippet'] ?? ''), 0, 220);
+                    $line = trim($title.($dateTag !== '' ? " [{$dateTag}]" : '').($snippet !== '' ? ": {$snippet}" : ''));
+                    if ($line !== '') {
+                        $items[] = $line;
+                    }
+                }
+                if (! empty($items)) {
+                    $header = "search_web(\"{$query}\"".($searchedAt !== '' ? " @ {$searchedAt}" : '').($currentDate !== '' ? ", date={$currentDate}" : '').')';
+                    $blocks[] = $header.': '.implode(' | ', $items);
+                }
+            } elseif ($name === 'get_current_datetime') {
+                $blocks[] = 'live_clock: '.(string) ($res['formatted'] ?? ($res['date'] ?? ''));
+            } elseif ($name === 'list_calendar_events') {
+                $evLines = [];
+                foreach (array_slice($res['events'] ?? [], 0, 4) as $ev) {
+                    $evLines[] = ($ev['summary'] ?? '').' ('.($ev['start_formatted'] ?? $ev['start'] ?? '').')';
+                }
+                if (! empty($evLines)) {
+                    $blocks[] = 'calendar_events: '.implode('; ', $evLines);
+                }
+            } elseif ($name === 'inspect_devtask' && ! empty($res['task'])) {
+                $t = $res['task'];
+                $blocks[] = 'devtask #'.($t['external_id'] ?? '').': '.($t['title'] ?? '').' ['.(string) ($t['status'] ?? '').']';
+            }
+        }
+
+        if (empty($blocks)) {
+            return '';
+        }
+
+        $joined = mb_substr(implode("\n", $blocks), 0, 1100);
+
+        return "[RETAINED LIVE SEARCH/TOOL FACTS & DATES FROM THIS TURN]:\n{$joined}";
+    }
+
+    /**
+     * Detect if a message is asking directly for today's date, day of week, year, or current time
+     * (without asking for news/weather/prices/events).
+     */
+    private function isPureDateOrTimeQuery(string $message): bool
+    {
+        $m = mb_strtolower(trim($message));
+        if ($m === '') {
+            return false;
+        }
+
+        if (preg_match('/(\b(news|khobor|weather|abohawa|price|dam|rate|gold|dollar|cricket|football|match|election|prime minister|president|ceo|email|mail|gmail|devtask|calendar|meeting)\b|খবর|আবহাওয়া|আবহাওয়া|দাম|মূল্য|প্রধানমন্ত্রী|রাষ্ট্রপতি|নির্বাচন|ক্রিকেট)/iu', $m)) {
+            return false;
+        }
+
+        return (bool) preg_match(
+            '/(\b(today\'?s?\s+date|what\s+(?:date|day|time|year|month)\s+is\s+it|current\s+(?:date|time)|what\s+is\s+the\s+date|date\s+today|ajke?\s+koto\s+tarikh|koto\s+tarikh|ajk?e?\s+ki\s+bar|ki\s+bar\s+aj|koyta\s+baje|ekhon\s+koyta|tarikh\s+koto|ajker\s+tarikh|ajker\s+date|bortoman\s+sal)\b|আজ(?:কে)?\s*কত\s*তারিখ|আজ(?:কে)?\s*ক[ীি]\s*বার|এখন\s*ক[য়য]টা\s*বাজে|আজকের\s*তারিখ|বর্তমান\s*সাল)/iu',
+            $m
+        );
+    }
+
+    /**
      * Detect if a message is a general-knowledge / factual / person / news query that MUST be grounded via live web search.
      */
     private function shouldAutoWebSearch(string $message): bool
     {
-        $m = strtolower(trim($message));
+        $m = mb_strtolower(trim($message));
         if (mb_strlen($m) < 4) {
             return false;
         }
 
-        // Skip greetings & conversational chit-chat
-        if (preg_match('/^(hi|hello|hey|yo|assalamu\s*alaikum|salam|thanks|thank you|ok|okay|thik ache|bye|good morning|good night|kemon acho|ki obostha)[\s!?.]*$/i', $m)) {
+        // Skip greetings & conversational chit-chat (English, Banglish, Bangla)
+        if (preg_match('/^(hi|hello|hey|yo|assalamu\s*alaikum|salam|thanks|thank you|ok|okay|thik ache|bye|good morning|good night|kemon acho|ki obostha|হ্যালো|হাই|সালাম|আসসালামু\s*আলাইকুম|কেমন\s*আছো|কেমন\s*আছেন|ভালো\s*আছি|ধন্যবাদ|ঠিক\s*আছে)[\s!?.।]*$/iu', $m)) {
             return false;
         }
 
@@ -1191,8 +1321,11 @@ PROMPT;
             return false;
         }
 
-        // Trigger for factual questions, people, news, weather, prices, definitions
-        return (bool) preg_match('/(\?|>|\b(ke|k|ki|kobe|kothay|kemon|who|what|when|where|how|why|prime minister|president|weather|abohawa|news|khobor|price|dam|rate|score|cricket|football|ceo|capital|history)\b)/i', $m);
+        // Trigger for factual questions, people, news, weather, prices, temporal queries, or Bangla script inquiries
+        return (bool) preg_match(
+            '/(\?|>|\b(ke|k|ki|kobe|kothay|kemon|koto|tarikh|bortoman|ekhon|today|latest|recent|current|who|what|when|where|how|why|prime minister|president|weather|abohawa|news|khobor|price|dam|rate|score|cricket|football|ceo|capital|history|election|gold|dollar|202\d)\b|প্রধানমন্ত্রী|রাষ্ট্রপতি|প্রধান\s*উপদেষ্টা|আবহাওয়া|আবহাওয়া|তাপমাত্রা|খবর|দাম|মূল্য|ক্রিকেট|ফুটবল|রাজধানী|নির্বাচন|তারিখ|সাল|কবে|কত|কোথায়|কোথায়|কে\b)/iu',
+            $m
+        );
     }
 
     private function shouldAutoCheckCalendar(string $message): bool
@@ -1211,13 +1344,14 @@ PROMPT;
     }
 
     /**
-     * Clean Banglish question words out so Wikipedia & Google News get a crisp canonical entity query.
+     * Clean Banglish question words out while preserving temporal modifiers ("today", "current", years)
+     * so Wikipedia & Google News get a crisp, temporally accurate query.
      */
     private function buildCleanSearchQuery(string $message): string
     {
         $q = trim($message);
         $q = preg_replace('/[?>!"\'`]+/', ' ', $q);
-        // Expand common shorthand & fix common Banglish spellings
+        // Expand common shorthand & fix common Banglish spellings while preserving temporal intent
         $replacements = [
             '/\bbd\b/i' => 'Bangladesh',
             '/\bsekh\b/i' => 'Sheikh',
@@ -1226,7 +1360,9 @@ PROMPT;
             '/\bshakib\s+al\s+hassan\b/i' => 'Shakib Al Hasan',
             '/\bprodhan\s*montri\b/i' => 'Prime Minister',
             '/\brastropoti\b/i' => 'President',
-            '/\b(er|ar|ke|k|ki|ekhno|ekhon|taholy|tahole|asy|ache|uni|ajke|ajk|bortoman|bolto|bolo|janaw|dao)\b/i' => ' ',
+            '/\b(ajker|ajke|ajk)\b/i' => 'today',
+            '/\b(bortoman|bortomane|ekhonkar)\b/i' => 'current',
+            '/\b(er|ar|ke|k|ki|ekhno|ekhon|taholy|tahole|asy|ache|uni|bolto|bolo|janaw|dao)\b/i' => ' ',
         ];
         foreach ($replacements as $pat => $rep) {
             $q = preg_replace($pat, $rep, (string) $q);
@@ -1679,6 +1815,15 @@ PROMPT;
             ],
             [
                 'type' => 'function',
+                'name' => 'get_current_datetime',
+                'description' => 'Get the exact verified live local date, day of week, month, year, time, and timezone right now.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => new \stdClass,
+                ],
+            ],
+            [
+                'type' => 'function',
                 'name' => 'get_system_status',
                 'description' => 'Check status of Gemini AI, Google OAuth (Gmail/YouTube/Calendar), Telegram Bot, pending tasks, memories, and unread emails.',
                 'parameters' => [
@@ -1797,6 +1942,7 @@ PROMPT;
                 'add_devtask_comment' => $this->toolAddDevTaskComment($args),
                 'queue_antigravity_plan' => $this->toolQueueAntigravityPlan($args),
                 'search_web' => $this->toolSearchWeb($args),
+                'get_current_datetime' => $this->toolGetCurrentDatetime(),
                 'get_system_status' => $this->toolGetSystemStatus(),
                 'list_calendar_events' => $this->toolListCalendarEvents($args),
                 'create_calendar_event' => $this->toolCreateCalendarEvent($args),
@@ -2176,6 +2322,25 @@ PROMPT;
         $query = trim((string) ($args['query'] ?? ''));
 
         return $this->webSearch->search($query, 6);
+    }
+
+    private function toolGetCurrentDatetime(): array
+    {
+        $tz = (string) config('app.timezone', 'Asia/Dhaka');
+        $now = now()->timezone($tz);
+
+        return [
+            'ok' => true,
+            'iso' => $now->toIso8601String(),
+            'date' => $now->toDateString(),
+            'day_of_week' => $now->format('l'),
+            'month' => $now->format('F'),
+            'year' => (int) $now->format('Y'),
+            'time' => $now->format('h:i:s A'),
+            'timezone' => $tz,
+            'offset' => $now->format('P'),
+            'formatted' => $now->format('l, d F Y, h:i:s A (P T)'),
+        ];
     }
 
     private function toolGetSystemStatus(): array
