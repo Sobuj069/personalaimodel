@@ -104,7 +104,7 @@ class VisionScannerService
         $extra = trim($userPrompt) !== '' ? "\nUser's specific question: {$userPrompt}" : '';
 
         return <<<PROMPT
-You are Q.U.B.I.T. JARVIS Visual Intelligence assisting {$ownerName}.
+You are Q.U.B.I.T. Vision Intelligence assisting {$ownerName}.
 {$modeHint}{$extra}
 
 PRIVACY RULE: Never guess or invent the identity or social media profile of an ordinary private individual. If the image only shows an unrecognized private person, set `category` to "private_person", `search_query` to "", and politely explain in natural spoken Bangla that for privacy you don't identify private people from the internet, and suggest enrolling them in the Personal Face ID Vault if they have consent.

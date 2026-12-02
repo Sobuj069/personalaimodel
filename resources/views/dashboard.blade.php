@@ -294,7 +294,7 @@
                     <span id="badge-memories" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#d4af37]/60 text-[#ffe28a]">0</span>
                 </button>
                 <button data-tab="vision" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
-                    <span>👁️ JARVIS VISION</span>
+                    <span>👁️ QUBIT VISION</span>
                     <span id="badge-vision" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#f5d061]/60 text-[#ffe28a]">0</span>
                 </button>
                 <button data-tab="youtube" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">

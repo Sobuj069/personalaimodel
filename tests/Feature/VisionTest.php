@@ -121,7 +121,7 @@ class VisionTest extends TestCase
 
         $this->actingAs($user)->get('/')
             ->assertOk()
-            ->assertSee('JARVIS VISION', false)
+            ->assertSee('QUBIT VISION', false)
             ->assertSee('tab-vision', false);
     }
 }

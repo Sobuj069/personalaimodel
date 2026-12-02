@@ -1,8 +1,8 @@
-<!-- TAB: JARVIS LIVE CAMERA + VISUAL SCANNER + PERSONAL FACE ID -->
+<!-- TAB: Q.U.B.I.T. LIVE CAMERA + VISUAL SCANNER + PERSONAL FACE ID -->
 <section id="tab-vision" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
     <div class="px-5 py-3 border-b border-[#d4af37]/20 flex flex-wrap items-center justify-between gap-2 bg-[#0e0b06]/75 shrink-0">
         <div>
-            <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">👁️ JARVIS Visual Intelligence &amp; Personal Face ID</h2>
+            <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">👁️ Q.U.B.I.T. Vision &amp; Personal Face ID</h2>
             <p class="text-xs text-amber-100/60">Scan objects, products, landmarks, visiting cards (with live Google/Wikipedia info) + offline Personal Face ID for your consented contacts.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -36,7 +36,7 @@
                     <div id="jarvis-cam-placeholder" class="text-center px-6 py-8">
                         <div class="text-3xl mb-2 opacity-80">👁️</div>
                         <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061]">OPTICAL SENSOR STANDBY</div>
-                        <div class="text-xs text-amber-100/55 mt-1">Click <strong>START CAMERA</strong> for live JARVIS HUD or upload any photo below.</div>
+                        <div class="text-xs text-amber-100/55 mt-1">Click <strong>START CAMERA</strong> for live Q.U.B.I.T. Vision HUD or upload any photo below.</div>
                     </div>
                 </div>
 
@@ -71,7 +71,7 @@
             <!-- RIGHT: JARVIS VISUAL INTELLIGENCE REPORT -->
             <div class="hud-card p-4 flex flex-col space-y-3">
                 <div class="flex items-center justify-between">
-                    <div class="font-hud text-xs tracking-[0.16em] text-[#f5d061] uppercase">◈ JARVIS Intelligence Readout</div>
+                    <div class="font-hud text-xs tracking-[0.16em] text-[#f5d061] uppercase">◈ Q.U.B.I.T. Vision Readout</div>
                     <span id="vision-result-engine" class="text-[10px] font-mono-hud text-amber-300/65">READY</span>
                 </div>
 
@@ -88,7 +88,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">👤 Personal Face ID Vault (Consented Contacts — Runs Offline in Browser)</div>
-                    <p class="text-[11px] text-amber-100/60 mt-0.5">Enroll yourself (Boss) &amp; consented family/friends/team. When Live Face ID is ON, Q.U.B.I.T. recognizes them instantly like JARVIS — 100% private.</p>
+                    <p class="text-[11px] text-amber-100/60 mt-0.5">Enroll yourself (Boss) &amp; consented family/friends/team. When Live Face ID is ON, Q.U.B.I.T. recognizes them instantly — 100% private.</p>
                 </div>
                 <span id="vision-faceapi-status" class="text-[11px] font-mono-hud text-amber-300/75">Models: Standby</span>
             </div>
@@ -97,7 +97,7 @@
             <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5">
                 <input id="enroll-face-name" type="text" placeholder="Name (e.g. Boss Sobuj)" class="px-3 py-2 hud-input text-xs">
                 <input id="enroll-face-relation" type="text" placeholder="Role / Relation (e.g. Owner, Friend)" class="px-3 py-2 hud-input text-xs">
-                <input id="enroll-face-notes" type="text" placeholder="Notes JARVIS will show when recognized..." class="md:col-span-2 px-3 py-2 hud-input text-xs">
+                <input id="enroll-face-notes" type="text" placeholder="Notes Q.U.B.I.T. will show when recognized..." class="md:col-span-2 px-3 py-2 hud-input text-xs">
             </div>
             <div class="flex flex-wrap gap-2">
                 <button type="button" onclick="enrollFaceFromCamera()" class="px-4 py-2 hud-btn-primary font-hud text-xs tracking-wider uppercase">📸 ENROLL FROM LIVE CAMERA</button>
@@ -376,7 +376,7 @@
                         jarvisLastGreeted[f.id] = now;
                         api(`/api/vision/faces/${f.id}/seen`, { method: 'POST' });
                         if (typeof window.setQubitRobotMood === 'function') window.setQubitRobotMood('happy');
-                        showToast(`👁️ JARVIS Identified: ${f.name} (${bestMatchOverall.confidence}%)`, 'success');
+                        showToast(`👁️ Q.U.B.I.T. Identified: ${f.name} (${bestMatchOverall.confidence}%)`, 'success');
                         if (typeof speakText === 'function' && voiceReplyEnabled) {
                             speakText(`স্বাগতম ${f.name}! আপনাকে দেখে ভালো লাগল।`);
                         }
