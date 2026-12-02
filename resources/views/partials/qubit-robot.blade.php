@@ -320,20 +320,64 @@
         }
         scheduleNaturalBlink();
 
-        // Natural Multi-Syllable Lip-Sync Cadence While Speaking
+        // Real-Time Human Speech Lip-Sync Engine:
+        // 1) Live Web Audio API RMS energy when MP3/WAV voice plays
+        // 2) Word-boundary syllable bursts when browser SpeechSynthesis speaks
+        // 3) Natural human phrase cadence with realistic breath pauses when previewing
         let speechSyllable = 0;
+        let speechBreathUntil = 0;
+        window._qubitAudioEnergy = 0;
+        window._qubitAudioEnergyAt = 0;
+        window._qubitWordPulse = 0;
+        window._qubitWordPulseAt = 0;
+        window._qubitSpeechTone = 'warm'; // 'warm' | 'cheerful' | 'empathetic'
+
+        window.setQubitAudioEnergy = function (level) {
+            window._qubitAudioEnergy = Math.max(0, Math.min(1, Number(level) || 0));
+            window._qubitAudioEnergyAt = Date.now();
+        };
+
+        window.pulseQubitSpeechWord = function (strength = 0.85) {
+            window._qubitWordPulse = Math.max(0.35, Math.min(1, strength));
+            window._qubitWordPulseAt = Date.now();
+        };
+
+        window.setQubitSpeechTone = function (tone) {
+            window._qubitSpeechTone = tone || 'warm';
+        };
+
+        // Fallback human speech phrase rhythm (with natural pauses between clauses)
         setInterval(() => {
-            if (window._qubitCurrentMood === 'speaking') {
-                const levels = [0.12, 0.45, 0.82, 1.0, 0.65, 0.28, 0.92, 0.05];
-                speechSyllable = levels[Math.floor(Math.random() * levels.length)];
-                document.querySelectorAll('.qubit-fb-speak').forEach(el => {
-                    el.style.opacity = speechSyllable > 0.35 ? String(Math.min(1, speechSyllable)) : '0';
-                });
-            } else {
+            if (window._qubitCurrentMood !== 'speaking') {
                 speechSyllable = 0;
                 document.querySelectorAll('.qubit-fb-speak').forEach(el => el.style.opacity = '0');
+                return;
             }
-        }, 115);
+            const now = Date.now();
+            // If real audio analyser is feeding live energy, skip synthetic cadence
+            if (now - window._qubitAudioEnergyAt < 250) {
+                speechSyllable = window._qubitAudioEnergy;
+            } else if (now - window._qubitWordPulseAt < 280) {
+                // Decay smoothly after each spoken word boundary
+                const age = (now - window._qubitWordPulseAt) / 280;
+                speechSyllable = window._qubitWordPulse * (1 - age * 0.85);
+            } else {
+                // Organic human phrase rhythm with natural short breath pauses
+                if (now < speechBreathUntil) {
+                    speechSyllable = 0.02;
+                } else if (Math.random() < 0.14) {
+                    speechBreathUntil = now + 260 + Math.random() * 260;
+                    speechSyllable = 0.04;
+                } else {
+                    const levels = [0.08, 0.34, 0.62, 0.88, 0.52, 0.22, 0.94, 0.14];
+                    speechSyllable = levels[Math.floor(Math.random() * levels.length)];
+                }
+            }
+
+            document.querySelectorAll('.qubit-fb-speak').forEach(el => {
+                el.style.opacity = speechSyllable > 0.28 ? String(Math.min(1, speechSyllable)) : '0';
+            });
+        }, 90);
 
         // Compute Target Facial Parameters From Current Mood
         function updateExpressionTargets(nowSec) {
@@ -365,11 +409,35 @@
                 eyeWide = 0.12;
                 glow = 0.45;
             } else if (mood === 'speaking') {
-                talk = speechSyllable;
-                smile = 0.32 + Math.sin(nowSec * 3.1) * 0.12;
-                brow = 0.28 + Math.sin(nowSec * 4.2) * 0.22;
-                eyeWide = 0.18;
-                glow = 0.26 + speechSyllable * 0.22;
+                const nowMs = Date.now();
+                const liveLevel = (nowMs - window._qubitAudioEnergyAt < 250)
+                    ? window._qubitAudioEnergy
+                    : speechSyllable;
+                const tone = window._qubitSpeechTone || 'warm';
+
+                talk = liveLevel;
+                if (tone === 'cheerful') {
+                    smile = 0.64 + liveLevel * 0.18 + Math.sin(nowSec * 2.2) * 0.08;
+                    brow = 0.26 + liveLevel * 0.40;
+                    eyeWide = 0.12;
+                } else if (tone === 'empathetic') {
+                    smile = 0.05;
+                    brow = -0.24 + liveLevel * 0.22;
+                    eyeWide = 0.08;
+                } else {
+                    // Warm natural face-to-face human conversation
+                    smile = 0.32 + Math.sin(nowSec * 1.9) * 0.10 + liveLevel * 0.10;
+                    brow = 0.16 + liveLevel * 0.42 + Math.sin(nowSec * 2.6) * 0.10;
+                    eyeWide = 0.14 + liveLevel * 0.12;
+                }
+                // Subtle human head emphasis nod & expressive 3D posture while speaking
+                if (!mouseFresh) {
+                    exprState.targetParX = Math.sin(nowSec * 1.15) * 0.32 + exprState.autoParX * 0.35;
+                    exprState.targetParY = Math.sin(nowSec * 2.1) * 0.18 - liveLevel * 0.24;
+                    exprState.targetGazeX = Math.sin(nowSec * 0.85) * 0.22;
+                    exprState.targetGazeY = -0.05 + Math.sin(nowSec * 1.4) * 0.08;
+                }
+                glow = 0.20 + liveLevel * 0.26;
             } else if (mood === 'listening') {
                 smile = 0.36;
                 brow = 0.72;

@@ -991,6 +991,63 @@
         }
 
         let _happyResetTimer = null;
+        let _audioCtx = null;
+        let _audioAnalyser = null;
+        let _audioDataArr = null;
+        let _audioMeterRaf = null;
+
+        function detectReplySpeechTone(text) {
+            const s = String(text || '');
+            if (/(দুঃখিত|সরি|sorry|পারিনি|সমস্যা|error|ব্যর্থ|পাইনি|পেলাম না)/i.test(s)) return 'empathetic';
+            if (/(অভিনন্দন|দারুণ|আলহামদুলিল্লাহ|ভালো আছি|হাহা|স্বাগতম|চমৎকার|🎉|😊|💛|❤️|awesome|great|congrats)/i.test(s)) return 'cheerful';
+            return 'warm';
+        }
+
+        function ensureAudioLipSyncAnalyser() {
+            try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC || !currentAudio) return;
+                if (!_audioCtx) {
+                    _audioCtx = new AC();
+                    const src = _audioCtx.createMediaElementSource(currentAudio);
+                    _audioAnalyser = _audioCtx.createAnalyser();
+                    _audioAnalyser.fftSize = 256;
+                    _audioAnalyser.smoothingTimeConstant = 0.55;
+                    src.connect(_audioAnalyser);
+                    _audioAnalyser.connect(_audioCtx.destination);
+                    _audioDataArr = new Uint8Array(_audioAnalyser.frequencyBinCount);
+                }
+                if (_audioCtx.state === 'suspended') {
+                    _audioCtx.resume().catch(() => {});
+                }
+            } catch (_) {}
+        }
+
+        function startAudioLipSyncMeter() {
+            cancelAnimationFrame(_audioMeterRaf);
+            if (!_audioAnalyser || !_audioDataArr) return;
+            function pump() {
+                if (!currentAudio || currentAudio.paused || currentAudio.ended) {
+                    if (typeof window.setQubitAudioEnergy === 'function') window.setQubitAudioEnergy(0);
+                    return;
+                }
+                _audioAnalyser.getByteTimeDomainData(_audioDataArr);
+                let sumSq = 0;
+                for (let i = 0; i < _audioDataArr.length; i++) {
+                    const v = (_audioDataArr[i] - 128) / 128;
+                    sumSq += v * v;
+                }
+                const rms = Math.sqrt(sumSq / _audioDataArr.length);
+                // Map real voice loudness into smooth 0..1 lip-opening energy
+                const energy = Math.min(1, Math.max(0, (rms - 0.015) * 6.5));
+                if (typeof window.setQubitAudioEnergy === 'function') {
+                    window.setQubitAudioEnergy(energy);
+                }
+                _audioMeterRaf = requestAnimationFrame(pump);
+            }
+            _audioMeterRaf = requestAnimationFrame(pump);
+        }
+
         function flashQubitHappy(ms = 2200) {
             clearTimeout(_happyResetTimer);
             setQubitMode('happy', 'STANDBY // READY');
@@ -1005,12 +1062,20 @@
             const voice = findNaturalBanglaVoice();
             if (!voice || !spokenText) return false;
             stopAudioPlayback();
+            if (typeof window.setQubitSpeechTone === 'function') {
+                window.setQubitSpeechTone(detectReplySpeechTone(spokenText));
+            }
             const utter = new SpeechSynthesisUtterance(spokenText);
             utter.voice = voice;
             utter.lang = voice.lang || 'bn-BD';
-            utter.rate = 1.02;
-            utter.pitch = 1.0;
+            utter.rate = 0.99;
+            utter.pitch = 1.02;
             utter.onstart = () => setQubitMode('speaking', 'SPEAKING // REAL BN');
+            utter.onboundary = () => {
+                if (typeof window.pulseQubitSpeechWord === 'function') {
+                    window.pulseQubitSpeechWord(0.55 + Math.random() * 0.45);
+                }
+            };
             utter.onend = () => flashQubitHappy(2200);
             utter.onerror = () => setQubitMode('idle', 'STANDBY // READY');
             window.speechSynthesis.speak(utter);
@@ -1025,10 +1090,24 @@
             }
             if (!base64Data) return false;
             stopAudioPlayback();
+            if (typeof window.setQubitSpeechTone === 'function') {
+                window.setQubitSpeechTone(detectReplySpeechTone(spokenText));
+            }
+            ensureAudioLipSyncAnalyser();
             currentAudio.src = `data:${mimeType};base64,${base64Data}`;
-            currentAudio.onplay = () => setQubitMode('speaking', 'SPEAKING // LIVE');
-            currentAudio.onended = () => flashQubitHappy(2200);
-            currentAudio.onerror = () => setQubitMode('idle', 'STANDBY // READY');
+            currentAudio.onplay = () => {
+                setQubitMode('speaking', 'SPEAKING // LIVE');
+                startAudioLipSyncMeter();
+            };
+            currentAudio.onended = () => {
+                cancelAnimationFrame(_audioMeterRaf);
+                if (typeof window.setQubitAudioEnergy === 'function') window.setQubitAudioEnergy(0);
+                flashQubitHappy(2200);
+            };
+            currentAudio.onerror = () => {
+                cancelAnimationFrame(_audioMeterRaf);
+                setQubitMode('idle', 'STANDBY // READY');
+            };
             currentAudio.play().catch(() => {
                 showToast('Click 🔊 on the message to hear voice.', 'info');
                 setQubitMode('idle', 'STANDBY // READY');
