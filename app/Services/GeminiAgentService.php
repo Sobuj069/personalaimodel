@@ -175,6 +175,8 @@ PROMPT;
             $base .= "\n\nSaved Long-Term Memories & Knowledge Base (use `remember_note` to save new facts, `recall_memories` to search all, `forget_memory` to remove):\n{$memLines}";
         }
 
+        $base .= "\n\nFINAL OVERRIDE RULE (HIGHEST PRIORITY OVER ALL ABOVE RULES & MEMORIES): NEVER address the user as 'বস', 'Boss', 'স্যার', or 'Sir'. ALWAYS call him warmly by his name '{$ownerName}' (সবুজ) and ALWAYS use 'তুমি / তোমার / তোমাকে' (never 'আপনি / আপনার').";
+
         return $base;
     }
 
@@ -424,6 +426,9 @@ PROMPT;
             $finalText = ! empty($executedTools)
                 ? 'ডান সবুজ! তোমার কাজটা করে দিয়েছি।'
                 : 'সরি সবুজ, এখন কোনো রেসপন্স পেলাম না—আরেকবার বলবে?';
+        } else {
+            // Guarantee standalone "বস" / "Boss" salutations always become "সবুজ" (never touching words like বসা/বসবাস)
+            $finalText = (string) preg_replace('/(^|[\s,।!?\-\—"\'\(])(বস|boss)(?=[,।!?\s\-\—"\'\)]|$)/iu', '$1সবুজ', $finalText);
         }
 
         $assistantMsg = ChatMessage::create([
