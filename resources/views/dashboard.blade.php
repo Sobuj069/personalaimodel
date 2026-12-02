@@ -876,7 +876,7 @@
                     STANDBY // READY
                 </div>
                 <div class="talk-hide text-[11px] font-mono-hud text-amber-200/60 mt-1">
-                    Click me to say hi, Boss! 💛
+                    Click me to say hi, Sobuj! 💛
                 </div>
             </div>
 
@@ -1154,7 +1154,7 @@
 
         function previewSelectedVoice() {
             const v = document.getElementById('voice-select')?.value || 'Aoede';
-            speakText('আসসালামু আলাইকুম বস! আমি কিউবিট, তোমার পার্সোনাল এআই সঙ্গী। এখন থেকে আমি একদম মানুষের মতো স্বাভাবিক বাংলায় তোমার সাথে কথা বলব।', true, v);
+            speakText('আসসালামু আলাইকুম সবুজ! আমি কিউবিট, তোমার পার্সোনাল এআই সঙ্গী। এখন থেকে আমি একদম মানুষের মতো স্বাভাবিক বাংলায় তোমার সাথে কথা বলব।', true, v);
         }
 
         function formatBubbleText(raw) {
@@ -1234,7 +1234,7 @@
 
                     setMicRecordingUi('LISTENING // BANGLA LIVE');
                     pushTelemetry('Live Bangla Mic listening (bn-BD)...');
-                    showToast('Bolun Boss! Kotha shesh hole automatic send hobe.', 'info');
+                    showToast('Bolo Sobuj! Kotha shesh hole automatic send hobe.', 'info');
 
                     rec.onresult = (e) => {
                         let interim = '';

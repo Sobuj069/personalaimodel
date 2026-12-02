@@ -24,7 +24,8 @@ class BriefingService
      */
     public function build(bool $refreshExternal = true): array
     {
-        $ownerName = (string) AssistantSetting::getValue('owner_name', 'Boss');
+        $rawOwner = trim((string) AssistantSetting::getValue('owner_name', 'সবুজ'));
+        $ownerName = ($rawOwner === '' || in_array(strtolower($rawOwner), ['boss', 'owner'], true)) ? 'সবুজ' : $rawOwner;
         $todayLabel = now()->format('l, d M Y (h:i A)');
 
         if ($refreshExternal && $this->devTasks->isConfigured()) {

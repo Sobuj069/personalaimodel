@@ -830,9 +830,9 @@
             const playful = Math.random() > 0.45 ? 'happy' : 'wink';
             window.setQubitRobotMood(playful);
             const greetings = [
-                'Hehe! Ami tomar friend Q.U.B.I.T., bol ki help lagbe! 💛',
-                'Ready achi Boss! Ajke ki kaj korbo? ✨',
-                'Hi Boss! Tomar sob task ar mail ami dekhe rakhchi! 😉💛',
+                'Hehe! Ami tomar friend Q.U.B.I.T., bolo Sobuj ki help lagbe! 💛',
+                'Ready achi Sobuj! Ajke ki kaj korbo? ✨',
+                'Hi Sobuj! Tomar sob task ar mail ami dekhe rakhchi! 😉💛',
             ];
             if (typeof showToast === 'function') {
                 showToast(greetings[Math.floor(Math.random() * greetings.length)], 'info');

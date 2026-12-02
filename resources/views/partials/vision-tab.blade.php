@@ -95,7 +95,7 @@
 
             <!-- Enroll Form -->
             <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5">
-                <input id="enroll-face-name" type="text" placeholder="Name (e.g. Boss Sobuj)" class="px-3 py-2 hud-input text-xs">
+                <input id="enroll-face-name" type="text" placeholder="Name (e.g. Sobuj)" class="px-3 py-2 hud-input text-xs">
                 <input id="enroll-face-relation" type="text" placeholder="Role / Relation (e.g. Owner, Friend)" class="px-3 py-2 hud-input text-xs">
                 <input id="enroll-face-notes" type="text" placeholder="Notes Q.U.B.I.T. will show when recognized..." class="md:col-span-2 px-3 py-2 hud-input text-xs">
             </div>

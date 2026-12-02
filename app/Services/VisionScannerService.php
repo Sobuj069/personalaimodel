@@ -93,7 +93,8 @@ class VisionScannerService
 
     private function buildScannerPrompt(string $mode, string $userPrompt): string
     {
-        $ownerName = (string) AssistantSetting::getValue('owner_name', 'Boss');
+        $rawOwner = trim((string) AssistantSetting::getValue('owner_name', 'সবুজ'));
+        $ownerName = ($rawOwner === '' || in_array(strtolower($rawOwner), ['boss', 'owner'], true)) ? 'সবুজ' : $rawOwner;
         $modeHint = match ($mode) {
             'card' => 'The user is scanning a VISITING CARD / BUSINESS CARD or document. Extract every visible contact detail (name, title, company, phone, email, website) accurately into the `contact` object.',
             'landmark' => 'Focus on identifying the landmark, building, location, or historical site and give a clean canonical English `search_query` for Wikipedia/Google.',
@@ -114,7 +115,7 @@ Return ONLY valid JSON (no markdown code fences) with this exact schema:
   "subject": "Short English title of the main subject",
   "category": "product|gadget|landmark|visiting_card|document|code|food|plant|public_figure|private_person|scene",
   "search_query": "Clean canonical English search query for Wikipedia/Google (or empty string if not searchable)",
-  "summary_bn": "Warm, natural spoken Dhaka Bangla explanation for {$ownerName} (2-4 concise sentences, ALWAYS address {$ownerName} as 'তুমি / তোমার', NEVER 'আপনি / আপনার', human conversational tone)",
+  "summary_bn": "Warm, natural spoken Dhaka Bangla explanation for {$ownerName} (2-4 concise sentences, ALWAYS call him 'সবুজ' and address as 'তুমি / তোমার', NEVER 'বস/Boss' or 'আপনি / আপনার', human conversational tone)",
   "details": ["Short bullet fact 1 in Bangla or English", "Short bullet fact 2", "Short bullet fact 3"],
   "contact": {"name": "", "title": "", "company": "", "phone": "", "email": "", "website": ""}
 }
