@@ -293,6 +293,10 @@
                     <span>🧠 MEMORY VAULT</span>
                     <span id="badge-memories" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#d4af37]/60 text-[#ffe28a]">0</span>
                 </button>
+                <button data-tab="vision" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span>👁️ JARVIS VISION</span>
+                    <span id="badge-vision" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#f5d061]/60 text-[#ffe28a]">0</span>
+                </button>
                 <button data-tab="youtube" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span>▶ YOUTUBE UPLINK</span>
                     <span id="badge-youtube" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-rose-500/20 border border-rose-400/50 text-rose-300">0</span>
@@ -637,6 +641,8 @@
                     <div id="memories-list" class="space-y-3"></div>
                 </div>
             </section>
+
+            @include('partials.vision-tab')
 
             <!-- TAB 5: ALERT FEED -->
             <section id="tab-notifications" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
@@ -1418,6 +1424,9 @@
                 document.getElementById('tab-' + tab).classList.add('active');
                 if (tab === 'calendar' && !window._calendarLoaded) {
                     loadCalendarEvents();
+                }
+                if (tab === 'vision' && typeof loadKnownFaces === 'function') {
+                    loadKnownFaces();
                 }
             });
         });

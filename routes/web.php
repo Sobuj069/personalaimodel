@@ -10,6 +10,7 @@ use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\MemoryController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TelegramWebhookController;
+use App\Http\Controllers\VisionController;
 use App\Http\Controllers\YoutubeController;
 use Illuminate\Support\Facades\Route;
 
@@ -80,6 +81,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/api/devtasks/{externalId}/status', [DevTaskController::class, 'updateStatus'])->name('api.devtasks.status');
     Route::post('/api/devtasks/{externalId}/comment', [DevTaskController::class, 'comment'])->name('api.devtasks.comment');
     Route::post('/api/devtasks/{externalId}/analyze', [DevTaskController::class, 'analyze'])->name('api.devtasks.analyze');
+
+    // JARVIS Vision Scanner & Consented Personal Face ID Vault
+    Route::get('/api/vision/faces', [VisionController::class, 'listFaces'])->name('api.vision.faces.index');
+    Route::post('/api/vision/faces', [VisionController::class, 'storeFace'])->name('api.vision.faces.store');
+    Route::post('/api/vision/faces/{face}/seen', [VisionController::class, 'markSeen'])->name('api.vision.faces.seen');
+    Route::delete('/api/vision/faces/{face}', [VisionController::class, 'destroyFace'])->name('api.vision.faces.destroy');
+    Route::post('/api/vision/scan', [VisionController::class, 'scan'])->name('api.vision.scan');
+    Route::post('/api/vision/save-card', [VisionController::class, 'saveCardToMemory'])->name('api.vision.saveCard');
 
     // Settings & Integrations
     Route::post('/api/settings', [IntegrationController::class, 'saveSettings'])->name('api.settings.save');
