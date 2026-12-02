@@ -378,7 +378,7 @@
                         if (typeof window.setQubitRobotMood === 'function') window.setQubitRobotMood('happy');
                         showToast(`👁️ Q.U.B.I.T. Identified: ${f.name} (${bestMatchOverall.confidence}%)`, 'success');
                         if (typeof speakText === 'function' && voiceReplyEnabled) {
-                            speakText(`স্বাগতম ${f.name}! আপনাকে দেখে ভালো লাগল।`);
+                            speakText(`স্বাগতম ${f.name}! তোমাকে দেখে খুব ভালো লাগল।`);
                         }
                     }
                 } else {

@@ -114,7 +114,7 @@ Return ONLY valid JSON (no markdown code fences) with this exact schema:
   "subject": "Short English title of the main subject",
   "category": "product|gadget|landmark|visiting_card|document|code|food|plant|public_figure|private_person|scene",
   "search_query": "Clean canonical English search query for Wikipedia/Google (or empty string if not searchable)",
-  "summary_bn": "Warm, natural spoken Dhaka Bangla explanation for {$ownerName} (2-4 concise sentences, human conversational tone, zero robotic phrasing)",
+  "summary_bn": "Warm, natural spoken Dhaka Bangla explanation for {$ownerName} (2-4 concise sentences, ALWAYS address {$ownerName} as 'তুমি / তোমার', NEVER 'আপনি / আপনার', human conversational tone)",
   "details": ["Short bullet fact 1 in Bangla or English", "Short bullet fact 2", "Short bullet fact 3"],
   "contact": {"name": "", "title": "", "company": "", "phone": "", "email": "", "website": ""}
 }

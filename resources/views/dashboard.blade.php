@@ -1154,7 +1154,7 @@
 
         function previewSelectedVoice() {
             const v = document.getElementById('voice-select')?.value || 'Aoede';
-            speakText('আসসালামু আলাইকুম বস! আমি কিউবিট, আপনার পার্সোনাল এআই অ্যাসিস্ট্যান্ট। এখন থেকে আমি স্পষ্ট বাংলায় আপনার সাথে কথা বলব।', true, v);
+            speakText('আসসালামু আলাইকুম বস! আমি কিউবিট, তোমার পার্সোনাল এআই সঙ্গী। এখন থেকে আমি একদম মানুষের মতো স্বাভাবিক বাংলায় তোমার সাথে কথা বলব।', true, v);
         }
 
         function formatBubbleText(raw) {
