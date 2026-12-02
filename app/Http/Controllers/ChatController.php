@@ -6,6 +6,7 @@ use App\Models\ChatMessage;
 use App\Services\GeminiAgentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -53,22 +54,38 @@ class ChatController extends Controller
             $messageText = 'Analyze this attached file and summarize key points or issues.';
         }
 
-        $result = $agent->chat(
-            $messageText,
-            $data['session_id'] ?? 'default',
-            $data['mode'] ?? 'auto',
-            $attachments
-        );
+        try {
+            $result = $agent->chat(
+                $messageText,
+                $data['session_id'] ?? 'default',
+                $data['mode'] ?? 'auto',
+                $attachments
+            );
+        } catch (\Throwable $e) {
+            Log::error('QUBIT ChatController::send exception', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile().':'.$e->getLine(),
+            ]);
+
+            return response()->json([
+                'ok' => false,
+                'error' => 'Neural Core Error: '.Str::limit($e->getMessage(), 180),
+            ], 500);
+        }
 
         // Bundle instant Bangla female audio right inside /api/chat for ZERO-DELAY playback when text appears!
         if (! empty($result['ok']) && $request->boolean('include_audio', false) && ! empty($result['reply'])) {
-            $tts = $agent->synthesizeSpeech($result['reply']);
-            if (! empty($tts['ok']) && ! empty($tts['audio_base64'])) {
-                $result['audio_base64'] = $tts['audio_base64'];
-                $result['audio_mime'] = $tts['mime_type'] ?? 'audio/mpeg';
-                $result['audio_voice'] = $tts['voice'] ?? 'Qubit Bangla Female';
-                $result['audio_is_fallback'] = (bool) ($tts['is_fallback'] ?? false);
-                $result['spoken_text'] = $tts['spoken_text'] ?? $result['reply'];
+            try {
+                $tts = $agent->synthesizeSpeech($result['reply']);
+                if (! empty($tts['ok']) && ! empty($tts['audio_base64'])) {
+                    $result['audio_base64'] = $tts['audio_base64'];
+                    $result['audio_mime'] = $tts['mime_type'] ?? 'audio/mpeg';
+                    $result['audio_voice'] = $tts['voice'] ?? 'Qubit Bangla Female';
+                    $result['audio_is_fallback'] = (bool) ($tts['is_fallback'] ?? false);
+                    $result['spoken_text'] = $tts['spoken_text'] ?? $result['reply'];
+                }
+            } catch (\Throwable $e) {
+                Log::warning('QUBIT bundled TTS failed; returning text reply anyway', ['error' => $e->getMessage()]);
             }
         }
 

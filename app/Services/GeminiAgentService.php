@@ -276,10 +276,12 @@ PROMPT;
             && ! preg_match('/\b(check|summary|unread|inbox|sync|list|dekho|dekha|kono|notun|new|latest|ajker|today)\b/i', $userMessage));
         $isSpecificDevTaskAction = (bool) (preg_match('/#\d+|\b\d{2,5}\b/', $userMessage)
             && preg_match('/\b(status|update|complete|completed|progress|hold|review|comment|inspect|detail|details|mark|change|move|koro|kor)\b/i', $userMessage));
+        $looksLikeDevTaskOverride = (bool) (preg_match('/(devtask|দেব\s*তাস্ক|টাস্ক|কাজ.*(কমপ্লিট|ডান|শেষ|রিভিউ|হোল্ড|পেন্ডিং)|complete|completed)/iu', $userMessage)
+            && ! preg_match('/(gmail|email|mail|inbox|ইমেইল|মেইল)/iu', $userMessage));
 
         if (! empty($geminiMediaParts)) {
             // Skip auto web/email/devtask triggers when user uploaded an image or PDF to inspect directly
-        } elseif (($mode === 'gmail' && ! $isPureApprove) || ($mode === 'auto' && $this->shouldAutoCheckEmails($userMessage))) {
+        } elseif (($mode === 'gmail' && ! $isPureApprove && ! $looksLikeDevTaskOverride) || ($mode === 'auto' && $this->shouldAutoCheckEmails($userMessage))) {
             $emailQuery = $this->extractEmailSearchQuery($userMessage);
             $emailArgs = ['limit' => 15];
             if ($emailQuery !== null) {
@@ -292,7 +294,7 @@ PROMPT;
                 'result' => $emailRes,
             ];
             if ($lastIdx >= 0) {
-                $emailJson = json_encode($emailRes, JSON_UNESCAPED_UNICODE);
+                $emailJson = mb_substr($this->safeJsonEncode($emailRes), 0, 12000);
                 $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE GMAIL INBOX SNAPSHOT FETCHED RIGHT NOW AT {$nowLabel} — ANSWER STRICTLY FROM THIS LIVE DATA AND COMPLETELY IGNORE ANY OLDER EMAIL REPLIES IN PREVIOUS CHAT TURNS]:\n{$emailJson}";
             }
         } elseif ($mode === 'calendar' || ($mode === 'auto' && $this->shouldAutoCheckCalendar($userMessage))) {
@@ -305,7 +307,7 @@ PROMPT;
                     'result' => $calRes,
                 ];
                 if ($lastIdx >= 0) {
-                    $calJson = json_encode($calRes, JSON_UNESCAPED_UNICODE);
+                    $calJson = mb_substr($this->safeJsonEncode($calRes), 0, 12000);
                     $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE GOOGLE CALENDAR SNAPSHOT AT {$nowLabel}]:\n{$calJson}";
                 }
             } elseif ($lastIdx >= 0) {
@@ -320,7 +322,7 @@ PROMPT;
                 'result' => $briefRes,
             ];
             if ($lastIdx >= 0) {
-                $briefJson = json_encode($briefRes, JSON_UNESCAPED_UNICODE);
+                $briefJson = mb_substr($this->safeJsonEncode($briefRes), 0, 12000);
                 $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE DAILY BRIEFING DATA AT {$nowLabel} — SUMMARIZE THIS CLEANLY IN CONCISE BANGLA]:\n{$briefJson}";
             }
         } elseif (($mode === 'devtasks' && ! $isSpecificDevTaskAction) || ($mode === 'auto' && $this->shouldAutoCheckDevTasks($userMessage))) {
@@ -333,7 +335,7 @@ PROMPT;
                 'result' => $dtRes,
             ];
             if ($lastIdx >= 0) {
-                $dtJson = json_encode($dtRes, JSON_UNESCAPED_UNICODE);
+                $dtJson = mb_substr($this->safeJsonEncode($dtRes), 0, 12000);
                 $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE DEVTASK PORTAL SNAPSHOT FETCHED RIGHT NOW AT {$nowLabel} — ANSWER STRICTLY FROM THIS LIVE DATA AND COMPLETELY IGNORE OLDER DEVTASK REPLIES IN PREVIOUS CHAT TURNS]:\n{$dtJson}";
             }
         } elseif ($mode === 'status') {
@@ -344,7 +346,7 @@ PROMPT;
                 'result' => $statusRes,
             ];
             if ($lastIdx >= 0) {
-                $statusJson = json_encode($statusRes, JSON_UNESCAPED_UNICODE);
+                $statusJson = $this->safeJsonEncode($statusRes);
                 $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE SYSTEM DIAGNOSTICS AT {$nowLabel}]:\n{$statusJson}";
             }
         } elseif ($mode === 'search' || ($mode === 'auto' && $this->shouldAutoWebSearch($userMessage))) {
@@ -356,7 +358,7 @@ PROMPT;
                     'arguments' => ['query' => $searchQuery],
                     'result' => $searchRes,
                 ];
-                $factsJson = json_encode($searchRes['results'], JSON_UNESCAPED_UNICODE);
+                $factsJson = mb_substr($this->safeJsonEncode($searchRes['results']), 0, 12000);
                 if ($lastIdx >= 0) {
                     $cleanTurns[$lastIdx]['content'] .= "\n\n[VERIFIED LIVE SEARCH RESULTS FOR \"{$searchQuery}\" — ANSWER STRICTLY USING ONLY THESE LIVE FACTS, DO NOT INVENT OR CONTRADICT ANY FACT]:\n{$factsJson}";
                 }
@@ -558,7 +560,7 @@ PROMPT;
                     'role' => 'tool',
                     'tool_call_id' => $callId,
                     'name' => $name,
-                    'content' => json_encode($toolResult, JSON_UNESCAPED_UNICODE),
+                    'content' => mb_substr($this->safeJsonEncode($toolResult), 0, 12000),
                 ];
             }
         }
@@ -569,6 +571,15 @@ PROMPT;
             'tools_used' => $executedTools,
             'model' => $usedModel,
         ];
+    }
+
+    private function safeJsonEncode(mixed $data): string
+    {
+        $encoded = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+
+        return $encoded === false
+            ? '{"ok":false,"error":"Tool result could not be JSON encoded."}'
+            : $encoded;
     }
 
     /**

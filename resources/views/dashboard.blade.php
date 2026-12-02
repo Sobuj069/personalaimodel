@@ -1389,10 +1389,23 @@
                 headers['Content-Type'] = 'application/json';
                 options.body = JSON.stringify(options.body);
             }
-            const res = await fetch(url, { ...options, headers });
-            const data = await res.json().catch(() => ({ ok: false, error: 'Invalid server response' }));
-            if (!res.ok && data.ok !== false) data.ok = false;
-            return data;
+            try {
+                const res = await fetch(url, { ...options, headers });
+                if (res.status === 419) {
+                    setTimeout(() => location.reload(), 1400);
+                    return { ok: false, error: 'Session expired (419) — refreshing page...' };
+                }
+                const data = await res.json().catch(() => ({ ok: false, error: `Server timeout or invalid response (HTTP ${res.status})` }));
+                if (!res.ok) {
+                    data.ok = false;
+                    if (!data.error) {
+                        data.error = data.message || `Server Error (HTTP ${res.status})`;
+                    }
+                }
+                return data;
+            } catch (err) {
+                return { ok: false, error: 'Network/timeout error — please try again.' };
+            }
         }
 
         // Navigation Tabs
@@ -2345,6 +2358,9 @@
             document.body.classList.toggle('talk-mode', !!on);
             localStorage.setItem('qubit_talk_mode', on ? '1' : '0');
             if (on) {
+                if (typeof selectChatMode === 'function' && selectedChatMode !== 'auto') {
+                    selectChatMode('auto', false);
+                }
                 document.querySelector('.nav-btn[data-tab="chat"]')?.click();
                 document.getElementById('chat-input')?.focus();
             }
