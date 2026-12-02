@@ -427,7 +427,8 @@ PROMPT;
                 ? 'ডান সবুজ! তোমার কাজটা করে দিয়েছি।'
                 : 'সরি সবুজ, এখন কোনো রেসপন্স পেলাম না—আরেকবার বলবে?';
         } else {
-            // Guarantee standalone "বস" / "Boss" salutations always become "সবুজ" (never touching words like বসা/বসবাস)
+            // Strip "বস/Boss" immediately before "সবুজ/Sobuj" (avoid "সবুজ সবুজের"), then replace standalone "বস/Boss" with "সবুজ"
+            $finalText = (string) preg_replace('/(^|[\s,।!?\-\—"\'\(])(বস|boss)\s+(?=সবুজ|sobuj)/iu', '$1', $finalText);
             $finalText = (string) preg_replace('/(^|[\s,।!?\-\—"\'\(])(বস|boss)(?=[,।!?\s\-\—"\'\)]|$)/iu', '$1সবুজ', $finalText);
         }
 

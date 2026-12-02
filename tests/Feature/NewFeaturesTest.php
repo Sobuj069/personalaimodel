@@ -358,7 +358,7 @@ class NewFeaturesTest extends TestCase
             ->assertJsonPath('ok', true)
             ->assertJsonPath('model', 'ollama:qubit-bangla')
             ->assertJsonPath('model_label', 'QUBIT-BANGLA LOCAL')
-            ->assertJsonPath('reply', 'আমি Q.U.B.I.T., বস সবুজের নিজস্ব অফলাইন বাংলা এআই মডেল।');
+            ->assertJsonPath('reply', 'আমি Q.U.B.I.T., সবুজের নিজস্ব অফলাইন বাংলা এআই মডেল।');
 
         Http::assertSent(fn ($req) => $req->url() === 'http://127.0.0.1:11434/api/chat'
             && ($req->data()['model'] ?? '') === 'qubit-bangla');
