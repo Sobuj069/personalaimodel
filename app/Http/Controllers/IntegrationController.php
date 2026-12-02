@@ -35,6 +35,7 @@ class IntegrationController extends Controller
             'briefing_enabled' => ['nullable', 'boolean'],
             'briefing_time' => ['nullable', 'regex:/^\d{2}:\d{2}$/'],
             'ollama_url' => ['nullable', 'url', 'max:250'],
+            'google_maps_api_key' => ['nullable', 'string', 'max:300'],
         ]);
 
         if (isset($data['owner_name'])) {
@@ -88,6 +89,9 @@ class IntegrationController extends Controller
         }
         if (! empty($data['ollama_url'])) {
             AssistantSetting::setValue('ollama_url', rtrim(trim($data['ollama_url']), '/'));
+        }
+        if (! empty($data['google_maps_api_key']) && strlen(trim($data['google_maps_api_key'])) >= 20) {
+            AssistantSetting::setValue('google_maps_api_key', trim($data['google_maps_api_key']), true);
         }
 
         return response()->json(['ok' => true, 'message' => 'Settings saved securely!']);

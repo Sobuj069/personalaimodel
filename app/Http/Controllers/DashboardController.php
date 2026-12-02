@@ -13,6 +13,7 @@ use App\Models\YoutubeUpload;
 use App\Services\DevTaskService;
 use App\Services\GeminiAgentService;
 use App\Services\GoogleIntegrationService;
+use App\Services\GoogleMapsService;
 use App\Services\TelegramService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
@@ -24,6 +25,7 @@ class DashboardController extends Controller
         GoogleIntegrationService $google,
         TelegramService $telegram,
         DevTaskService $devTasks,
+        GoogleMapsService $maps,
     ): View {
         // Ensure a cron secret exists for free external ping services like cron-job.org
         $cronToken = AssistantSetting::getValue('cron_secret_token');
@@ -56,6 +58,7 @@ class DashboardController extends Controller
             'briefingEnabled' => AssistantSetting::getValue('briefing_enabled', '0') === '1',
             'briefingTime' => AssistantSetting::getValue('briefing_time', '09:00'),
             'ollamaUrl' => $gemini->getOllamaUrl(),
+            'googleMapsConfigured' => $maps->isConfigured(),
         ]);
     }
 

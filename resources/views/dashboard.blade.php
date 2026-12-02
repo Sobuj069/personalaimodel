@@ -751,6 +751,24 @@
 
                         <div class="hud-card p-5 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">🗺️ Google Maps API (Places, Live Traffic &amp; Directions)</div>
+                                <span class="text-[10px] font-mono-hud px-2 py-0.5 border {{ $googleMapsConfigured ? 'border-emerald-400/50 bg-emerald-950/40 text-emerald-300' : 'border-[#d4af37]/40 bg-[#d4af37]/10 text-[#ffe28a]' }}">
+                                    {{ $googleMapsConfigured ? 'GOOGLE MAPS LINKED' : 'FREE OSM MODE (ADD KEY FOR LIVE TRAFFIC)' }}
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
+                                <div>
+                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">GOOGLE MAPS API KEY (AIza...)</label>
+                                    <input name="google_maps_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="{{ $googleMapsConfigured ? 'Configured — click only to replace' : 'Paste AIza... key from Google Cloud Console' }}" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                </div>
+                                <div class="text-[11px] font-mono-hud text-amber-200/70 bg-[#090704]/70 border border-[#d4af37]/20 px-3 py-2">
+                                    Enable <strong class="text-[#ffe28a]">Places API (New)</strong> + <strong class="text-[#ffe28a]">Directions API</strong> in Google Cloud Console. Without a key, free OpenStreetMap/OSRM fallback still works!
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="hud-card p-5 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">◈ Telegram Remote Relay</div>
                                 <div class="flex gap-2">
                                     <button type="button" onclick="detectTelegramChat()" class="text-xs font-mono-hud px-3 py-1.5 hud-btn">AUTO-DETECT ID</button>

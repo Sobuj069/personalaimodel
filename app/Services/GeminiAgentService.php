@@ -60,6 +60,7 @@ class GeminiAgentService
         private TaskRunnerService $taskRunner,
         private WebSearchService $webSearch,
         private BriefingService $briefing,
+        private GoogleMapsService $maps,
     ) {}
 
     public function getApiKey(): ?string
@@ -1815,6 +1816,33 @@ PROMPT;
             ],
             [
                 'type' => 'function',
+                'name' => 'search_places',
+                'description' => 'Search Google Maps for nearby places, restaurants, hospitals, ATMs, shops, landmarks, or exact locations with ratings, addresses, and clickable Google Maps links.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'query' => ['type' => 'string', 'description' => 'Place or category to find in clean English (e.g., "best biryani restaurant", "hospital", "Bashundhara City")'],
+                        'location' => ['type' => 'string', 'description' => 'Optional area or city name (e.g., "Savar, Dhaka", "Dhanmondi", "Khulna")'],
+                    ],
+                    'required' => ['query'],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'name' => 'get_directions',
+                'description' => 'Get route distance, live traffic travel time, and a Google Maps navigation link between two locations.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'origin' => ['type' => 'string', 'description' => 'Starting place (e.g., "Savar, Dhaka")'],
+                        'destination' => ['type' => 'string', 'description' => 'Destination place (e.g., "Gulshan 2, Dhaka")'],
+                        'mode' => ['type' => 'string', 'enum' => ['driving', 'walking', 'transit', 'bicycling'], 'description' => 'Travel mode (default: driving)'],
+                    ],
+                    'required' => ['origin', 'destination'],
+                ],
+            ],
+            [
+                'type' => 'function',
                 'name' => 'get_current_datetime',
                 'description' => 'Get the exact verified live local date, day of week, month, year, time, and timezone right now.',
                 'parameters' => [
@@ -1942,6 +1970,16 @@ PROMPT;
                 'add_devtask_comment' => $this->toolAddDevTaskComment($args),
                 'queue_antigravity_plan' => $this->toolQueueAntigravityPlan($args),
                 'search_web' => $this->toolSearchWeb($args),
+                'search_places' => $this->maps->searchPlaces(
+                    (string) ($args['query'] ?? ''),
+                    isset($args['location']) ? (string) $args['location'] : null,
+                    5
+                ),
+                'get_directions' => $this->maps->getDirections(
+                    (string) ($args['origin'] ?? ''),
+                    (string) ($args['destination'] ?? ''),
+                    (string) ($args['mode'] ?? 'driving')
+                ),
                 'get_current_datetime' => $this->toolGetCurrentDatetime(),
                 'get_system_status' => $this->toolGetSystemStatus(),
                 'list_calendar_events' => $this->toolListCalendarEvents($args),
