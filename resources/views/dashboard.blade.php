@@ -234,6 +234,11 @@
                 class="text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#f5d061]/60 bg-[#f5d061]/15 text-[#ffe594] hover:bg-[#f5d061]/30 transition items-center gap-1.5">
                 ✕ <span class="hidden sm:inline">EXIT TALK</span>
             </button>
+            <button id="agy-runner-btn" type="button" onclick="toggleAgyRunner()" title="Enable/Disable 5-min Antigravity Plan Runner (saves AI credits when OFF)"
+                class="talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border transition flex items-center gap-1.5 {{ $antigravityRunnerEnabled ? 'border-emerald-400/60 bg-emerald-950/50 text-emerald-300 hover:bg-emerald-900/50' : 'border-[#d4af37]/30 bg-[#0c0904]/80 text-amber-200/60 hover:border-[#f5d061]/60 hover:text-[#ffe28a]' }}">
+                <span>🚀</span>
+                <span id="agy-runner-label">{{ $antigravityRunnerEnabled ? 'AGY: ON' : 'AGY: OFF' }}</span>
+            </button>
             <button id="talk-mode-btn" type="button" onclick="setTalkMode(true)" title="Talk Mode — only robot & chat"
                 class="talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#d4af37]/40 bg-[#d4af37]/10 text-[#ffe28a] hover:bg-[#d4af37]/25 transition flex items-center gap-1.5">
                 🤖 <span class="hidden sm:inline">TALK MODE</span>
@@ -1470,6 +1475,7 @@
         function renderAll() {
             if (!state) return;
             document.getElementById('sidebar-model').textContent = state.status.model_label || 'QUBIT-v3.5 TURBO';
+            if (typeof updateAgyRunnerButton === 'function') updateAgyRunnerButton(!!state.status?.antigravity_runner_enabled);
             setBadge('badge-devtasks', state.stats.devtask_active || 0);
             setBadge('badge-tasks', state.stats.pending_tasks + state.stats.awaiting_approval);
             setBadge('badge-emails', state.stats.unread_emails);
@@ -2379,6 +2385,27 @@
 
         loadState();
         setInterval(loadState, 20000);
+
+        function updateAgyRunnerButton(enabled) {
+            const btn = document.getElementById('agy-runner-btn');
+            const lbl = document.getElementById('agy-runner-label');
+            if (!btn || !lbl) return;
+            lbl.textContent = enabled ? 'AGY: ON' : 'AGY: OFF';
+            btn.className = 'talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border transition flex items-center gap-1.5 ' + (enabled
+                ? 'border-emerald-400/60 bg-emerald-950/50 text-emerald-300 hover:bg-emerald-900/50'
+                : 'border-[#d4af37]/30 bg-[#0c0904]/80 text-amber-200/60 hover:border-[#f5d061]/60 hover:text-[#ffe28a]');
+        }
+
+        async function toggleAgyRunner() {
+            const res = await api('/api/antigravity/toggle', { method: 'POST' });
+            if (res.ok) {
+                updateAgyRunnerButton(!!res.enabled);
+                showToast(res.message || (res.enabled ? 'AGY Runner ON' : 'AGY Runner OFF'), res.enabled ? 'success' : 'info');
+                pushTelemetry('Antigravity Runner: ' + (res.enabled ? 'ENABLED' : 'PAUSED (0 credits)'));
+            } else {
+                showToast(res.error || 'Could not toggle Antigravity Runner', 'error');
+            }
+        }
 
         // TALK MODE: hide all panels, keep only robot + conversation
         function setTalkMode(on) {

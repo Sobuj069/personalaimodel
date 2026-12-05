@@ -92,6 +92,7 @@ Route::middleware('auth')->group(function () {
 
     // Settings & Integrations
     Route::post('/api/settings', [IntegrationController::class, 'saveSettings'])->name('api.settings.save');
+    Route::post('/api/antigravity/toggle', [IntegrationController::class, 'toggleAntigravityRunner'])->name('api.antigravity.toggle');
     Route::post('/api/integrations/telegram/test', [IntegrationController::class, 'testTelegram'])->name('api.telegram.test');
     Route::post('/api/integrations/telegram/detect-chat', [IntegrationController::class, 'detectTelegramChatId'])->name('api.telegram.detect');
     Route::get('/integrations/google/connect', [IntegrationController::class, 'googleRedirect'])->name('google.connect');

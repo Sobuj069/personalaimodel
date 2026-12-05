@@ -1804,6 +1804,18 @@ PROMPT;
             ],
             [
                 'type' => 'function',
+                'name' => 'toggle_antigravity_runner',
+                'description' => 'Enable or disable the 5-minute Antigravity Plan Runner bridge so it only checks & consumes credits when explicitly enabled from Q.U.B.I.T.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'enabled' => ['type' => 'boolean', 'description' => 'true to enable 5-minute Antigravity checking, false to disable it and save AI credits'],
+                    ],
+                    'required' => ['enabled'],
+                ],
+            ],
+            [
+                'type' => 'function',
                 'name' => 'search_web',
                 'description' => 'Search live Google News, Web results, Wikipedia, and live Weather for real-time up-to-date answers to any user question.',
                 'parameters' => [
@@ -1969,6 +1981,7 @@ PROMPT;
                 'update_devtask_status' => $this->toolUpdateDevTaskStatus($args),
                 'add_devtask_comment' => $this->toolAddDevTaskComment($args),
                 'queue_antigravity_plan' => $this->toolQueueAntigravityPlan($args),
+                'toggle_antigravity_runner' => $this->toolToggleAntigravityRunner($args),
                 'search_web' => $this->toolSearchWeb($args),
                 'search_places' => $this->maps->searchPlaces(
                     (string) ($args['query'] ?? ''),
@@ -2346,12 +2359,31 @@ PROMPT;
             ],
         ]);
 
+        $runnerEnabled = AssistantSetting::getValue('antigravity_runner_enabled', '0') === '1';
+
         return [
             'ok' => true,
             'plan_id' => $task->id,
             'title' => $task->title,
             'status' => 'queued_for_antigravity',
-            'message' => 'Plan queued! Antigravity automation will execute it on the next 30-min cycle and notify you on Telegram.',
+            'runner_enabled' => $runnerEnabled,
+            'message' => $runnerEnabled
+                ? 'Plan queued! Antigravity runner is ON and will execute it within 5 minutes.'
+                : 'Plan queued! Note: Antigravity runner is currently OFF to save credits — turn on AGY RUNNER in Q.U.B.I.T. (or tell me to turn it on) to execute it.',
+        ];
+    }
+
+    private function toolToggleAntigravityRunner(array $args): array
+    {
+        $enabled = (bool) ($args['enabled'] ?? false);
+        AssistantSetting::setValue('antigravity_runner_enabled', $enabled ? '1' : '0');
+
+        return [
+            'ok' => true,
+            'runner_enabled' => $enabled,
+            'message' => $enabled
+                ? 'Antigravity 5-min Runner চালু করে দিয়েছি!'
+                : 'Antigravity 5-min Runner বন্ধ করে দিয়েছি — আর কোনো বাড়তি ক্রেডিট কাটবে না!',
         ];
     }
 

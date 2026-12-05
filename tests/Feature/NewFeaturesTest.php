@@ -568,4 +568,42 @@ class NewFeaturesTest extends TestCase
             return str_contains((string) $inputJson, '0 LIVE RESULTS FOUND. DO NOT GUESS OR FABRICATE FACTS, NAMES, OR DATES');
         });
     }
+
+    public function test_antigravity_runner_toggle_gates_plans_endpoint_to_save_credits(): void
+    {
+        $user = User::factory()->create();
+        AssistantSetting::setValue('antigravity_bridge_token', 'test_agy_token_123');
+
+        AssistantTask::create([
+            'title' => 'Queued Code Edit',
+            'description' => 'Update footer text',
+            'type' => 'antigravity_plan',
+            'priority' => 'high',
+            'status' => 'pending',
+            'requires_approval' => false,
+        ]);
+
+        // Default OFF -> returns runner_enabled=false and count=0 (saves AI credits!)
+        $this->getJson('/api/antigravity/plans?token=test_agy_token_123')
+            ->assertOk()
+            ->assertJsonPath('runner_enabled', false)
+            ->assertJsonPath('count', 0);
+
+        // Toggle ON from Q.U.B.I.T. dashboard
+        $this->actingAs($user)->postJson('/api/antigravity/toggle', ['enabled' => true])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('enabled', true);
+
+        // Now returns runner_enabled=true and count=1
+        $this->getJson('/api/antigravity/plans?token=test_agy_token_123')
+            ->assertOk()
+            ->assertJsonPath('runner_enabled', true)
+            ->assertJsonPath('count', 1);
+
+        // Toggle back OFF
+        $this->actingAs($user)->postJson('/api/antigravity/toggle')
+            ->assertOk()
+            ->assertJsonPath('enabled', false);
+    }
 }

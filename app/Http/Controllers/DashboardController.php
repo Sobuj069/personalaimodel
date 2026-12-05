@@ -59,6 +59,7 @@ class DashboardController extends Controller
             'briefingTime' => AssistantSetting::getValue('briefing_time', '09:00'),
             'ollamaUrl' => $gemini->getOllamaUrl(),
             'googleMapsConfigured' => $maps->isConfigured(),
+            'antigravityRunnerEnabled' => AssistantSetting::getValue('antigravity_runner_enabled', '0') === '1',
         ]);
     }
 
@@ -82,6 +83,7 @@ class DashboardController extends Controller
                 'briefing_enabled' => AssistantSetting::getValue('briefing_enabled', '0') === '1',
                 'briefing_time' => AssistantSetting::getValue('briefing_time', '09:00'),
                 'briefing_last_sent_date' => AssistantSetting::getValue('briefing_last_sent_date'),
+                'antigravity_runner_enabled' => AssistantSetting::getValue('antigravity_runner_enabled', '0') === '1',
             ],
             'stats' => [
                 'pending_tasks' => AssistantTask::whereIn('status', ['pending', 'scheduled'])->count(),

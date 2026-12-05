@@ -188,10 +188,36 @@ class IntegrationController extends Controller
         return $cronToken !== '' && hash_equals($cronToken, $provided);
     }
 
+    public function toggleAntigravityRunner(Request $request): JsonResponse
+    {
+        $current = AssistantSetting::getValue('antigravity_runner_enabled', '0') === '1';
+        $next = $request->has('enabled') ? $request->boolean('enabled') : ! $current;
+
+        AssistantSetting::setValue('antigravity_runner_enabled', $next ? '1' : '0');
+
+        return response()->json([
+            'ok' => true,
+            'enabled' => $next,
+            'message' => $next
+                ? 'Antigravity 5-min Runner ENABLED — queued plans will now run automatically.'
+                : 'Antigravity 5-min Runner DISABLED — 0 AI credits will be used until you enable it again.',
+        ]);
+    }
+
     public function antigravityPlans(Request $request): JsonResponse
     {
         if (! $this->verifyAntigravityToken($request)) {
             return response()->json(['ok' => false, 'error' => 'Unauthorized bridge token'], 403);
+        }
+
+        $runnerEnabled = AssistantSetting::getValue('antigravity_runner_enabled', '0') === '1';
+        if (! $runnerEnabled) {
+            return response()->json([
+                'ok' => true,
+                'runner_enabled' => false,
+                'count' => 0,
+                'plans' => [],
+            ]);
         }
 
         $plans = AssistantTask::query()
@@ -206,6 +232,7 @@ class IntegrationController extends Controller
 
         return response()->json([
             'ok' => true,
+            'runner_enabled' => true,
             'count' => $plans->count(),
             'plans' => $plans,
         ]);
