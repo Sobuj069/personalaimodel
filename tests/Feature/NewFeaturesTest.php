@@ -572,7 +572,7 @@ class NewFeaturesTest extends TestCase
     public function test_antigravity_runner_toggle_gates_plans_endpoint_to_save_credits(): void
     {
         $user = User::factory()->create();
-        AssistantSetting::setValue('antigravity_bridge_token', 'test_agy_token_123');
+        config(['services.antigravity.bridge_token' => 'test_agy_token_123']);
 
         AssistantTask::create([
             'title' => 'Queued Code Edit',
