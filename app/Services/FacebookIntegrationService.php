@@ -317,82 +317,100 @@ class FacebookIntegrationService
             $meta = $metaResp->successful() ? ($metaResp->json() ?? []) : [];
             $durationSec = isset($meta['length']) ? (int) round((float) $meta['length']) : null;
 
-            $insResp = Http::withOptions(['force_ip_resolve' => 'v4'])
-                ->timeout(20)
-                ->get("{$base}/{$videoId}/video_insights", [
-                    'metric' => implode(',', [
-                        'total_video_views',
-                        'total_video_avg_time_watched',
-                        'total_video_view_total_time',
-                        'total_video_10s_views',
-                        'total_video_complete_views',
-                        'total_video_retention_graph',
-                        'total_video_reactions_by_type_total',
-                        'fb_reels_total_plays',
-                        'fb_reels_replay_count',
-                        'blue_reels_play_count',
+            $reelMetrics = [
+                'fb_reels_total_plays',
+                'fb_reels_replay_count',
+                'blue_reels_play_count',
+                'post_video_avg_time_watched',
+                'post_video_view_time',
+                'post_video_retention_graph',
+                'post_video_likes_by_reaction_type',
+                'post_video_followers',
+                'post_video_social_actions',
+            ];
+            $videoMetrics = [
+                'total_video_views',
+                'total_video_avg_time_watched',
+                'total_video_view_total_time',
+                'total_video_10s_views',
+                'total_video_complete_views',
+                'total_video_retention_graph',
+                'total_video_reactions_by_type_total',
+            ];
+            $allCandidates = array_merge($reelMetrics, $videoMetrics);
+
+            // Query Reel metrics & standard Video metrics separately in parallel so a Reel never fails because of a Video-only metric (and vice versa)
+            $batchResps = Http::pool(fn ($pool) => [
+                $pool->as('reel')
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->timeout(20)
+                    ->get("{$base}/{$videoId}/video_insights", [
+                        'metric' => implode(',', $reelMetrics),
+                        'access_token' => $token,
                     ]),
-                    'access_token' => $token,
-                ]);
+                $pool->as('video')
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->timeout(20)
+                    ->get("{$base}/{$videoId}/video_insights", [
+                        'metric' => implode(',', $videoMetrics),
+                        'access_token' => $token,
+                    ]),
+            ]);
 
             $warnings = [];
             $metrics = [];
-            if ($insResp->successful()) {
-                foreach ($insResp->json('data', []) as $row) {
-                    $metrics[$row['name'] ?? ''] = $row['values'][0]['value'] ?? null;
-                }
-            } else {
-                $status = $insResp->status();
-                $errMsg = $insResp->json('error.message') ?? 'Permission missing';
-                $errLower = strtolower($errMsg);
-                if ($status === 400 && (str_contains($errMsg, '#100') || str_contains($errLower, 'valid insights metric'))) {
-                    // Fallback: query metrics individually so one deprecated/video-type metric never blocks the rest
-                    $candidateMetrics = [
-                        'total_video_views',
-                        'total_video_avg_time_watched',
-                        'total_video_view_total_time',
-                        'total_video_10s_views',
-                        'total_video_complete_views',
-                        'total_video_retention_graph',
-                        'total_video_reactions_by_type_total',
-                        'fb_reels_total_plays',
-                        'fb_reels_replay_count',
-                        'blue_reels_play_count',
-                    ];
-                    $poolResps = Http::pool(fn ($pool) => collect($candidateMetrics)->mapWithKeys(fn ($m) => [
-                        $m => $pool->as($m)
-                            ->withOptions(['force_ip_resolve' => 'v4'])
-                            ->timeout(12)
-                            ->get("{$base}/{$videoId}/video_insights", [
-                                'metric' => $m,
-                                'access_token' => $token,
-                            ]),
-                    ])->all());
-                    $firstErr = null;
-                    foreach ($poolResps as $mName => $mResp) {
-                        if ($mResp && ! ($mResp instanceof \Throwable) && $mResp->successful()) {
-                            foreach ($mResp->json('data', []) as $row) {
-                                $metrics[$row['name'] ?? $mName] = $row['values'][0]['value'] ?? null;
-                            }
-                        } elseif (! $firstErr && $mResp && ! ($mResp instanceof \Throwable)) {
-                            $firstErr = $mResp->json('error.message') ?? null;
-                        }
+            $permMissing = false;
+            $retryIndividual = [];
+
+            foreach (['reel' => $reelMetrics, 'video' => $videoMetrics] as $group => $list) {
+                $r = $batchResps[$group] ?? null;
+                if ($r && ! ($r instanceof \Throwable) && $r->successful()) {
+                    foreach ($r->json('data', []) as $row) {
+                        $metrics[$row['name'] ?? ''] = $row['values'][0]['value'] ?? null;
                     }
-                    if (empty($metrics)) {
-                        $warnings[] = str_contains(strtolower((string) $firstErr), 'read_insights') || str_contains((string) $firstErr, '#200') || str_contains((string) $firstErr, '#10')
-                            ? 'Add "read_insights" permission to your Meta Page Token (Extend -> me/accounts) to unlock Watch Time, Retention Drop-Off Curve, Replays & Reactions Breakdown!'
-                            : 'Deep Insights: '.($firstErr ?: $errMsg);
+                } elseif ($r && ! ($r instanceof \Throwable)) {
+                    $status = $r->status();
+                    $errMsg = (string) ($r->json('error.message') ?? '');
+                    $errLower = strtolower($errMsg);
+                    if ($status === 403 || str_contains($errLower, 'read_insights') || str_contains($errMsg, '#200') || str_contains($errMsg, '#10')) {
+                        $permMissing = true;
+                    } else {
+                        $retryIndividual = array_merge($retryIndividual, $list);
                     }
-                } else {
-                    $warnings[] = ($status === 403 || str_contains($errLower, 'read_insights') || str_contains($errMsg, '#200') || str_contains($errMsg, '#10'))
-                        ? 'Add "read_insights" permission to your Meta Page Token (Extend -> me/accounts) to unlock Watch Time, Retention Drop-Off Curve, Replays & Reactions Breakdown!'
-                        : "Deep Insights: {$errMsg}";
                 }
             }
 
-            // Build normalized retention curve from Meta's second-by-second/interval map
+            if (! empty($retryIndividual)) {
+                $poolResps = Http::pool(fn ($pool) => collect($retryIndividual)->mapWithKeys(fn ($m) => [
+                    $m => $pool->as($m)
+                        ->withOptions(['force_ip_resolve' => 'v4'])
+                        ->timeout(12)
+                        ->get("{$base}/{$videoId}/video_insights", [
+                            'metric' => $m,
+                            'access_token' => $token,
+                        ]),
+                ])->all());
+                foreach ($poolResps as $mName => $mResp) {
+                    if ($mResp && ! ($mResp instanceof \Throwable) && $mResp->successful()) {
+                        foreach ($mResp->json('data', []) as $row) {
+                            $metrics[$row['name'] ?? $mName] = $row['values'][0]['value'] ?? null;
+                        }
+                    } elseif ($mResp && ! ($mResp instanceof \Throwable)) {
+                        $errMsg = (string) ($mResp->json('error.message') ?? '');
+                        if ($mResp->status() === 403 || str_contains(strtolower($errMsg), 'read_insights')) {
+                            $permMissing = true;
+                        }
+                    }
+                }
+            }
+
+            if (empty($metrics) && $permMissing) {
+                $warnings[] = 'Add "read_insights" permission to your Meta Page Token (Extend -> me/accounts) to unlock Watch Time, Retention Drop-Off Curve, Replays & Reactions Breakdown!';
+            }
+
+            // Build normalized retention curve from Meta's Reel OR Video retention graph
             $curve = [];
-            $rawGraph = $metrics['total_video_retention_graph'] ?? null;
+            $rawGraph = $metrics['post_video_retention_graph'] ?? $metrics['total_video_retention_graph'] ?? null;
             if (is_array($rawGraph) && ! empty($rawGraph)) {
                 $points = [];
                 $keys = array_keys($rawGraph);
@@ -414,16 +432,34 @@ class FacebookIntegrationService
                 }
             }
 
-            $avgWatchMs = $metrics['total_video_avg_time_watched'] ?? null;
-            $totalWatchMs = $metrics['total_video_view_total_time'] ?? null;
+            $avgWatchMs = $metrics['post_video_avg_time_watched'] ?? $metrics['total_video_avg_time_watched'] ?? null;
+            $totalWatchMs = $metrics['post_video_view_time'] ?? $metrics['total_video_view_total_time'] ?? null;
             $views = (int) ($metrics['fb_reels_total_plays'] ?? $metrics['total_video_views'] ?? $meta['views'] ?? 0);
             $reach = (int) ($metrics['blue_reels_play_count'] ?? 0);
             $replays = (int) ($metrics['fb_reels_replay_count'] ?? 0);
             $complete = (int) ($metrics['total_video_complete_views'] ?? 0);
             $completionRate = ($views > 0 && $complete > 0) ? round(($complete / $views) * 100, 1) : null;
 
-            $reactionsBreakdown = is_array($metrics['total_video_reactions_by_type_total'] ?? null)
-                ? $metrics['total_video_reactions_by_type_total']
+            // Compute avg watch seconds from totalWatchMs / views if Meta omitted the direct avg field
+            $avgWatchSec = null;
+            if ($avgWatchMs !== null && is_numeric($avgWatchMs) && (float) $avgWatchMs > 0) {
+                $avgWatchSec = round(((float) $avgWatchMs) / 1000, 1);
+            } elseif ($totalWatchMs !== null && is_numeric($totalWatchMs) && (float) $totalWatchMs > 0 && $views > 0) {
+                $avgWatchSec = round(((float) $totalWatchMs) / 1000 / $views, 1);
+            }
+
+            $reactionsBreakdown = $metrics['post_video_likes_by_reaction_type']
+                ?? $metrics['total_video_reactions_by_type_total']
+                ?? null;
+            if (! is_array($reactionsBreakdown) || empty($reactionsBreakdown)) {
+                $reactionsBreakdown = null;
+            }
+
+            $socialActions = is_array($metrics['post_video_social_actions'] ?? null)
+                ? $metrics['post_video_social_actions']
+                : [];
+            $followersGained = isset($metrics['post_video_followers']) && is_numeric($metrics['post_video_followers'])
+                ? (int) $metrics['post_video_followers']
                 : null;
 
             return [
@@ -437,11 +473,14 @@ class FacebookIntegrationService
                 'replays' => $replays,
                 'views_10s' => (int) ($metrics['total_video_10s_views'] ?? 0),
                 'complete_views' => $complete,
-                'avg_watch_seconds' => $avgWatchMs !== null ? round(((float) $avgWatchMs) / 1000, 1) : null,
+                'followers_gained' => $followersGained,
+                'social_actions' => $socialActions,
+                'avg_watch_seconds' => $avgWatchSec,
                 'total_watch_seconds' => $totalWatchMs !== null ? (int) round(((float) $totalWatchMs) / 1000) : null,
                 'completion_rate' => $completionRate,
                 'likes' => (int) ($meta['likes']['summary']['total_count'] ?? 0),
                 'comments' => (int) ($meta['comments']['summary']['total_count'] ?? 0),
+                'metrics_keys' => array_keys($metrics),
                 'daily' => [],
                 'retention_curve' => $curve,
                 'drop_off' => SocialAnalyticsStoreService::detectDropOff($curve, $durationSec),

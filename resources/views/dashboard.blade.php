@@ -3328,6 +3328,16 @@
                     <td class="py-2 px-3 text-right text-white/70">${fmtSec(h.avg_watch_seconds)}</td>
                 </tr>`).join('');
 
+            const extraPills = [];
+            if (res.replays) extraPills.push(`<span class="px-2.5 py-1 rounded-full bg-[#2e89ff]/15 border border-[#2e89ff]/35 text-[#7bb8ff]">🔁 Replays: ${fmtNum(res.replays)}</span>`);
+            if (res.total_watch_seconds) extraPills.push(`<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300">⏱ Watch time: ${(res.total_watch_seconds / 3600).toFixed(1)}h</span>`);
+            if (res.followers_gained !== null && res.followers_gained !== undefined) extraPills.push(`<span class="px-2.5 py-1 rounded-full bg-purple-500/15 border border-purple-500/35 text-purple-300">➕ Followers: +${fmtNum(res.followers_gained)}</span>`);
+            if (res.social_actions && typeof res.social_actions === 'object') {
+                if (res.social_actions.SHARE) extraPills.push(`<span class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-white/90">↗ Shares: ${fmtNum(res.social_actions.SHARE)}</span>`);
+                if (res.social_actions.COMMENT) extraPills.push(`<span class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-white/90">💬 Comments: ${fmtNum(res.social_actions.COMMENT)}</span>`);
+            }
+            const extraHtml = extraPills.length ? `<div class="flex flex-wrap gap-2 text-[11px] font-medium">${extraPills.join('')}</div>` : '';
+
             content.innerHTML = `
                 ${warnHtml}
                 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
@@ -3338,6 +3348,7 @@
                     <div class="rounded-xl bg-[#242424] border border-white/10 p-3.5"><div class="text-[11px] text-[#aaa]">Avg watch</div><div class="text-xl font-bold text-emerald-300 mt-0.5">${fmtSec(res.avg_watch_seconds)}</div></div>
                     <div class="rounded-xl bg-[#242424] border border-white/10 p-3.5"><div class="text-[11px] text-[#aaa]">Duration</div><div class="text-xl font-bold text-white mt-0.5">${fmtSec(res.duration_seconds)} ${res.completion_rate ? `<span class="text-xs text-emerald-300">(${res.completion_rate}%)</span>` : ''}</div></div>
                 </div>
+                ${extraHtml}
                 ${dropHtml}
                 <div class="rounded-xl bg-[#212121] border border-white/10 p-4 space-y-2">
                     <div class="text-xs font-semibold text-white">Audience retention curve</div>
