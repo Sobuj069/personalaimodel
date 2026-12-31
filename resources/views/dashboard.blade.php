@@ -306,6 +306,9 @@
                     <span>▶ YOUTUBE UPLINK</span>
                     <span id="badge-youtube" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-rose-500/20 border border-rose-400/50 text-rose-300">0</span>
                 </button>
+                <button data-tab="analytics" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span>📊 SOCIAL ANALYTICS</span>
+                </button>
                 <button data-tab="notifications" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span>◎ ALERT FEED</span>
                     <span id="badge-notifs" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#f5d061] text-[#0b0803] font-bold">0</span>
@@ -585,6 +588,70 @@
                     <div class="lg:col-span-7 space-y-3">
                         <div class="text-xs font-hud tracking-widest text-[#f5d061] uppercase">// Active Upload Manifest</div>
                         <div id="youtube-list" class="space-y-3"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4C: SOCIAL ANALYTICS (YOUTUBE + FACEBOOK) -->
+            <section id="tab-analytics" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
+                <div class="px-5 py-3 border-b border-[#d4af37]/20 bg-[#0e0b06]/75 shrink-0 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Social Analytics Command (YouTube + Facebook)</h2>
+                        <p class="text-xs text-amber-100/60">Live views, likes, reactions, comments &amp; shares across Deshi Buzz BD.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="analytics-updated" class="text-[10px] font-mono-hud text-amber-200/60"></span>
+                        <button type="button" id="analytics-refresh-btn" onclick="loadSocialAnalytics(true)" class="px-3.5 py-1.5 hud-btn-primary font-hud text-[11px] tracking-wider uppercase">
+                            ↻ REFRESH LIVE
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-5 space-y-5">
+                    <!-- Top 4 KPI Cards -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div class="hud-card p-4 border-rose-400/35">
+                            <div class="text-[10px] font-mono-hud text-rose-300/80 uppercase">YT Subscribers</div>
+                            <div id="kpi-yt-subs" class="font-hud text-2xl text-[#ffe28a] mt-1">—</div>
+                            <div id="kpi-yt-channel" class="text-[10px] font-mono-hud text-amber-200/60 truncate mt-0.5">YouTube Channel</div>
+                        </div>
+                        <div class="hud-card p-4 border-rose-400/35">
+                            <div class="text-[10px] font-mono-hud text-rose-300/80 uppercase">YT Total Views</div>
+                            <div id="kpi-yt-views" class="font-hud text-2xl text-[#ffe28a] mt-1">—</div>
+                            <div id="kpi-yt-videos" class="text-[10px] font-mono-hud text-amber-200/60 mt-0.5">0 videos</div>
+                        </div>
+                        <div class="hud-card p-4 border-sky-400/35">
+                            <div class="text-[10px] font-mono-hud text-sky-300/80 uppercase">FB Followers</div>
+                            <div id="kpi-fb-followers" class="font-hud text-2xl text-[#ffe28a] mt-1">—</div>
+                            <div id="kpi-fb-page" class="text-[10px] font-mono-hud text-amber-200/60 truncate mt-0.5">Facebook Page</div>
+                        </div>
+                        <div class="hud-card p-4 border-emerald-400/35">
+                            <div class="text-[10px] font-mono-hud text-emerald-300/80 uppercase">FB Videos &amp; Posts</div>
+                            <div id="kpi-fb-count" class="font-hud text-2xl text-[#ffe28a] mt-1">—</div>
+                            <div id="kpi-fb-engagement" class="text-[10px] font-mono-hud text-amber-200/60 mt-0.5">0 total reactions</div>
+                        </div>
+                    </div>
+
+                    <div id="analytics-body" class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                        <!-- YouTube Column -->
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <div class="text-xs font-hud tracking-widest text-rose-300 uppercase">▶ YouTube Videos Performance</div>
+                            </div>
+                            <div id="analytics-yt-list" class="space-y-2.5">
+                                <div class="p-6 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// Click REFRESH LIVE or open tab to sync YouTube stats</div>
+                            </div>
+                        </div>
+
+                        <!-- Facebook Column -->
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <div class="text-xs font-hud tracking-widest text-sky-300 uppercase">📘 Facebook Videos &amp; Posts Performance</div>
+                            </div>
+                            <div id="analytics-fb-list" class="space-y-2.5">
+                                <div class="p-6 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// Click REFRESH LIVE or open tab to sync Facebook stats</div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -1492,6 +1559,9 @@
                 if (tab === 'vision' && typeof loadKnownFaces === 'function') {
                     loadKnownFaces();
                 }
+                if (tab === 'analytics' && !window._analyticsLoaded) {
+                    loadSocialAnalytics();
+                }
             });
         });
 
@@ -2240,6 +2310,125 @@
             showToast('Verifying Facebook Page token...', 'info');
             const res = await api('/api/integrations/facebook/test', { method: 'POST' });
             showToast(res.ok ? `Connected: ${res.page_name} (${res.followers_count ?? 0} followers)` : (res.error || 'Facebook check failed'), res.ok ? 'success' : 'error');
+        }
+
+        // Social Analytics (YouTube + Facebook live stats)
+        function fmtNum(n) {
+            const v = Number(n || 0);
+            if (v >= 1000000) return (v / 1000000).toFixed(1) + 'M';
+            if (v >= 1000) return (v / 1000).toFixed(1) + 'K';
+            return String(v);
+        }
+
+        async function loadSocialAnalytics(force = false) {
+            const btn = document.getElementById('analytics-refresh-btn');
+            const ytEl = document.getElementById('analytics-yt-list');
+            const fbEl = document.getElementById('analytics-fb-list');
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ SYNCING...'; }
+            if (force || !window._analyticsLoaded) {
+                ytEl.innerHTML = `<div class="p-6 text-center text-xs font-mono-hud text-amber-300/75">⏳ Fetching live YouTube analytics...</div>`;
+                fbEl.innerHTML = `<div class="p-6 text-center text-xs font-mono-hud text-amber-300/75">⏳ Fetching live Facebook analytics...</div>`;
+            }
+
+            try {
+                const res = await api('/api/social/analytics?limit=15');
+                window._analyticsLoaded = true;
+                if (!res.ok) {
+                    showToast(res.error || 'Analytics sync failed', 'error');
+                    return;
+                }
+                const ts = document.getElementById('analytics-updated');
+                if (ts) ts.textContent = 'SYNCED ' + new Date(res.fetched_at || Date.now()).toLocaleTimeString();
+
+                // --- YouTube ---
+                const yt = res.youtube || {};
+                if (yt.ok && yt.channel) {
+                    document.getElementById('kpi-yt-subs').textContent = fmtNum(yt.channel.subscribers);
+                    document.getElementById('kpi-yt-channel').textContent = yt.channel.title || 'YouTube';
+                    document.getElementById('kpi-yt-views').textContent = fmtNum(yt.channel.total_views);
+                    document.getElementById('kpi-yt-videos').textContent = `${yt.channel.video_count || 0} video(s)`;
+                    const vids = yt.videos || [];
+                    ytEl.innerHTML = vids.length ? vids.map(v => `
+                        <div class="hud-card p-3 flex gap-3 items-start">
+                            ${v.thumbnail ? `<img src="${esc(v.thumbnail)}" alt="" class="w-24 h-14 object-cover border border-[#d4af37]/30 shrink-0 rounded-sm">` : `<div class="w-24 h-14 bg-[#090704] border border-[#d4af37]/25 shrink-0 flex items-center justify-center text-[10px] font-mono-hud text-amber-300/50">YT</div>`}
+                            <div class="min-w-0 flex-1 space-y-1.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <a href="${esc(v.url)}" target="_blank" class="text-xs font-semibold text-amber-50 hover:text-[#ffe28a] line-clamp-2">${esc(v.title)}</a>
+                                    <span class="text-[9px] font-mono-hud uppercase px-1.5 py-0.5 shrink-0 border ${v.privacy_status === 'public' ? 'border-emerald-400/50 text-emerald-300' : 'border-amber-400/40 text-amber-200'}">${esc(v.privacy_status)}</span>
+                                </div>
+                                <div class="flex flex-wrap gap-3 text-[11px] font-mono-hud">
+                                    <span class="text-[#ffe28a]">👁 ${fmtNum(v.views)}</span>
+                                    <span class="text-emerald-300">👍 ${fmtNum(v.likes)}</span>
+                                    <span class="text-sky-300">💬 ${fmtNum(v.comments)}</span>
+                                    ${v.published_at ? `<span class="text-amber-200/55">${new Date(v.published_at).toLocaleDateString()}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `).join('') : `<div class="p-6 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// No YouTube videos uploaded yet</div>`;
+                } else {
+                    ytEl.innerHTML = `<div class="p-5 text-xs font-mono-hud text-rose-300 border border-rose-500/40 bg-rose-950/30">${esc(yt.error || 'YouTube not connected')}</div>`;
+                }
+
+                // --- Facebook ---
+                const fb = res.facebook || {};
+                if (fb.ok && fb.page) {
+                    const vids = fb.videos || [];
+                    const posts = fb.posts || [];
+                    const totalReact = vids.reduce((a, v) => a + (v.likes || 0), 0) + posts.reduce((a, p) => a + (p.reactions || 0), 0);
+                    document.getElementById('kpi-fb-followers').textContent = fmtNum(fb.page.followers);
+                    document.getElementById('kpi-fb-page').textContent = fb.page.name || 'Facebook Page';
+                    document.getElementById('kpi-fb-count').textContent = String(vids.length + posts.length);
+                    document.getElementById('kpi-fb-engagement').textContent = `${fmtNum(totalReact)} reactions/likes`;
+
+                    const vidHtml = vids.map(v => `
+                        <div class="hud-card p-3 flex gap-3 items-start border-sky-400/25">
+                            ${v.thumbnail ? `<img src="${esc(v.thumbnail)}" alt="" class="w-20 h-16 object-cover border border-sky-400/30 shrink-0 rounded-sm">` : `<div class="w-20 h-16 bg-[#090704] border border-sky-400/25 shrink-0 flex items-center justify-center text-[10px] font-mono-hud text-sky-300/60">REEL</div>`}
+                            <div class="min-w-0 flex-1 space-y-1.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <a href="${esc(v.url)}" target="_blank" class="text-xs font-semibold text-amber-50 hover:text-sky-300 line-clamp-2">${esc(v.title || v.caption || 'Facebook Video')}</a>
+                                    <span class="text-[9px] font-mono-hud uppercase px-1.5 py-0.5 shrink-0 border border-sky-400/40 text-sky-300">VIDEO</span>
+                                </div>
+                                <div class="flex flex-wrap gap-3 text-[11px] font-mono-hud">
+                                    <span class="text-[#ffe28a]">👁 ${fmtNum(v.views)}</span>
+                                    <span class="text-pink-300">👍 ${fmtNum(v.likes)}</span>
+                                    <span class="text-sky-300">💬 ${fmtNum(v.comments)}</span>
+                                    ${v.created_at ? `<span class="text-amber-200/55">${new Date(v.created_at).toLocaleDateString()}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+
+                    const postHtml = posts.map(p => `
+                        <div class="hud-card p-3 flex gap-3 items-start">
+                            ${p.thumbnail ? `<img src="${esc(p.thumbnail)}" alt="" class="w-20 h-16 object-cover border border-[#d4af37]/30 shrink-0 rounded-sm">` : `<div class="w-20 h-16 bg-[#090704] border border-[#d4af37]/25 shrink-0 flex items-center justify-center text-[10px] font-mono-hud text-amber-300/50">POST</div>`}
+                            <div class="min-w-0 flex-1 space-y-1.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <a href="${esc(p.url)}" target="_blank" class="text-xs text-amber-50 hover:text-[#ffe28a] line-clamp-2">${esc(p.message || 'Facebook Post')}</a>
+                                    <span class="text-[9px] font-mono-hud uppercase px-1.5 py-0.5 shrink-0 border border-[#d4af37]/40 text-[#ffe28a]">POST</span>
+                                </div>
+                                <div class="flex flex-wrap gap-3 text-[11px] font-mono-hud">
+                                    <span class="text-pink-300">❤️ ${fmtNum(p.reactions)}</span>
+                                    <span class="text-sky-300">💬 ${fmtNum(p.comments)}</span>
+                                    <span class="text-emerald-300">↗ ${fmtNum(p.shares)}</span>
+                                    ${p.created_at ? `<span class="text-amber-200/55">${new Date(p.created_at).toLocaleDateString()}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+
+                    const warnHtml = (fb.warnings && fb.warnings.length)
+                        ? `<div class="p-2.5 text-[10px] font-mono-hud text-amber-200/80 border border-amber-400/35 bg-amber-950/25">${esc(fb.warnings.join(' | '))}</div>`
+                        : '';
+
+                    fbEl.innerHTML = (vidHtml || postHtml)
+                        ? warnHtml + vidHtml + postHtml
+                        : warnHtml + `<div class="p-6 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// No Facebook videos/posts returned</div>`;
+                } else {
+                    fbEl.innerHTML = `<div class="p-5 text-xs font-mono-hud text-rose-300 border border-rose-500/40 bg-rose-950/30">${esc(fb.error || 'Facebook not configured')}</div>`;
+                }
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = '↻ REFRESH LIVE'; }
+            }
         }
         async function deleteYoutube(id) {
             await api(`/api/youtube/${id}`, { method: 'DELETE' });

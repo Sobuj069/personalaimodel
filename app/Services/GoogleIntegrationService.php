@@ -808,6 +808,113 @@ class GoogleIntegrationService
         }
     }
 
+    /**
+     * Fetch channel summary and per-video views/likes/comments from YouTube Data API v3.
+     *
+     * @return array<string, mixed>
+     */
+    public function getYouTubeAnalytics(int $maxResults = 15): array
+    {
+        $token = $this->getValidAccessToken();
+        if (! $token) {
+            return ['ok' => false, 'error' => 'Google/YouTube account not connected.'];
+        }
+
+        try {
+            $chResp = Http::withToken($token)
+                ->withOptions(['force_ip_resolve' => 'v4'])
+                ->timeout(20)
+                ->get('https://www.googleapis.com/youtube/v3/channels', [
+                    'part' => 'id,snippet,statistics,contentDetails',
+                    'mine' => 'true',
+                ]);
+
+            if (! $chResp->successful()) {
+                return ['ok' => false, 'error' => $chResp->json('error.message') ?? 'Failed to fetch YouTube channel stats.'];
+            }
+
+            $channel = $chResp->json('items.0');
+            if (! $channel) {
+                return ['ok' => false, 'error' => 'No YouTube channel found on connected Google account.'];
+            }
+
+            $uploadsPlaylist = $channel['contentDetails']['relatedPlaylists']['uploads'] ?? null;
+            $videoIds = [];
+
+            if ($uploadsPlaylist) {
+                $plResp = Http::withToken($token)
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->timeout(20)
+                    ->get('https://www.googleapis.com/youtube/v3/playlistItems', [
+                        'part' => 'contentDetails',
+                        'playlistId' => $uploadsPlaylist,
+                        'maxResults' => max(1, min(30, $maxResults)),
+                    ]);
+
+                if ($plResp->successful()) {
+                    foreach ($plResp->json('items', []) as $item) {
+                        $vid = $item['contentDetails']['videoId'] ?? '';
+                        if ($vid !== '') {
+                            $videoIds[] = $vid;
+                        }
+                    }
+                }
+            }
+
+            $videos = [];
+            if (! empty($videoIds)) {
+                $statsResp = Http::withToken($token)
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->timeout(20)
+                    ->get('https://www.googleapis.com/youtube/v3/videos', [
+                        'part' => 'snippet,statistics,status',
+                        'id' => implode(',', $videoIds),
+                    ]);
+
+                if ($statsResp->successful()) {
+                    foreach ($statsResp->json('items', []) as $item) {
+                        $vid = $item['id'] ?? '';
+                        $sn = $item['snippet'] ?? [];
+                        $st = $item['statistics'] ?? [];
+                        $thumb = $sn['thumbnails']['medium']['url']
+                            ?? $sn['thumbnails']['high']['url']
+                            ?? $sn['thumbnails']['default']['url']
+                            ?? null;
+
+                        $videos[] = [
+                            'id' => $vid,
+                            'title' => $sn['title'] ?? '(Untitled)',
+                            'thumbnail' => $thumb,
+                            'published_at' => $sn['publishedAt'] ?? null,
+                            'privacy_status' => $item['status']['privacyStatus'] ?? 'unknown',
+                            'views' => (int) ($st['viewCount'] ?? 0),
+                            'likes' => (int) ($st['likeCount'] ?? 0),
+                            'comments' => (int) ($st['commentCount'] ?? 0),
+                            'url' => "https://youtu.be/{$vid}",
+                        ];
+                    }
+                }
+            }
+
+            $chStats = $channel['statistics'] ?? [];
+
+            return [
+                'ok' => true,
+                'channel' => [
+                    'id' => $channel['id'] ?? '',
+                    'title' => $channel['snippet']['title'] ?? 'YouTube Channel',
+                    'avatar' => $channel['snippet']['thumbnails']['default']['url'] ?? null,
+                    'subscribers' => (int) ($chStats['subscriberCount'] ?? 0),
+                    'total_views' => (int) ($chStats['viewCount'] ?? 0),
+                    'video_count' => (int) ($chStats['videoCount'] ?? 0),
+                ],
+                'videos' => $videos,
+            ];
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
+
     private function parseFromHeader(string $from): array
     {
         if (preg_match('/^(.*?)<(.+?)>$/', trim($from), $m)) {

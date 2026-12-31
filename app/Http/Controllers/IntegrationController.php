@@ -617,4 +617,38 @@ class IntegrationController extends Controller
             'upload' => $upload->fresh(),
         ], $anyOk ? 200 : 422);
     }
+
+    public function socialAnalytics(
+        Request $request,
+        GoogleIntegrationService $google,
+        FacebookIntegrationService $facebook,
+    ): JsonResponse {
+        $limit = max(1, min(30, (int) $request->query('limit', 15)));
+
+        return response()->json([
+            'ok' => true,
+            'fetched_at' => now()->toIso8601String(),
+            'youtube' => $google->getYouTubeAnalytics($limit),
+            'facebook' => $facebook->getPageAnalytics($limit),
+        ]);
+    }
+
+    public function antigravitySocialAnalytics(
+        Request $request,
+        GoogleIntegrationService $google,
+        FacebookIntegrationService $facebook,
+    ): JsonResponse {
+        if (! $this->verifyAntigravityToken($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized bridge token'], 403);
+        }
+
+        $limit = max(1, min(30, (int) $request->query('limit', 15)));
+
+        return response()->json([
+            'ok' => true,
+            'fetched_at' => now()->toIso8601String(),
+            'youtube' => $google->getYouTubeAnalytics($limit),
+            'facebook' => $facebook->getPageAnalytics($limit),
+        ]);
+    }
 }

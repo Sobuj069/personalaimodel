@@ -172,4 +172,122 @@ class FacebookIntegrationService
             }
         }
     }
+
+    /**
+     * Fetch Facebook Page summary plus per-video and per-post views, reactions, likes, comments & shares.
+     *
+     * @return array<string, mixed>
+     */
+    public function getPageAnalytics(int $limit = 15): array
+    {
+        $pageId = $this->getPageId();
+        $token = $this->getPageAccessToken();
+
+        if (! $pageId || ! $token) {
+            return ['ok' => false, 'error' => 'Facebook Page not configured.'];
+        }
+
+        $limit = max(1, min(30, $limit));
+        $base = 'https://graph.facebook.com/'.self::GRAPH_VERSION;
+
+        try {
+            $responses = Http::pool(fn ($pool) => [
+                $pool->as('page')
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(8)
+                    ->timeout(15)
+                    ->get("{$base}/{$pageId}", [
+                        'fields' => 'id,name,followers_count,fan_count,picture{url}',
+                        'access_token' => $token,
+                    ]),
+                $pool->as('videos')
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(8)
+                    ->timeout(15)
+                    ->get("{$base}/{$pageId}/videos", [
+                        'fields' => 'id,title,description,created_time,views,likes.limit(0).summary(true),comments.limit(0).summary(true),picture,permalink_url',
+                        'limit' => $limit,
+                        'access_token' => $token,
+                    ]),
+                $pool->as('posts')
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(8)
+                    ->timeout(15)
+                    ->get("{$base}/{$pageId}/published_posts", [
+                        'fields' => 'id,message,created_time,full_picture,permalink_url,reactions.limit(0).summary(true),comments.limit(0).summary(true),shares',
+                        'limit' => $limit,
+                        'access_token' => $token,
+                    ]),
+            ]);
+
+            $pageResp = $responses['page'] ?? null;
+            if (! $pageResp || $pageResp instanceof \Throwable || ! $pageResp->successful()) {
+                $err = ($pageResp && ! ($pageResp instanceof \Throwable))
+                    ? ($pageResp->json('error.message') ?? 'Failed to fetch Facebook Page info.')
+                    : 'Facebook connection timeout.';
+
+                return ['ok' => false, 'error' => $err];
+            }
+
+            $pageData = $pageResp->json() ?? [];
+            $warnings = [];
+
+            $videos = [];
+            $vidResp = $responses['videos'] ?? null;
+            if ($vidResp && ! ($vidResp instanceof \Throwable) && $vidResp->successful()) {
+                foreach ($vidResp->json('data', []) as $v) {
+                    $perm = $v['permalink_url'] ?? '';
+                    $url = str_starts_with($perm, 'http') ? $perm : ($perm !== '' ? 'https://www.facebook.com'.$perm : "https://www.facebook.com/watch/?v={$v['id']}");
+                    $videos[] = [
+                        'id' => (string) ($v['id'] ?? ''),
+                        'title' => trim((string) ($v['title'] ?? '')),
+                        'caption' => mb_substr(trim((string) ($v['description'] ?? '')), 0, 140),
+                        'thumbnail' => $v['picture'] ?? null,
+                        'created_at' => $v['created_time'] ?? null,
+                        'views' => (int) ($v['views'] ?? 0),
+                        'likes' => (int) ($v['likes']['summary']['total_count'] ?? 0),
+                        'comments' => (int) ($v['comments']['summary']['total_count'] ?? 0),
+                        'url' => $url,
+                    ];
+                }
+            } elseif ($vidResp && ! ($vidResp instanceof \Throwable)) {
+                $warnings[] = 'Videos: '.($vidResp->json('error.message') ?? 'permission missing');
+            }
+
+            $posts = [];
+            $postResp = $responses['posts'] ?? null;
+            if ($postResp && ! ($postResp instanceof \Throwable) && $postResp->successful()) {
+                foreach ($postResp->json('data', []) as $p) {
+                    $posts[] = [
+                        'id' => (string) ($p['id'] ?? ''),
+                        'message' => mb_substr(trim((string) ($p['message'] ?? '')), 0, 160),
+                        'thumbnail' => $p['full_picture'] ?? null,
+                        'created_at' => $p['created_time'] ?? null,
+                        'reactions' => (int) ($p['reactions']['summary']['total_count'] ?? 0),
+                        'comments' => (int) ($p['comments']['summary']['total_count'] ?? 0),
+                        'shares' => (int) ($p['shares']['count'] ?? 0),
+                        'url' => $p['permalink_url'] ?? "https://www.facebook.com/{$pageId}",
+                    ];
+                }
+            } elseif ($postResp && ! ($postResp instanceof \Throwable)) {
+                $warnings[] = 'Posts: '.($postResp->json('error.message') ?? 'permission missing');
+            }
+
+            return [
+                'ok' => true,
+                'page' => [
+                    'id' => $pageData['id'] ?? $pageId,
+                    'name' => $pageData['name'] ?? 'Facebook Page',
+                    'avatar' => $pageData['picture']['data']['url'] ?? null,
+                    'followers' => (int) ($pageData['followers_count'] ?? 0),
+                    'likes' => (int) ($pageData['fan_count'] ?? 0),
+                ],
+                'videos' => $videos,
+                'posts' => $posts,
+                'warnings' => $warnings,
+            ];
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
 }
