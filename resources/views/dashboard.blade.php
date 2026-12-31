@@ -592,137 +592,463 @@
                 </div>
             </section>
 
-            <!-- TAB 4C: SOCIAL ANALYTICS & DEEP RESEARCH (YOUTUBE + FACEBOOK) -->
+            <!-- TAB 4C: SOCIAL ANALYTICS (YOUTUBE STUDIO + META PROFESSIONAL DASHBOARD) -->
             <section id="tab-analytics" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
-                <div class="px-5 py-3 border-b border-[#d4af37]/20 bg-[#0e0b06]/75 shrink-0 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Social Analytics &amp; Deep Research Lab</h2>
-                        <p class="text-xs text-amber-100/60">Date-wise reach, avg watch seconds, retention drop-off curves &amp; permanent A-to-Z archive.</p>
+                <style>
+                    /* Native YouTube Studio & Meta Business Suite dark surfaces inside Social Analytics */
+                    #tab-analytics .studio-pill { transition: all .15s ease; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.03); color: rgba(255,255,255,0.72); }
+                    #tab-analytics .studio-pill:hover { background: rgba(255,255,255,0.08); color: #fff; }
+                    #tab-analytics .studio-pill.active[data-mode="overview"] { background: rgba(245,208,97,0.16); border-color: rgba(245,208,97,0.7); color: #ffe28a; }
+                    #tab-analytics .studio-pill.active[data-mode="youtube"] { background: rgba(255,78,69,0.16); border-color: #ff4e45; color: #ff8a84; }
+                    #tab-analytics .studio-pill.active[data-mode="facebook"] { background: rgba(46,137,255,0.16); border-color: #2e89ff; color: #7bb8ff; }
+                    #tab-analytics .studio-pill.active[data-mode="archive"] { background: rgba(16,185,129,0.16); border-color: #10b981; color: #6ee7b7; }
+
+                    #tab-analytics .yt-surface { background: #0f0f0f; font-family: 'Inter', 'Roboto', system-ui, -apple-system, sans-serif; color: #f1f1f1; }
+                    #tab-analytics .yt-card { background: #212121; border: 1px solid rgba(255,255,255,0.09); border-radius: 12px; }
+                    #tab-analytics .yt-subtab { padding: 10px 4px; font-size: 13px; font-weight: 500; color: #aaaaaa; border-bottom: 2px solid transparent; transition: all .15s; }
+                    #tab-analytics .yt-subtab:hover { color: #f1f1f1; }
+                    #tab-analytics .yt-subtab.active { color: #f1f1f1; border-bottom-color: #f1f1f1; }
+                    #tab-analytics .yt-metric-card { background: #1a1a1a; border: 1px solid rgba(255,255,255,0.07); border-top: 3px solid transparent; border-radius: 8px; padding: 14px 12px; text-align: center; cursor: pointer; transition: background .15s, border-color .15s; }
+                    #tab-analytics .yt-metric-card:hover { background: #262626; }
+                    #tab-analytics .yt-metric-card.active { background: #282828; border-top-color: #3ea6ff; }
+
+                    #tab-analytics .fb-surface { background: #18191a; font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #e4e6eb; }
+                    #tab-analytics .fb-card { background: #242526; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; }
+                    #tab-analytics .fb-kpi { background: #242526; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 16px; transition: border-color .15s; }
+                    #tab-analytics .fb-kpi:hover { border-color: rgba(46,137,255,0.45); }
+                    @keyframes rtPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+                    #tab-analytics .rt-dot { animation: rtPulse 1.8s infinite; }
+                </style>
+
+                <!-- Sticky Top Studio Bar -->
+                <div class="px-5 py-3 border-b border-white/10 bg-[#0e0b06]/90 shrink-0 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" data-mode="overview" onclick="switchAnalyticsMode('overview')" class="studio-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
+                            <span>⊞</span> Overview
+                        </button>
+                        <button type="button" data-mode="youtube" onclick="switchAnalyticsMode('youtube')" class="studio-pill px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
+                            <span class="text-[#ff4e45]">▶</span> YouTube Studio
+                        </button>
+                        <button type="button" data-mode="facebook" onclick="switchAnalyticsMode('facebook')" class="studio-pill px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
+                            <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#2e89ff] text-white text-[10px] font-bold">f</span> Meta Professional
+                        </button>
+                        <button type="button" data-mode="archive" onclick="switchAnalyticsMode('archive')" class="studio-pill px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
+                            <span>🗄</span> Archive &amp; CSV
+                        </button>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <span id="analytics-updated" class="text-[10px] font-mono-hud text-amber-200/60"></span>
-                        <select id="analytics-range" onchange="loadSocialHistory()" class="px-2.5 py-1.5 hud-input text-[11px] font-mono-hud">
-                            <option value="7">7 DAYS</option>
-                            <option value="30" selected>30 DAYS</option>
-                            <option value="90">90 DAYS</option>
-                            <option value="0">ALL TIME</option>
+                        <span id="analytics-updated" class="text-[11px] font-mono-hud text-white/50"></span>
+                        <select id="analytics-range" onchange="loadSocialHistory()" class="px-3 py-1.5 rounded-lg bg-[#1c1c1c] border border-white/15 text-xs text-white/90 focus:outline-none focus:border-white/35">
+                            <option value="7">Last 7 days</option>
+                            <option value="28" selected>Last 28 days</option>
+                            <option value="90">Last 90 days</option>
+                            <option value="0">Lifetime</option>
                         </select>
-                        <button type="button" onclick="saveSocialSnapshotNow()" class="px-3 py-1.5 hud-btn font-mono-hud text-[10px] uppercase">💾 SNAPSHOT</button>
-                        <a href="/api/social/analytics/export" class="px-3 py-1.5 hud-btn font-mono-hud text-[10px] uppercase">⬇ CSV</a>
-                        <button type="button" id="analytics-refresh-btn" onclick="loadSocialAnalytics(true)" class="px-3.5 py-1.5 hud-btn-primary font-hud text-[11px] tracking-wider uppercase">
-                            ↻ REFRESH LIVE
+                        <button type="button" onclick="saveSocialSnapshotNow()" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-[11px] font-medium text-white/85">💾 Save Snapshot</button>
+                        <a href="/api/social/analytics/export" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-[11px] font-medium text-white/85">⬇ CSV</a>
+                        <button type="button" id="analytics-refresh-btn" onclick="loadSocialAnalytics(true)" class="px-3.5 py-1.5 rounded-lg bg-[#f5d061] hover:bg-[#ffe28a] text-black text-[11px] font-bold tracking-wide">
+                            ↻ Sync Live
                         </button>
                     </div>
                 </div>
 
-                <div class="flex-1 overflow-y-auto p-5 space-y-5">
-                    <!-- Top 4 KPI Cards -->
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                        <div class="hud-card p-4 border-rose-400/35">
-                            <div class="text-[10px] font-mono-hud text-rose-300/80 uppercase">YT Subscribers</div>
-                            <div id="kpi-yt-subs" class="font-hud text-2xl text-[#ffe28a] mt-1">—</div>
-                            <div id="kpi-yt-channel" class="text-[10px] font-mono-hud text-amber-200/60 truncate mt-0.5">YouTube Channel</div>
+                <!-- Scrollable Main Body -->
+                <div class="flex-1 overflow-y-auto bg-[#0b0b0c]">
+
+                    <!-- ========== VIEW 1: DUAL OVERVIEW ========== -->
+                    <div id="view-overview" class="p-5 space-y-5">
+                        <!-- Dual Platform Summary Cards -->
+                        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                            <!-- YouTube Studio Summary -->
+                            <div class="yt-card p-5 space-y-4">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <span class="w-9 h-9 rounded-full bg-[#ff0033]/15 border border-[#ff4e45]/40 flex items-center justify-center text-[#ff4e45] text-base shrink-0">▶</span>
+                                        <div class="min-w-0">
+                                            <div class="text-sm font-semibold text-white truncate" id="kpi-yt-channel">YouTube Studio</div>
+                                            <div class="text-[11px] text-[#aaaaaa]" id="yt-studio-days">Last 28 days</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" onclick="switchAnalyticsMode('youtube')" class="px-3 py-1.5 rounded-full bg-[#3ea6ff]/15 hover:bg-[#3ea6ff]/25 border border-[#3ea6ff]/40 text-[#3ea6ff] text-[11px] font-medium shrink-0">Open Studio →</button>
+                                </div>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                    <div class="rounded-lg bg-[#161616] p-3 border border-white/5">
+                                        <div class="text-[11px] text-[#aaaaaa]">Subscribers</div>
+                                        <div id="kpi-yt-subs" class="text-xl font-bold text-white mt-0.5">—</div>
+                                    </div>
+                                    <div class="rounded-lg bg-[#161616] p-3 border border-white/5">
+                                        <div class="text-[11px] text-[#aaaaaa]">Total views</div>
+                                        <div id="kpi-yt-views" class="text-xl font-bold text-white mt-0.5">—</div>
+                                    </div>
+                                    <div class="rounded-lg bg-[#161616] p-3 border border-white/5">
+                                        <div class="text-[11px] text-[#aaaaaa]">Watch time (h)</div>
+                                        <div id="ov-yt-watch" class="text-xl font-bold text-white mt-0.5">—</div>
+                                    </div>
+                                    <div class="rounded-lg bg-[#161616] p-3 border border-white/5">
+                                        <div class="text-[11px] text-[#aaaaaa]">Videos</div>
+                                        <div id="kpi-yt-videos" class="text-xl font-bold text-white mt-0.5">0</div>
+                                    </div>
+                                </div>
+                                <div id="ov-yt-note" class="text-[11px] text-amber-200/80 hidden"></div>
+                            </div>
+
+                            <!-- Meta Professional Summary -->
+                            <div class="fb-card p-5 space-y-4">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <span class="w-9 h-9 rounded-full bg-[#2e89ff]/15 border border-[#2e89ff]/40 flex items-center justify-center text-[#2e89ff] font-bold text-base shrink-0">f</span>
+                                        <div class="min-w-0">
+                                            <div class="text-sm font-semibold text-white truncate" id="kpi-fb-page">Facebook Page</div>
+                                            <div class="text-[11px] text-[#b0b3b8]" id="fb-creator-days">Last 28 days</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" onclick="switchAnalyticsMode('facebook')" class="px-3 py-1.5 rounded-full bg-[#2e89ff]/15 hover:bg-[#2e89ff]/25 border border-[#2e89ff]/40 text-[#7bb8ff] text-[11px] font-medium shrink-0">Open Dashboard →</button>
+                                </div>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                    <div class="rounded-lg bg-[#1c1e21] p-3 border border-white/5">
+                                        <div class="text-[11px] text-[#b0b3b8]">Followers</div>
+                                        <div id="kpi-fb-followers" class="text-xl font-bold text-white mt-0.5">—</div>
+                                    </div>
+                                    <div class="rounded-lg bg-[#1c1e21] p-3 border border-white/5">
+                                        <div class="text-[11px] text-[#b0b3b8]">Video views</div>
+                                        <div id="ov-fb-views" class="text-xl font-bold text-[#7bb8ff] mt-0.5">—</div>
+                                    </div>
+                                    <div class="rounded-lg bg-[#1c1e21] p-3 border border-white/5">
+                                        <div class="text-[11px] text-[#b0b3b8]">Interactions</div>
+                                        <div id="ov-fb-interactions" class="text-xl font-bold text-white mt-0.5">—</div>
+                                    </div>
+                                    <div class="rounded-lg bg-[#1c1e21] p-3 border border-white/5">
+                                        <div class="text-[11px] text-[#b0b3b8]">Eng. rate</div>
+                                        <div id="ov-fb-engrate" class="text-xl font-bold text-emerald-300 mt-0.5">—</div>
+                                    </div>
+                                </div>
+                                <div id="ov-fb-note" class="text-[11px] text-amber-200/80 hidden"></div>
+                            </div>
                         </div>
-                        <div class="hud-card p-4 border-rose-400/35">
-                            <div class="text-[10px] font-mono-hud text-rose-300/80 uppercase">YT Total Views</div>
-                            <div id="kpi-yt-views" class="font-hud text-2xl text-[#ffe28a] mt-1">—</div>
-                            <div id="kpi-yt-videos" class="text-[10px] font-mono-hud text-amber-200/60 mt-0.5">0 videos</div>
+
+                        <!-- Combined Growth Chart -->
+                        <div class="yt-card p-5 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-sm font-semibold text-white">Cross-Platform Growth Trend</h3>
+                                    <p class="text-[11px] text-[#aaaaaa]">Saved daily history across YouTube &amp; Facebook</p>
+                                </div>
+                                <div class="flex items-center gap-4 text-[11px]">
+                                    <span class="flex items-center gap-1.5 text-[#7bb8ff]"><span class="w-2.5 h-2.5 rounded-full bg-[#2e89ff]"></span> Facebook Views</span>
+                                    <span class="flex items-center gap-1.5 text-[#ff8a84]"><span class="w-2.5 h-2.5 rounded-full bg-[#ff4e45]"></span> YouTube Views</span>
+                                    <span id="history-meta" class="text-white/50"></span>
+                                </div>
+                            </div>
+                            <div id="analytics-trend-chart" class="w-full min-h-[180px] flex items-center justify-center text-xs text-white/50">
+                                Loading daily history...
+                            </div>
                         </div>
-                        <div class="hud-card p-4 border-sky-400/35">
-                            <div class="text-[10px] font-mono-hud text-sky-300/80 uppercase">FB Followers</div>
-                            <div id="kpi-fb-followers" class="font-hud text-2xl text-[#ffe28a] mt-1">—</div>
-                            <div id="kpi-fb-page" class="text-[10px] font-mono-hud text-amber-200/60 truncate mt-0.5">Facebook Page</div>
+
+                        <!-- Research Insights Strip -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div class="yt-card p-4">
+                                <div class="text-[11px] text-[#aaaaaa]">🏆 Top Performing Content</div>
+                                <div id="ins-top-video" class="text-sm font-semibold text-white truncate mt-1">—</div>
+                                <div id="ins-top-meta" class="text-[11px] text-[#3ea6ff] mt-0.5">—</div>
+                            </div>
+                            <div class="yt-card p-4">
+                                <div class="text-[11px] text-[#aaaaaa]">⏰ Best Posting Hour (BD)</div>
+                                <div id="ins-best-hour" class="text-xl font-bold text-emerald-300 mt-1">—</div>
+                                <div id="ins-best-hour-meta" class="text-[11px] text-[#aaaaaa] mt-0.5">—</div>
+                            </div>
+                            <div class="yt-card p-4">
+                                <div class="text-[11px] text-[#aaaaaa]">📅 Best Posting Day</div>
+                                <div id="ins-best-day" class="text-xl font-bold text-[#7bb8ff] mt-1">—</div>
+                                <div id="ins-best-day-meta" class="text-[11px] text-[#aaaaaa] mt-0.5">—</div>
+                            </div>
+                            <div class="yt-card p-4">
+                                <div class="text-[11px] text-[#aaaaaa]">🗄 Saved Archive</div>
+                                <div id="kpi-fb-count" class="text-xl font-bold text-[#ffe28a] mt-1">0</div>
+                                <div id="kpi-fb-engagement" class="text-[11px] text-[#aaaaaa] mt-0.5">0 saved day(s)</div>
+                            </div>
                         </div>
-                        <div class="hud-card p-4 border-emerald-400/35">
-                            <div class="text-[10px] font-mono-hud text-emerald-300/80 uppercase">Archive Records</div>
-                            <div id="kpi-fb-count" class="font-hud text-2xl text-[#ffe28a] mt-1">—</div>
-                            <div id="kpi-fb-engagement" class="text-[10px] font-mono-hud text-amber-200/60 mt-0.5">0 saved snapshots</div>
+
+                        <!-- Quick Latest Uploads Split -->
+                        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                            <div class="yt-card p-4 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="text-sm font-semibold text-white">Recent YouTube Videos</h3>
+                                    <button type="button" onclick="switchAnalyticsMode('youtube')" class="text-[11px] text-[#3ea6ff] hover:underline">See all</button>
+                                </div>
+                                <div id="analytics-yt-list" class="space-y-2">
+                                    <div class="p-6 text-center text-xs text-white/50">Syncing YouTube videos...</div>
+                                </div>
+                            </div>
+                            <div class="fb-card p-4 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="text-sm font-semibold text-white">Recent Facebook Reels &amp; Videos</h3>
+                                    <button type="button" onclick="switchAnalyticsMode('facebook')" class="text-[11px] text-[#7bb8ff] hover:underline">See all</button>
+                                </div>
+                                <div id="analytics-fb-list" class="space-y-2">
+                                    <div class="p-6 text-center text-xs text-white/50">Syncing Facebook reels...</div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- YouTube Studio & Facebook Creator Dashboard (28-Day Overview) -->
-                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                        <div class="hud-card p-4 border-rose-400/35 space-y-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="text-xs font-hud tracking-widest text-rose-300 uppercase">🎬 YouTube Studio Dashboard</div>
-                                <span id="yt-studio-days" class="text-[10px] font-mono-hud text-amber-200/60">LAST 28 DAYS</span>
+                    <!-- ========== VIEW 2: AUTHENTIC YOUTUBE STUDIO ANALYTICS ========== -->
+                    <div id="view-youtube" class="hidden yt-surface min-h-full">
+                        <div class="px-6 pt-5 border-b border-white/10">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h2 class="text-2xl font-bold text-white tracking-tight">Channel analytics</h2>
+                                <span id="yt-studio-channel-badge" class="text-xs text-[#aaaaaa]">Deshi Buzz BD</span>
                             </div>
-                            <div id="yt-studio-body" class="text-xs font-mono-hud text-amber-300/60">Loading YouTube Studio data...</div>
+                            <div class="flex items-center gap-6 mt-3">
+                                <button type="button" data-yt-sub="overview" onclick="switchYtSubtab('overview')" class="yt-subtab active">Overview</button>
+                                <button type="button" data-yt-sub="content" onclick="switchYtSubtab('content')" class="yt-subtab">Content</button>
+                                <button type="button" data-yt-sub="audience" onclick="switchYtSubtab('audience')" class="yt-subtab">Audience</button>
+                            </div>
                         </div>
-                        <div class="hud-card p-4 border-sky-400/35 space-y-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="text-xs font-hud tracking-widest text-sky-300 uppercase">📱 Facebook Creator Dashboard</div>
-                                <span id="fb-creator-days" class="text-[10px] font-mono-hud text-amber-200/60">LAST 28 DAYS</span>
+
+                        <div class="p-6 grid grid-cols-1 xl:grid-cols-3 gap-5 items-start">
+                            <!-- Main 2/3 Column -->
+                            <div class="xl:col-span-2 space-y-5 min-w-0">
+                                <div id="yt-studio-warn" class="hidden p-3 rounded-lg border border-amber-400/35 bg-amber-950/25 text-xs text-amber-200"></div>
+
+                                <div class="text-center py-1">
+                                    <h3 id="yt-studio-headline" class="text-xl sm:text-2xl font-bold text-white">Your channel overview</h3>
+                                    <p id="yt-studio-subhead" class="text-xs text-[#aaaaaa] mt-1">Real metrics synced from YouTube Data &amp; Analytics APIs</p>
+                                </div>
+
+                                <!-- 4 Classic Clickable YouTube Studio Metric Tabs -->
+                                <div class="yt-card overflow-hidden">
+                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 bg-[#181818]">
+                                        <button type="button" data-yt-metric="views" onclick="selectYtMetric('views')" class="yt-metric-card active">
+                                            <div class="text-xs text-[#aaaaaa]">Views</div>
+                                            <div id="yt-tab-views" class="text-2xl font-bold text-white mt-1">—</div>
+                                            <div id="yt-tab-views-sub" class="text-[11px] text-[#3ea6ff] mt-0.5">—</div>
+                                        </button>
+                                        <button type="button" data-yt-metric="watch_hours" onclick="selectYtMetric('watch_hours')" class="yt-metric-card">
+                                            <div class="text-xs text-[#aaaaaa]">Watch time (hours)</div>
+                                            <div id="yt-tab-watch" class="text-2xl font-bold text-white mt-1">—</div>
+                                            <div id="yt-tab-watch-sub" class="text-[11px] text-[#aaaaaa] mt-0.5">—</div>
+                                        </button>
+                                        <button type="button" data-yt-metric="subscribers" onclick="selectYtMetric('subscribers')" class="yt-metric-card">
+                                            <div class="text-xs text-[#aaaaaa]">Subscribers</div>
+                                            <div id="yt-tab-subs" class="text-2xl font-bold text-white mt-1">—</div>
+                                            <div id="yt-tab-subs-sub" class="text-[11px] text-emerald-400 mt-0.5">—</div>
+                                        </button>
+                                        <button type="button" data-yt-metric="avg_view" onclick="selectYtMetric('avg_view')" class="yt-metric-card">
+                                            <div class="text-xs text-[#aaaaaa]">Avg. view duration</div>
+                                            <div id="yt-tab-avg" class="text-2xl font-bold text-white mt-1">—</div>
+                                            <div id="yt-tab-avg-sub" class="text-[11px] text-[#aaaaaa] mt-0.5">—</div>
+                                        </button>
+                                    </div>
+                                    <div id="yt-studio-chart" class="p-4 min-h-[220px] flex items-center justify-center text-xs text-[#aaaaaa]">
+                                        Loading YouTube chart...
+                                    </div>
+                                </div>
+
+                                <!-- Sub-tab content areas -->
+                                <div id="yt-sub-overview" class="space-y-4">
+                                    <div class="yt-card p-5 space-y-3">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <h4 class="text-base font-semibold text-white">Your top content in this period</h4>
+                                                <p class="text-[11px] text-[#aaaaaa]">Click Analytics on any video to open its Retention Curve</p>
+                                            </div>
+                                        </div>
+                                        <div id="yt-top-content-table" class="overflow-x-auto"></div>
+                                    </div>
+                                </div>
+
+                                <div id="yt-sub-content" class="hidden space-y-4">
+                                    <div class="yt-card p-5 space-y-3">
+                                        <h4 class="text-base font-semibold text-white">All uploaded videos &amp; Shorts</h4>
+                                        <div id="yt-all-content-table" class="overflow-x-auto"></div>
+                                    </div>
+                                    <div class="yt-card p-5 space-y-3">
+                                        <h4 class="text-base font-semibold text-white">How viewers find your videos</h4>
+                                        <div id="yt-traffic-bars" class="space-y-2.5 text-xs text-[#aaaaaa]"></div>
+                                    </div>
+                                </div>
+
+                                <div id="yt-sub-audience" class="hidden space-y-4">
+                                    <div class="yt-card p-5 space-y-4">
+                                        <h4 class="text-base font-semibold text-white">Audience &amp; Engagement Summary</h4>
+                                        <div id="yt-audience-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+                                    </div>
+                                </div>
                             </div>
-                            <div id="fb-creator-body" class="text-xs font-mono-hud text-amber-300/60">Loading Facebook Creator data...</div>
+
+                            <!-- Right 1/3 Iconic YouTube Studio Realtime Sidebar -->
+                            <div class="space-y-4 min-w-0">
+                                <div class="yt-card p-5 space-y-4">
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <h4 class="text-base font-semibold text-white">Realtime</h4>
+                                            <div class="flex items-center gap-1.5 text-[11px] text-[#aaaaaa] mt-0.5">
+                                                <span class="rt-dot w-2 h-2 rounded-full bg-[#3ea6ff]"></span> Updating live
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="pt-2 border-t border-white/10">
+                                        <div id="yt-rt-subs" class="text-3xl font-bold text-white">—</div>
+                                        <div class="text-xs text-[#aaaaaa] mt-0.5">Subscribers</div>
+                                    </div>
+                                    <div class="pt-3 border-t border-white/10 space-y-2">
+                                        <div class="flex items-baseline justify-between">
+                                            <div>
+                                                <div id="yt-rt-views" class="text-2xl font-bold text-white">—</div>
+                                                <div class="text-xs text-[#aaaaaa]">Views • <span id="yt-rt-period">Lifetime</span></div>
+                                            </div>
+                                            <span id="yt-rt-vcount" class="text-xs text-[#aaaaaa]">0 videos</span>
+                                        </div>
+                                        <div id="yt-rt-bars" class="h-16 flex items-end gap-1 pt-2"></div>
+                                    </div>
+                                    <div class="pt-3 border-t border-white/10 space-y-2.5">
+                                        <div class="flex justify-between text-[11px] text-[#aaaaaa]">
+                                            <span>Top content</span>
+                                            <span>Views</span>
+                                        </div>
+                                        <div id="yt-rt-top" class="space-y-2.5"></div>
+                                    </div>
+                                </div>
+
+                                <div class="yt-card p-5 space-y-3">
+                                    <h4 class="text-sm font-semibold text-white">Engagement</h4>
+                                    <div id="yt-eng-summary" class="space-y-2 text-xs text-[#aaaaaa]"></div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Auto Research Insights Strip -->
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        <div class="hud-card p-3.5 border-[#f5d061]/30">
-                            <div class="text-[10px] font-mono-hud text-amber-300/70 uppercase">🏆 Top Performing Content</div>
-                            <div id="ins-top-video" class="text-xs font-semibold text-amber-50 truncate mt-1">—</div>
-                            <div id="ins-top-meta" class="text-[10px] font-mono-hud text-[#ffe28a] mt-0.5">—</div>
+                    <!-- ========== VIEW 3: AUTHENTIC META PROFESSIONAL / BUSINESS SUITE ========== -->
+                    <div id="view-facebook" class="hidden fb-surface min-h-full p-5 sm:p-6 space-y-5">
+                        <!-- Meta Page Header Card -->
+                        <div class="fb-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                                <div id="fb-page-avatar-wrap" class="w-14 h-14 rounded-full bg-[#2e89ff]/20 border-2 border-[#2e89ff] overflow-hidden flex items-center justify-center text-xl font-bold text-[#7bb8ff] shrink-0">f</div>
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <h2 id="fb-prof-name" class="text-xl font-bold text-white truncate">Deshi Buzz BD</h2>
+                                        <span class="px-2 py-0.5 rounded-full bg-[#2e89ff]/15 border border-[#2e89ff]/40 text-[10px] font-semibold text-[#7bb8ff]">Professional Dashboard</span>
+                                    </div>
+                                    <div id="fb-prof-meta" class="text-xs text-[#b0b3b8] mt-0.5">— followers • — page likes</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-[11px] text-[#b0b3b8]">Reporting period</div>
+                                <div id="fb-prof-period" class="text-sm font-semibold text-white">Last 28 days</div>
+                            </div>
                         </div>
-                        <div class="hud-card p-3.5 border-emerald-400/30">
-                            <div class="text-[10px] font-mono-hud text-emerald-300/80 uppercase">⏰ Best Posting Hour (BD)</div>
-                            <div id="ins-best-hour" class="font-hud text-lg text-emerald-300 mt-0.5">—</div>
-                            <div id="ins-best-hour-meta" class="text-[10px] font-mono-hud text-amber-200/60">—</div>
+
+                        <div id="fb-prof-warn" class="hidden p-3 rounded-lg border border-amber-400/35 bg-amber-950/25 text-xs text-amber-200"></div>
+
+                        <!-- 4 Meta Professional KPI Cards -->
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                            <div class="fb-kpi space-y-1.5">
+                                <div class="flex items-center justify-between text-xs text-[#b0b3b8]">
+                                    <span id="fb-kpi1-lbl">Total views</span>
+                                    <span class="w-7 h-7 rounded-lg bg-[#2e89ff]/15 text-[#7bb8ff] flex items-center justify-center">👁</span>
+                                </div>
+                                <div id="fb-kpi1-val" class="text-2xl sm:text-3xl font-bold text-white">—</div>
+                                <div id="fb-kpi1-sub" class="text-[11px] text-[#7bb8ff]">—</div>
+                            </div>
+                            <div class="fb-kpi space-y-1.5">
+                                <div class="flex items-center justify-between text-xs text-[#b0b3b8]">
+                                    <span id="fb-kpi2-lbl">Views (Last 28d)</span>
+                                    <span class="w-7 h-7 rounded-lg bg-purple-500/15 text-purple-300 flex items-center justify-center">▶</span>
+                                </div>
+                                <div id="fb-kpi2-val" class="text-2xl sm:text-3xl font-bold text-white">—</div>
+                                <div id="fb-kpi2-sub" class="text-[11px] text-[#b0b3b8]">—</div>
+                            </div>
+                            <div class="fb-kpi space-y-1.5">
+                                <div class="flex items-center justify-between text-xs text-[#b0b3b8]">
+                                    <span id="fb-kpi3-lbl">Interactions</span>
+                                    <span class="w-7 h-7 rounded-lg bg-pink-500/15 text-pink-300 flex items-center justify-center">❤</span>
+                                </div>
+                                <div id="fb-kpi3-val" class="text-2xl sm:text-3xl font-bold text-white">—</div>
+                                <div id="fb-kpi3-sub" class="text-[11px] text-emerald-400">—</div>
+                            </div>
+                            <div class="fb-kpi space-y-1.5">
+                                <div class="flex items-center justify-between text-xs text-[#b0b3b8]">
+                                    <span id="fb-kpi4-lbl">Avg views / Reel</span>
+                                    <span class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-300 flex items-center justify-center">📈</span>
+                                </div>
+                                <div id="fb-kpi4-val" class="text-2xl sm:text-3xl font-bold text-white">—</div>
+                                <div id="fb-kpi4-sub" class="text-[11px] text-[#b0b3b8]">—</div>
+                            </div>
                         </div>
-                        <div class="hud-card p-3.5 border-sky-400/30">
-                            <div class="text-[10px] font-mono-hud text-sky-300/80 uppercase">📅 Best Posting Day</div>
-                            <div id="ins-best-day" class="font-hud text-lg text-sky-300 mt-0.5">—</div>
-                            <div id="ins-best-day-meta" class="text-[10px] font-mono-hud text-amber-200/60">—</div>
+
+                        <!-- Performance Chart + Audience Summary Grid -->
+                        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+                            <div class="xl:col-span-2 fb-card p-5 space-y-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <h3 id="fb-chart-title" class="text-base font-semibold text-white">Performance overview</h3>
+                                        <p id="fb-chart-sub" class="text-xs text-[#b0b3b8]">Real engagement and reach performance across your reels</p>
+                                    </div>
+                                </div>
+                                <div id="fb-prof-chart" class="min-h-[210px] flex items-center justify-center text-xs text-[#b0b3b8]">Loading performance chart...</div>
+                            </div>
+                            <div class="fb-card p-5 space-y-4">
+                                <h3 class="text-base font-semibold text-white">Page &amp; Content Insights</h3>
+                                <div id="fb-side-insights" class="space-y-3 text-xs"></div>
+                            </div>
+                        </div>
+
+                        <!-- Meta Business Suite Published Content Table -->
+                        <div class="fb-card p-5 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <h3 class="text-base font-semibold text-white">Content performance</h3>
+                                    <p class="text-xs text-[#b0b3b8]">Published Reels &amp; Videos — click Insights for Watch Time &amp; Drop-off</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <input id="fb-search" type="text" oninput="renderFbContentTable()" placeholder="Search reels..." class="px-3 py-1.5 rounded-lg bg-[#3a3b3c] border border-white/10 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-[#2e89ff]">
+                                    <select id="fb-sort" onchange="renderFbContentTable()" class="px-3 py-1.5 rounded-lg bg-[#3a3b3c] border border-white/10 text-xs text-white focus:outline-none focus:border-[#2e89ff]">
+                                        <option value="views">Most views</option>
+                                        <option value="likes">Most likes</option>
+                                        <option value="comments">Most comments</option>
+                                        <option value="newest">Newest first</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="fb-content-table" class="overflow-x-auto"></div>
                         </div>
                     </div>
 
-                    <!-- Date-Wise Views & Reach Trend Chart -->
-                    <div class="hud-card p-4 space-y-2.5">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="text-xs font-hud tracking-widest text-[#f5d061] uppercase">📈 Date-Wise Views &amp; Growth History</div>
-                            <div class="flex items-center gap-3 text-[10px] font-mono-hud">
-                                <span class="text-sky-300">● FB VIEWS</span>
-                                <span class="text-rose-300">● YT VIEWS</span>
-                                <span id="history-meta" class="text-amber-200/60"></span>
+                    <!-- ========== VIEW 4: FULL A-TO-Z ARCHIVE TABLE ========== -->
+                    <div id="view-archive" class="hidden p-5 space-y-4">
+                        <div class="yt-card p-5 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <h3 class="text-base font-semibold text-white">Permanent A-to-Z Analytics Archive</h3>
+                                    <p class="text-xs text-[#aaaaaa]">Every saved daily snapshot across YouTube &amp; Facebook</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <input id="archive-search" type="text" oninput="renderArchiveTable()" placeholder="Search title or ID..." class="px-3 py-1.5 rounded-lg bg-[#161616] border border-white/15 text-xs text-white placeholder:text-white/40">
+                                    <select id="archive-platform" onchange="renderArchiveTable()" class="px-3 py-1.5 rounded-lg bg-[#161616] border border-white/15 text-xs text-white">
+                                        <option value="all">All platforms</option>
+                                        <option value="facebook">Facebook only</option>
+                                        <option value="youtube">YouTube only</option>
+                                    </select>
+                                    <a href="/api/social/analytics/export" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-medium">⬇ Export CSV</a>
+                                </div>
                             </div>
-                        </div>
-                        <div id="analytics-trend-chart" class="w-full min-h-[170px] flex items-center justify-center text-xs font-mono-hud text-amber-300/60">
-                            Loading daily history...
-                        </div>
-                    </div>
-
-                    <div id="analytics-body" class="grid grid-cols-1 xl:grid-cols-2 gap-5">
-                        <!-- YouTube Column -->
-                        <div class="space-y-3">
-                            <div class="text-xs font-hud tracking-widest text-rose-300 uppercase">▶ YouTube Videos (Click 🔬 for Retention)</div>
-                            <div id="analytics-yt-list" class="space-y-2.5">
-                                <div class="p-6 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// Click REFRESH LIVE or open tab to sync YouTube stats</div>
-                            </div>
-                        </div>
-
-                        <!-- Facebook Column -->
-                        <div class="space-y-3">
-                            <div class="text-xs font-hud tracking-widest text-sky-300 uppercase">📘 Facebook Videos &amp; Reels (Click 🔬 for Drop-off)</div>
-                            <div id="analytics-fb-list" class="space-y-2.5">
-                                <div class="p-6 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// Click REFRESH LIVE or open tab to sync Facebook stats</div>
-                            </div>
+                            <div id="archive-table-wrap" class="overflow-x-auto"></div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Deep Video Research Modal (Watch Seconds + Retention Curve + Drop-off + History) -->
+                <!-- Deep Video Research Modal (YouTube Studio / Meta Reel Insights styled) -->
                 <div id="deep-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
-                    <div class="hud-card w-full max-w-3xl max-h-[90vh] overflow-y-auto p-5 space-y-4 border-[#f5d061]/60 bg-[#0b0804]">
-                        <div class="flex items-start justify-between gap-3 border-b border-[#d4af37]/25 pb-3">
+                    <div class="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/15 bg-[#181818] p-5 sm:p-6 space-y-4 shadow-2xl">
+                        <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3.5">
                             <div class="min-w-0">
-                                <div id="deep-badge" class="text-[10px] font-mono-hud text-[#f5d061] uppercase">🔬 DEEP RESEARCH</div>
-                                <h3 id="deep-title" class="text-sm font-semibold text-amber-50 mt-0.5">Loading...</h3>
+                                <div id="deep-badge" class="text-[11px] font-semibold text-[#3ea6ff] uppercase tracking-wider">INSIGHTS</div>
+                                <h3 id="deep-title" class="text-base font-bold text-white mt-0.5 leading-snug">Loading...</h3>
                             </div>
-                            <button type="button" onclick="closeDeepModal()" class="px-2.5 py-1 border border-[#d4af37]/40 text-amber-200 hover:bg-[#d4af37]/20 text-xs font-mono-hud">✕ CLOSE</button>
+                            <button type="button" onclick="closeDeepModal()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium shrink-0">✕ Close</button>
                         </div>
                         <div id="deep-content" class="space-y-4 text-xs">
-                            <div class="p-8 text-center font-mono-hud text-amber-300/75">⏳ Fetching watch-time &amp; retention curve...</div>
+                            <div class="p-8 text-center text-white/60">⏳ Fetching watch-time &amp; retention curve...</div>
                         </div>
                     </div>
                 </div>
@@ -2399,18 +2725,96 @@
             return m > 0 ? `${m}m ${s % 60}s` : `${s}s`;
         }
 
+        // === Social Analytics Studio State (YouTube Studio + Meta Professional Dashboard) ===
+        window._saState = {
+            mode: 'overview',
+            ytSub: 'overview',
+            ytMetric: 'views',
+            analytics: null,
+            creator: null,
+            history: null,
+        };
+
+        function switchAnalyticsMode(mode) {
+            window._saState.mode = mode;
+            document.querySelectorAll('#tab-analytics .studio-pill').forEach(b => {
+                b.classList.toggle('active', b.dataset.mode === mode);
+            });
+            ['overview', 'youtube', 'facebook', 'archive'].forEach(m => {
+                const el = document.getElementById('view-' + m);
+                if (el) el.classList.toggle('hidden', m !== mode);
+            });
+            if (mode === 'youtube') renderYouTubeStudioView();
+            if (mode === 'facebook') renderFacebookDashboardView();
+            if (mode === 'archive') renderArchiveTable();
+        }
+
+        function switchYtSubtab(sub) {
+            window._saState.ytSub = sub;
+            document.querySelectorAll('#tab-analytics .yt-subtab').forEach(b => {
+                b.classList.toggle('active', b.dataset.ytSub === sub);
+            });
+            ['overview', 'content', 'audience'].forEach(s => {
+                const el = document.getElementById('yt-sub-' + s);
+                if (el) el.classList.toggle('hidden', s !== sub);
+            });
+        }
+
+        function selectYtMetric(metric) {
+            window._saState.ytMetric = metric;
+            document.querySelectorAll('#tab-analytics .yt-metric-card').forEach(c => {
+                c.classList.toggle('active', c.dataset.ytMetric === metric);
+            });
+            renderYtStudioChart();
+        }
+
+        function renderAreaChartSvg(points, color, labelFormatter, height = 210) {
+            if (!points || !points.length) {
+                return `<div class="py-10 text-center text-xs text-white/45">No daily points yet — save daily snapshots or enable platform Analytics API.</div>`;
+            }
+            const W = 740, H = height, PL = 50, PR = 20, PT = 18, PB = 28;
+            const iw = W - PL - PR, ih = H - PT - PB;
+            const maxV = Math.max(1, ...points.map(p => p.value || 0));
+            const xAt = (i) => points.length === 1 ? PL + iw / 2 : PL + (i / (points.length - 1)) * iw;
+            const yAt = (v) => PT + ih - ((v || 0) / maxV) * ih;
+            const line = points.map((p, i) => `${xAt(i).toFixed(1)},${yAt(p.value).toFixed(1)}`).join(' ');
+            const area = `${xAt(0).toFixed(1)},${PT + ih} ${line} ${xAt(points.length - 1).toFixed(1)},${PT + ih}`;
+            const gid = 'grad_' + color.replace(/[^a-z0-9]/gi, '');
+
+            let grid = '';
+            for (let g = 0; g <= 3; g++) {
+                const gv = (maxV * g) / 3;
+                const gy = yAt(gv).toFixed(1);
+                grid += `<line x1="${PL}" y1="${gy}" x2="${W - PR}" y2="${gy}" stroke="rgba(255,255,255,0.09)" stroke-dasharray="3 3"/>`;
+                grid += `<text x="${PL - 8}" y="${Number(gy) + 4}" text-anchor="end" fill="#999" font-size="10">${esc(labelFormatter ? labelFormatter(gv) : fmtNum(Math.round(gv)))}</text>`;
+            }
+            const step = Math.max(1, Math.ceil(points.length / 7));
+            let xl = '';
+            for (let i = 0; i < points.length; i += step) {
+                xl += `<text x="${xAt(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#999" font-size="10">${esc(String(points[i].label || '').slice(5))}</text>`;
+            }
+            const dots = points.map((p, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(p.value).toFixed(1)}" r="3.5" fill="${color}"><title>${esc(p.label)}: ${esc(labelFormatter ? labelFormatter(p.value) : fmtNum(p.value))}</title></circle>`).join('');
+
+            return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto max-h-[${height + 20}px]">
+                <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color}" stop-opacity="0.32"/><stop offset="100%" stop-color="${color}" stop-opacity="0.02"/></linearGradient></defs>
+                ${grid}
+                ${points.length > 1 ? `<polygon points="${area}" fill="url(#${gid})"/><polyline fill="none" stroke="${color}" stroke-width="2.5" points="${line}"/>` : ''}
+                ${dots}${xl}
+            </svg>`;
+        }
+
         function renderTrendSvg(daily) {
             const el = document.getElementById('analytics-trend-chart');
+            if (!el) return;
             if (!daily || !daily.length) {
-                el.innerHTML = `<div class="py-8 text-center text-xs font-mono-hud text-amber-300/60">// Save snapshots daily to build your date-wise growth graph!</div>`;
+                el.innerHTML = `<div class="py-8 text-center text-xs text-white/45">Save snapshots daily to build your cross-platform growth curve!</div>`;
                 return;
             }
-            const W = 760, H = 190, PL = 46, PR = 18, PT = 16, PB = 28;
+            const W = 760, H = 195, PL = 48, PR = 18, PT = 16, PB = 28;
             const iw = W - PL - PR, ih = H - PT - PB;
             const maxV = Math.max(10, ...daily.map(d => Math.max(d.fb_views || 0, d.yt_views || 0)));
             const xAt = (i) => daily.length === 1 ? PL + iw / 2 : PL + (i / (daily.length - 1)) * iw;
             const yAt = (v) => PT + ih - (v / maxV) * ih;
-
             const fbPts = daily.map((d, i) => `${xAt(i).toFixed(1)},${yAt(d.fb_views || 0).toFixed(1)}`).join(' ');
             const ytPts = daily.map((d, i) => `${xAt(i).toFixed(1)},${yAt(d.yt_views || 0).toFixed(1)}`).join(' ');
 
@@ -2418,32 +2822,30 @@
             for (let g = 0; g <= 3; g++) {
                 const gv = Math.round((maxV * g) / 3);
                 const gy = yAt(gv).toFixed(1);
-                grid += `<line x1="${PL}" y1="${gy}" x2="${W - PR}" y2="${gy}" stroke="rgba(212,175,55,0.16)" stroke-dasharray="3 3"/>`;
-                grid += `<text x="${PL - 6}" y="${Number(gy) + 3}" text-anchor="end" fill="rgba(253,230,138,0.65)" font-size="10" font-family="JetBrains Mono,monospace">${fmtNum(gv)}</text>`;
+                grid += `<line x1="${PL}" y1="${gy}" x2="${W - PR}" y2="${gy}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 3"/>`;
+                grid += `<text x="${PL - 6}" y="${Number(gy) + 3}" text-anchor="end" fill="#999" font-size="10">${fmtNum(gv)}</text>`;
             }
-
             const step = Math.max(1, Math.ceil(daily.length / 7));
             let xLabels = '';
             for (let i = 0; i < daily.length; i += step) {
-                xLabels += `<text x="${xAt(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="rgba(253,230,138,0.65)" font-size="10" font-family="JetBrains Mono,monospace">${daily[i].date.slice(5)}</text>`;
+                xLabels += `<text x="${xAt(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#999" font-size="10">${daily[i].date.slice(5)}</text>`;
             }
+            const fbDots = daily.map((d, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(d.fb_views || 0).toFixed(1)}" r="3.5" fill="#2e89ff"><title>${d.date}: FB ${fmtNum(d.fb_views)} views</title></circle>`).join('');
+            const ytDots = daily.map((d, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(d.yt_views || 0).toFixed(1)}" r="3.5" fill="#ff4e45"><title>${d.date}: YT ${fmtNum(d.yt_views)} views</title></circle>`).join('');
 
-            const fbDots = daily.map((d, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(d.fb_views || 0).toFixed(1)}" r="3.5" fill="#38bdf8"><title>${d.date}: FB ${fmtNum(d.fb_views)} views</title></circle>`).join('');
-            const ytDots = daily.map((d, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(d.yt_views || 0).toFixed(1)}" r="3.5" fill="#fb7185"><title>${d.date}: YT ${fmtNum(d.yt_views)} views</title></circle>`).join('');
-
-            el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto max-h-[210px]">
+            el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto max-h-[215px]">
                 ${grid}
-                ${daily.length > 1 ? `<polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="${fbPts}"/>` : ''}
-                ${daily.length > 1 ? `<polyline fill="none" stroke="#fb7185" stroke-width="2.5" points="${ytPts}"/>` : ''}
+                ${daily.length > 1 ? `<polyline fill="none" stroke="#2e89ff" stroke-width="2.5" points="${fbPts}"/>` : ''}
+                ${daily.length > 1 ? `<polyline fill="none" stroke="#ff4e45" stroke-width="2.5" points="${ytPts}"/>` : ''}
                 ${fbDots}${ytDots}${xLabels}
             </svg>`;
         }
 
         function renderRetentionSvg(curve, dropOff) {
             if (!curve || curve.length < 2) {
-                return `<div class="p-4 text-center font-mono-hud text-[11px] text-amber-300/65 border border-dashed border-[#d4af37]/30">// Retention graph will appear here once platform gathers watch data (24–48h after posting / requires Analytics or read_insights permission).</div>`;
+                return `<div class="p-6 text-center text-xs text-white/55 border border-dashed border-white/15 rounded-lg">Retention graph will appear once platform gathers watch data (24–48h after posting / requires Analytics or read_insights permission).</div>`;
             }
-            const W = 680, H = 200, PL = 42, PR = 18, PT = 16, PB = 30;
+            const W = 680, H = 205, PL = 42, PR = 18, PT = 16, PB = 30;
             const iw = W - PL - PR, ih = H - PT - PB;
             const xAt = (i) => PL + (i / (curve.length - 1)) * iw;
             const yAt = (r) => PT + ih - (Math.min(105, Math.max(0, r)) / 105) * ih;
@@ -2459,99 +2861,387 @@
                     dropHighlight = `<rect x="${x0}" y="${PT}" width="${Math.max(4, x1 - x0)}" height="${ih}" fill="rgba(239,68,68,0.22)" stroke="rgba(239,68,68,0.65)" stroke-dasharray="3 2"/>`;
                 }
             }
-
             const step = Math.max(1, Math.ceil(curve.length / 7));
             let xl = '';
             for (let i = 0; i < curve.length; i += step) {
                 const lbl = curve[i].seconds !== null ? fmtSec(curve[i].seconds) : `${Math.round(curve[i].pct)}%`;
-                xl += `<text x="${xAt(i).toFixed(1)}" y="${H - 9}" text-anchor="middle" fill="rgba(253,230,138,0.7)" font-size="10" font-family="JetBrains Mono,monospace">${lbl}</text>`;
+                xl += `<text x="${xAt(i).toFixed(1)}" y="${H - 9}" text-anchor="middle" fill="#aaa" font-size="10">${lbl}</text>`;
             }
             let yl = '';
             for (const p of [0, 25, 50, 75, 100]) {
                 const y = yAt(p).toFixed(1);
-                yl += `<line x1="${PL}" y1="${y}" x2="${W - PR}" y2="${y}" stroke="rgba(212,175,55,0.16)" stroke-dasharray="2 3"/>`;
-                yl += `<text x="${PL - 6}" y="${Number(y) + 3}" text-anchor="end" fill="rgba(253,230,138,0.65)" font-size="10" font-family="JetBrains Mono,monospace">${p}%</text>`;
+                yl += `<line x1="${PL}" y1="${y}" x2="${W - PR}" y2="${y}" stroke="rgba(255,255,255,0.09)" stroke-dasharray="2 3"/>`;
+                yl += `<text x="${PL - 6}" y="${Number(y) + 3}" text-anchor="end" fill="#aaa" font-size="10">${p}%</text>`;
             }
-
             return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">
                 ${yl}${dropHighlight}
-                <polygon points="${area}" fill="rgba(245,208,97,0.16)"/>
-                <polyline fill="none" stroke="#f5d061" stroke-width="2.8" points="${pts}"/>
+                <polygon points="${area}" fill="rgba(62,166,255,0.18)"/>
+                <polyline fill="none" stroke="#3ea6ff" stroke-width="2.8" points="${pts}"/>
                 ${xl}
             </svg>`;
+        }
+
+        function renderYtStudioChart() {
+            const box = document.getElementById('yt-studio-chart');
+            if (!box) return;
+            const yt = window._saState.creator?.youtube_studio || {};
+            const metric = window._saState.ytMetric || 'views';
+            const daily = yt.daily || [];
+            if (daily.length) {
+                const mapKey = { views: 'views', watch_hours: 'watch_minutes', subscribers: 'net_subs', avg_view: 'views' }[metric] || 'views';
+                const color = { views: '#3ea6ff', watch_hours: '#a78bfa', subscribers: '#34d399', avg_view: '#fbbf24' }[metric] || '#3ea6ff';
+                const pts = daily.map(d => ({ label: d.date, value: Number(d[mapKey] ?? 0) }));
+                box.innerHTML = renderAreaChartSvg(pts, color, metric === 'watch_hours' ? v => (v / 60).toFixed(1) + 'h' : v => fmtNum(Math.round(v)), 215);
+                return;
+            }
+            // Fallback to saved archive daily YT views when YouTube Analytics API isn't enabled yet
+            const hist = (window._saState.history?.daily || []).map(d => ({ label: d.date, value: Number(d.yt_views || 0) }));
+            if (hist.length) {
+                box.innerHTML = `<div class="w-full space-y-2">
+                    ${renderAreaChartSvg(hist, '#3ea6ff', v => fmtNum(Math.round(v)), 195)}
+                    <div class="text-center text-[11px] text-[#aaaaaa]">Showing saved snapshot history (enable YouTube Analytics API for daily watch hours &amp; subs gained)</div>
+                </div>`;
+            } else {
+                box.innerHTML = `<div class="py-10 text-center text-xs text-[#aaaaaa]">Enable "YouTube Analytics API" &amp; click RECONNECT GOOGLE in System Config to view daily Studio graphs.</div>`;
+            }
+        }
+
+        function renderYouTubeStudioView() {
+            const ytLive = window._saState.analytics?.youtube || {};
+            const yt = window._saState.creator?.youtube_studio || {};
+            const p = yt.period || {};
+            const vids = ytLive.videos || [];
+            const days = yt.days || 28;
+            const totalViews = p.views !== null && p.views !== undefined ? p.views : (ytLive.channel?.total_views || vids.reduce((s, v) => s + (v.views || 0), 0));
+            const subs = ytLive.channel?.subscribers ?? yt.lifetime?.subscribers ?? 0;
+
+            document.getElementById('yt-studio-channel-badge').textContent = ytLive.channel?.title || yt.channel_title || 'Deshi Buzz BD';
+            document.getElementById('yt-studio-headline').textContent = p.views !== null && p.views !== undefined
+                ? `Your channel got ${fmtNum(p.views)} views in the last ${days} days`
+                : `Your channel has ${fmtNum(totalViews)} total views`;
+            document.getElementById('yt-studio-subhead').textContent = p.views !== null && p.views !== undefined
+                ? `Live YouTube Analytics API data (${days}-day window)`
+                : `Live YouTube Data API • Reconnect with YouTube Analytics API for 28-day watch hours & traffic sources`;
+
+            const warnEl = document.getElementById('yt-studio-warn');
+            if (yt.warnings && yt.warnings.length) {
+                warnEl.classList.remove('hidden');
+                warnEl.textContent = yt.warnings.join(' | ');
+            } else {
+                warnEl.classList.add('hidden');
+            }
+
+            document.getElementById('yt-tab-views').textContent = fmtNum(totalViews);
+            document.getElementById('yt-tab-views-sub').textContent = p.views !== null ? `Last ${days}d` : 'Lifetime';
+            document.getElementById('yt-tab-watch').textContent = p.watch_hours !== null && p.watch_hours !== undefined ? `${p.watch_hours}h` : '—';
+            document.getElementById('yt-tab-watch-sub').textContent = p.watch_minutes ? `${fmtNum(Math.round(p.watch_minutes))} min` : 'Needs Analytics API';
+            document.getElementById('yt-tab-subs').textContent = p.net_subs !== null && p.net_subs !== undefined ? `${p.net_subs >= 0 ? '+' : ''}${p.net_subs}` : fmtNum(subs);
+            document.getElementById('yt-tab-subs-sub').textContent = p.subs_gained !== null && p.subs_gained !== undefined ? `+${p.subs_gained} / -${p.subs_lost || 0}` : `${fmtNum(subs)} total`;
+            document.getElementById('yt-tab-avg').textContent = p.avg_view_seconds !== null && p.avg_view_seconds !== undefined ? fmtSec(p.avg_view_seconds) : '—';
+            document.getElementById('yt-tab-avg-sub').textContent = p.avg_view_pct ? `${p.avg_view_pct}% avg watched` : 'Per view';
+
+            renderYtStudioChart();
+
+            // Realtime Sidebar
+            document.getElementById('yt-rt-subs').textContent = fmtNum(subs);
+            document.getElementById('yt-rt-views').textContent = fmtNum(totalViews);
+            document.getElementById('yt-rt-period').textContent = p.views !== null ? `Last ${days} days` : 'Lifetime';
+            document.getElementById('yt-rt-vcount').textContent = `${ytLive.channel?.video_count ?? vids.length} video(s)`;
+
+            const maxRv = Math.max(1, ...vids.slice(0, 12).map(v => v.views || 0));
+            document.getElementById('yt-rt-bars').innerHTML = vids.length
+                ? vids.slice(0, 12).reverse().map(v => {
+                    const h = Math.max(12, Math.round(((v.views || 0) / maxRv) * 100));
+                    return `<div title="${esc(v.title)}: ${fmtNum(v.views)} views" class="flex-1 bg-[#3ea6ff] hover:bg-[#7cc4ff] rounded-t-sm transition-all" style="height:${h}%"></div>`;
+                }).join('')
+                : `<div class="w-full text-center text-[11px] text-[#777]">No uploads yet</div>`;
+
+            document.getElementById('yt-rt-top').innerHTML = vids.slice(0, 4).map(v => `
+                <div class="flex items-center gap-2.5">
+                    ${v.thumbnail ? `<img src="${esc(v.thumbnail)}" class="w-12 h-7 object-cover rounded shrink-0">` : `<div class="w-12 h-7 rounded bg-[#141414] shrink-0"></div>`}
+                    <a href="${esc(v.url)}" target="_blank" class="text-xs text-white/90 hover:text-[#3ea6ff] line-clamp-1 flex-1">${esc(v.title)}</a>
+                    <span class="text-xs font-medium text-white shrink-0">${fmtNum(v.views)}</span>
+                </div>`).join('') || `<div class="text-xs text-[#777]">No videos yet</div>`;
+
+            const totalLikes = vids.reduce((s, v) => s + (v.likes || 0), 0);
+            const totalComments = vids.reduce((s, v) => s + (v.comments || 0), 0);
+            document.getElementById('yt-eng-summary').innerHTML = `
+                <div class="flex justify-between py-1 border-b border-white/5"><span>Likes</span><span class="text-white font-medium">${fmtNum(p.likes ?? totalLikes)}</span></div>
+                <div class="flex justify-between py-1 border-b border-white/5"><span>Comments</span><span class="text-white font-medium">${fmtNum(p.comments ?? totalComments)}</span></div>
+                <div class="flex justify-between py-1"><span>Shares</span><span class="text-white font-medium">${p.shares !== null && p.shares !== undefined ? fmtNum(p.shares) : '—'}</span></div>
+            `;
+
+            // Video Table HTML
+            const buildYtTable = (items) => {
+                if (!items.length) return `<div class="py-6 text-center text-xs text-[#aaaaaa]">No YouTube videos found.</div>`;
+                return `<table class="w-full text-xs">
+                    <thead class="text-[#aaaaaa] border-b border-white/10">
+                        <tr><th class="py-2 text-left font-medium">Video</th><th class="py-2 text-right font-medium">Views</th><th class="py-2 text-right font-medium">Likes</th><th class="py-2 text-right font-medium">Comments</th><th class="py-2 text-right font-medium">Duration</th><th class="py-2 text-right font-medium"></th></tr>
+                    </thead>
+                    <tbody>${items.map(v => `
+                        <tr class="border-b border-white/5 hover:bg-white/[0.03]">
+                            <td class="py-2.5 pr-3">
+                                <div class="flex items-center gap-3 min-w-[200px]">
+                                    ${v.thumbnail ? `<img src="${esc(v.thumbnail)}" class="w-20 h-11 object-cover rounded shrink-0">` : `<div class="w-20 h-11 rounded bg-[#141414] shrink-0"></div>`}
+                                    <div class="min-w-0">
+                                        <a href="${esc(v.url)}" target="_blank" class="text-white font-medium hover:text-[#3ea6ff] line-clamp-1">${esc(v.title)}</a>
+                                        <div class="text-[11px] text-[#888]">${v.published_at ? new Date(v.published_at).toLocaleDateString() : ''}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-2.5 text-right font-semibold text-white">${fmtNum(v.views)}</td>
+                            <td class="py-2.5 text-right text-white/85">${fmtNum(v.likes)}</td>
+                            <td class="py-2.5 text-right text-white/85">${fmtNum(v.comments)}</td>
+                            <td class="py-2.5 text-right text-[#aaaaaa]">${fmtSec(v.duration_seconds)}</td>
+                            <td class="py-2.5 pl-3 text-right"><button type="button" onclick="openDeepVideo('youtube','${esc(v.id)}','${encodeURIComponent(v.title || '')}')" class="px-2.5 py-1 rounded-full bg-[#3ea6ff]/15 hover:bg-[#3ea6ff]/25 text-[#3ea6ff] text-[11px] font-medium whitespace-nowrap">Analytics</button></td>
+                        </tr>`).join('')}</tbody>
+                </table>`;
+            };
+            document.getElementById('yt-top-content-table').innerHTML = buildYtTable(vids.slice(0, 5));
+            document.getElementById('yt-all-content-table').innerHTML = buildYtTable(vids);
+
+            // Traffic Sources
+            const traffic = yt.traffic_sources || [];
+            const maxT = Math.max(1, ...traffic.map(t => t.views || 0));
+            document.getElementById('yt-traffic-bars').innerHTML = traffic.length
+                ? traffic.map(t => `
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs"><span class="text-white/90">${esc((t.source || '').replace(/_/g, ' '))}</span><span class="text-[#3ea6ff] font-medium">${fmtNum(t.views)}</span></div>
+                        <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden"><div class="h-full bg-[#3ea6ff] rounded-full" style="width:${Math.max(4, Math.round((t.views / maxT) * 100))}%"></div></div>
+                    </div>`).join('')
+                : `<div class="py-4 text-[#aaaaaa]">Traffic source breakdown will appear once YouTube Analytics API is enabled.</div>`;
+
+            // Audience grid
+            document.getElementById('yt-audience-grid').innerHTML = `
+                <div class="rounded-lg bg-[#161616] p-3.5 border border-white/5"><div class="text-[11px] text-[#aaaaaa]">Total subscribers</div><div class="text-xl font-bold text-white mt-1">${fmtNum(subs)}</div></div>
+                <div class="rounded-lg bg-[#161616] p-3.5 border border-white/5"><div class="text-[11px] text-[#aaaaaa]">Subs gained (${days}d)</div><div class="text-xl font-bold text-emerald-400 mt-1">${p.subs_gained !== null && p.subs_gained !== undefined ? '+' + p.subs_gained : '—'}</div></div>
+                <div class="rounded-lg bg-[#161616] p-3.5 border border-white/5"><div class="text-[11px] text-[#aaaaaa]">Subs lost (${days}d)</div><div class="text-xl font-bold text-rose-400 mt-1">${p.subs_lost !== null && p.subs_lost !== undefined ? '-' + p.subs_lost : '—'}</div></div>
+                <div class="rounded-lg bg-[#161616] p-3.5 border border-white/5"><div class="text-[11px] text-[#aaaaaa]">Avg view %</div><div class="text-xl font-bold text-[#3ea6ff] mt-1">${p.avg_view_pct ? p.avg_view_pct + '%' : '—'}</div></div>
+            `;
+        }
+
+        function renderFacebookDashboardView() {
+            const fbLive = window._saState.analytics?.facebook || {};
+            const fb = window._saState.creator?.facebook_creator || {};
+            const p = fb.period || {};
+            const ct = fb.computed_totals || {};
+            const pg = fbLive.page || {};
+            const days = fb.days || 28;
+
+            document.getElementById('fb-prof-name').textContent = pg.name || fb.page_name || 'Deshi Buzz BD';
+            document.getElementById('fb-prof-meta').textContent = `${fmtNum(pg.followers || fb.followers || 0)} followers • ${fmtNum(pg.likes || fb.page_likes || 0)} page likes`;
+            document.getElementById('fb-prof-period').textContent = `Last ${days} days`;
+            if (pg.avatar) {
+                document.getElementById('fb-page-avatar-wrap').innerHTML = `<img src="${esc(pg.avatar)}" class="w-full h-full object-cover">`;
+            }
+
+            const warnEl = document.getElementById('fb-prof-warn');
+            if (fb.warnings && fb.warnings.length) {
+                warnEl.classList.remove('hidden');
+                warnEl.textContent = fb.warnings.join(' | ');
+            } else {
+                warnEl.classList.add('hidden');
+            }
+
+            document.getElementById('fb-kpi1-lbl').textContent = p.reach !== null && p.reach !== undefined ? 'Reach' : 'Total views (all reels)';
+            document.getElementById('fb-kpi1-val').textContent = p.reach !== null && p.reach !== undefined ? fmtNum(p.reach) : fmtNum(ct.total_views || 0);
+            document.getElementById('fb-kpi1-sub').textContent = p.reach !== null && p.reach !== undefined ? `Unique viewers (${days}d)` : `${ct.videos_analyzed || 0} reels analyzed`;
+
+            document.getElementById('fb-kpi2-lbl').textContent = `Video views (${days}d)`;
+            document.getElementById('fb-kpi2-val').textContent = fmtNum(p.video_views ?? ct.total_views ?? 0);
+            document.getElementById('fb-kpi2-sub').textContent = `${p.recent_video_count || 0} recent uploads`;
+
+            document.getElementById('fb-kpi3-lbl').textContent = 'Interactions';
+            document.getElementById('fb-kpi3-val').textContent = fmtNum(p.engagement ?? ((ct.total_likes || 0) + (ct.total_comments || 0)));
+            document.getElementById('fb-kpi3-sub').textContent = `${ct.engagement_rate ?? 0}% engagement rate`;
+
+            document.getElementById('fb-kpi4-lbl').textContent = p.watch_hours !== null && p.watch_hours !== undefined ? 'Watch hours' : 'Avg views / reel';
+            document.getElementById('fb-kpi4-val').textContent = p.watch_hours !== null && p.watch_hours !== undefined ? `${p.watch_hours}h` : fmtNum(ct.avg_views_per_video || 0);
+            document.getElementById('fb-kpi4-sub').textContent = p.new_follows !== null && p.new_follows !== undefined ? `+${fmtNum(p.new_follows)} new follows` : `${fmtNum(ct.total_likes || 0)} total likes`;
+
+            // Chart: daily insights area curve OR Top Reels horizontal bar chart
+            const chartBox = document.getElementById('fb-prof-chart');
+            const daily = fb.daily || [];
+            if (daily.length > 0) {
+                document.getElementById('fb-chart-title').textContent = `Views & Reach (${days} days)`;
+                document.getElementById('fb-chart-sub').textContent = 'Daily Meta Page Insights';
+                chartBox.innerHTML = renderAreaChartSvg(daily.map(d => ({ label: d.date, value: d.reach || d.video_views || 0 })), '#2e89ff', v => fmtNum(Math.round(v)), 215);
+            } else {
+                const topReels = [...(fbLive.videos || [])].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 7);
+                document.getElementById('fb-chart-title').textContent = 'Top Performing Reels';
+                document.getElementById('fb-chart-sub').textContent = 'Ranked by live views (exact daily curve unlocks once read_insights returns Page Insights)';
+                if (topReels.length) {
+                    const maxV = Math.max(1, ...topReels.map(r => r.views || 0));
+                    chartBox.innerHTML = `<div class="w-full space-y-2.5">${topReels.map(r => {
+                        const pct = Math.max(4, Math.round(((r.views || 0) / maxV) * 100));
+                        const title = r.title || r.caption || 'Facebook Reel';
+                        return `<div class="space-y-1 cursor-pointer group" onclick="openDeepVideo('facebook','${esc(r.id)}','${encodeURIComponent(title)}')">
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                                <span class="text-white/90 group-hover:text-[#7bb8ff] truncate max-w-[75%]">${esc(title)}</span>
+                                <span class="text-[#7bb8ff] font-semibold shrink-0">${fmtNum(r.views)} views</span>
+                            </div>
+                            <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full bg-gradient-to-r from-[#2e89ff] to-[#60a5fa] rounded-full" style="width:${pct}%"></div></div>
+                        </div>`;
+                    }).join('')}</div>`;
+                } else {
+                    chartBox.innerHTML = `<div class="py-10 text-center text-xs text-[#b0b3b8]">No Reels returned yet.</div>`;
+                }
+            }
+
+            // Side insights card
+            const ins = window._saState.history?.insights || {};
+            document.getElementById('fb-side-insights').innerHTML = `
+                <div class="p-3 rounded-lg bg-[#1c1e21] flex items-center justify-between">
+                    <span class="text-[#b0b3b8]">Total Likes</span><span class="font-bold text-white">${fmtNum(ct.total_likes || 0)}</span>
+                </div>
+                <div class="p-3 rounded-lg bg-[#1c1e21] flex items-center justify-between">
+                    <span class="text-[#b0b3b8]">Total Comments</span><span class="font-bold text-white">${fmtNum(ct.total_comments || 0)}</span>
+                </div>
+                <div class="p-3 rounded-lg bg-[#1c1e21] flex items-center justify-between">
+                    <span class="text-[#b0b3b8]">Engagement Rate</span><span class="font-bold text-emerald-400">${ct.engagement_rate ?? 0}%</span>
+                </div>
+                <div class="p-3 rounded-lg bg-[#1c1e21] flex items-center justify-between">
+                    <span class="text-[#b0b3b8]">Best Hour (BD)</span><span class="font-bold text-[#7bb8ff]">${esc(ins.best_hour || '—')}</span>
+                </div>
+                <div class="p-3 rounded-lg bg-[#1c1e21] flex items-center justify-between">
+                    <span class="text-[#b0b3b8]">Best Day</span><span class="font-bold text-[#7bb8ff]">${esc(ins.best_day || '—')}</span>
+                </div>
+            `;
+
+            renderFbContentTable();
+        }
+
+        function renderFbContentTable() {
+            const box = document.getElementById('fb-content-table');
+            if (!box) return;
+            const fbLive = window._saState.analytics?.facebook || {};
+            let items = [...(fbLive.videos || [])];
+            const q = (document.getElementById('fb-search')?.value || '').trim().toLowerCase();
+            const sort = document.getElementById('fb-sort')?.value || 'views';
+
+            if (q) items = items.filter(v => `${v.title || ''} ${v.caption || ''} ${v.id || ''}`.toLowerCase().includes(q));
+            if (sort === 'views') items.sort((a, b) => (b.views || 0) - (a.views || 0));
+            else if (sort === 'likes') items.sort((a, b) => (b.likes || 0) - (a.likes || 0));
+            else if (sort === 'comments') items.sort((a, b) => (b.comments || 0) - (a.comments || 0));
+            else if (sort === 'newest') items.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+
+            if (!items.length) {
+                box.innerHTML = `<div class="py-8 text-center text-xs text-[#b0b3b8]">No matching Reels found.</div>`;
+                return;
+            }
+            box.innerHTML = `<table class="w-full text-xs">
+                <thead class="text-[#b0b3b8] border-b border-white/10">
+                    <tr>
+                        <th class="py-2.5 text-left font-medium">Reel / Video</th>
+                        <th class="py-2.5 text-right font-medium">Views</th>
+                        <th class="py-2.5 text-right font-medium">Likes</th>
+                        <th class="py-2.5 text-right font-medium">Comments</th>
+                        <th class="py-2.5 text-right font-medium">Eng. %</th>
+                        <th class="py-2.5 text-right font-medium">Duration</th>
+                        <th class="py-2.5 text-right font-medium"></th>
+                    </tr>
+                </thead>
+                <tbody>${items.map(v => {
+                    const label = v.title || v.caption || 'Facebook Reel';
+                    const eng = v.views > 0 ? (((v.likes || 0) + (v.comments || 0)) / v.views * 100).toFixed(2) + '%' : '—';
+                    return `<tr class="border-b border-white/5 hover:bg-white/[0.03]">
+                        <td class="py-2.5 pr-3">
+                            <div class="flex items-center gap-3 min-w-[230px]">
+                                ${v.thumbnail ? `<img src="${esc(v.thumbnail)}" class="w-12 h-14 object-cover rounded-md shrink-0">` : `<div class="w-12 h-14 rounded-md bg-[#1c1e21] shrink-0"></div>`}
+                                <div class="min-w-0">
+                                    <a href="${esc(v.url)}" target="_blank" class="text-white font-medium hover:text-[#7bb8ff] line-clamp-2">${esc(label)}</a>
+                                    <div class="text-[11px] text-[#8a8d91] mt-0.5">${v.created_at ? new Date(v.created_at).toLocaleDateString() : ''}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-2.5 text-right font-bold text-[#7bb8ff]">${fmtNum(v.views)}</td>
+                        <td class="py-2.5 text-right text-white/90">${fmtNum(v.likes)}</td>
+                        <td class="py-2.5 text-right text-white/90">${fmtNum(v.comments)}</td>
+                        <td class="py-2.5 text-right text-emerald-400">${eng}</td>
+                        <td class="py-2.5 text-right text-[#b0b3b8]">${fmtSec(v.duration_seconds)}</td>
+                        <td class="py-2.5 pl-3 text-right"><button type="button" onclick="openDeepVideo('facebook','${esc(v.id)}','${encodeURIComponent(label)}')" class="px-3 py-1 rounded-full bg-[#2e89ff]/15 hover:bg-[#2e89ff]/25 text-[#7bb8ff] text-[11px] font-medium whitespace-nowrap">Insights</button></td>
+                    </tr>`;
+                }).join('')}</tbody>
+            </table>`;
+        }
+
+        function renderArchiveTable() {
+            const box = document.getElementById('archive-table-wrap');
+            if (!box) return;
+            let rows = [...(window._saState.history?.videos || [])];
+            const q = (document.getElementById('archive-search')?.value || '').trim().toLowerCase();
+            const plat = document.getElementById('archive-platform')?.value || 'all';
+            if (plat !== 'all') rows = rows.filter(r => r.platform === plat);
+            if (q) rows = rows.filter(r => `${r.title || ''} ${r.media_id || ''}`.toLowerCase().includes(q));
+
+            if (!rows.length) {
+                box.innerHTML = `<div class="py-8 text-center text-xs text-[#aaaaaa]">No archive rows yet. Click "Save Snapshot" to store all current YouTube &amp; Facebook records permanently.</div>`;
+                return;
+            }
+            box.innerHTML = `<table class="w-full text-xs">
+                <thead class="text-[#aaaaaa] border-b border-white/10">
+                    <tr><th class="py-2 text-left">Date</th><th class="py-2 text-left">Platform</th><th class="py-2 text-left">Title</th><th class="py-2 text-right">Views</th><th class="py-2 text-right">Reach</th><th class="py-2 text-right">Likes</th><th class="py-2 text-right">Comments</th><th class="py-2 text-right">Avg Watch</th></tr>
+                </thead>
+                <tbody>${rows.map(r => `
+                    <tr class="border-b border-white/5 hover:bg-white/[0.03]">
+                        <td class="py-2 pr-2 whitespace-nowrap text-[#aaaaaa]">${esc(r.recorded_date || '')}</td>
+                        <td class="py-2 pr-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-medium ${r.platform === 'youtube' ? 'bg-[#ff4e45]/15 text-[#ff8a84]' : 'bg-[#2e89ff]/15 text-[#7bb8ff]'}">${esc(r.platform)}</span></td>
+                        <td class="py-2 pr-3 text-white max-w-[260px] truncate">${esc(r.title || r.media_id)}</td>
+                        <td class="py-2 text-right font-semibold text-white">${fmtNum(r.views)}</td>
+                        <td class="py-2 text-right text-[#7bb8ff]">${r.reach ? fmtNum(r.reach) : '—'}</td>
+                        <td class="py-2 text-right text-emerald-300">${fmtNum(r.likes)}</td>
+                        <td class="py-2 text-right text-white/80">${fmtNum(r.comments)}</td>
+                        <td class="py-2 text-right text-[#aaaaaa]">${fmtSec(r.avg_watch_seconds)}</td>
+                    </tr>`).join('')}</tbody>
+            </table>`;
         }
 
         async function loadCreatorDashboard() {
             const rawDays = Number(document.getElementById('analytics-range')?.value ?? 28);
             const days = rawDays >= 7 && rawDays <= 90 ? rawDays : 28;
-            const ytBox = document.getElementById('yt-studio-body');
-            const fbBox = document.getElementById('fb-creator-body');
-            document.getElementById('yt-studio-days').textContent = `LAST ${days} DAYS`;
-            document.getElementById('fb-creator-days').textContent = `LAST ${days} DAYS`;
-
             const res = await api(`/api/social/creator-dashboard?days=${days}`);
             if (!res.ok) return;
+            window._saState.creator = res;
+
+            const ytDays = document.getElementById('yt-studio-days');
+            const fbDays = document.getElementById('fb-creator-days');
+            if (ytDays) ytDays.textContent = `Last ${days} days`;
+            if (fbDays) fbDays.textContent = `Last ${days} days`;
 
             const yt = res.youtube_studio || {};
             if (yt.ok) {
                 const p = yt.period || {};
-                const warn = (yt.warnings && yt.warnings.length)
-                    ? `<div class="p-2 text-[10px] text-amber-200/85 border border-amber-400/35 bg-amber-950/25">${esc(yt.warnings.join(' | '))}</div>`
-                    : '';
-                const trafficHtml = (yt.traffic_sources && yt.traffic_sources.length)
-                    ? `<div class="pt-1 space-y-1"><div class="text-[9px] text-amber-300/70 uppercase">Traffic Sources</div><div class="flex flex-wrap gap-1.5">${yt.traffic_sources.slice(0, 5).map(t => `<span class="px-2 py-0.5 text-[10px] border border-rose-400/30 bg-rose-950/25 text-rose-100">${esc(t.source.replace(/_/g, ' '))}: ${fmtNum(t.views)}</span>`).join('')}</div></div>`
-                    : '';
-                ytBox.innerHTML = `
-                    ${warn}
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        <div class="p-2.5 bg-[#0e0b06] border border-rose-400/25"><div class="text-[9px] text-rose-300/80">VIEWS</div><div class="font-hud text-base text-[#ffe28a]">${p.views !== null ? fmtNum(p.views) : fmtNum(yt.lifetime?.total_views)}</div></div>
-                        <div class="p-2.5 bg-[#0e0b06] border border-rose-400/25"><div class="text-[9px] text-rose-300/80">WATCH HOURS</div><div class="font-hud text-base text-[#ffe28a]">${p.watch_hours !== null ? p.watch_hours + 'h' : '—'}</div></div>
-                        <div class="p-2.5 bg-[#0e0b06] border border-rose-400/25"><div class="text-[9px] text-rose-300/80">NET SUBS</div><div class="font-hud text-base ${p.net_subs >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${p.net_subs !== null ? (p.net_subs >= 0 ? '+' : '') + p.net_subs : fmtNum(yt.lifetime?.subscribers)}</div></div>
-                        <div class="p-2.5 bg-[#0e0b06] border border-rose-400/25"><div class="text-[9px] text-rose-300/80">AVG VIEW</div><div class="font-hud text-base text-amber-100">${p.avg_view_seconds !== null ? fmtSec(p.avg_view_seconds) : '—'} ${p.avg_view_pct ? `(${p.avg_view_pct}%)` : ''}</div></div>
-                    </div>
-                    <div class="flex flex-wrap gap-3 text-[10px] text-amber-200/75">
-                        <span>👍 ${p.likes ?? '—'} Likes</span>
-                        <span>💬 ${p.comments ?? '—'} Comments</span>
-                        <span>↗ ${p.shares ?? '—'} Shares</span>
-                        <span>+${p.subs_gained ?? '—'} / -${p.subs_lost ?? '—'} Subs</span>
-                    </div>
-                    ${trafficHtml}
-                `;
-            } else {
-                ytBox.innerHTML = `<div class="text-rose-300">${esc(yt.error || 'YouTube Studio unavailable')}</div>`;
+                document.getElementById('ov-yt-watch').textContent = p.watch_hours !== null && p.watch_hours !== undefined ? `${p.watch_hours}h` : '—';
+                const note = document.getElementById('ov-yt-note');
+                if (note) {
+                    if (yt.warnings && yt.warnings.length) { note.textContent = '⚠ ' + yt.warnings[0]; note.classList.remove('hidden'); }
+                    else note.classList.add('hidden');
+                }
             }
 
             const fb = res.facebook_creator || {};
             if (fb.ok) {
                 const p = fb.period || {};
                 const ct = fb.computed_totals || {};
-                const warn = (fb.warnings && fb.warnings.length)
-                    ? `<div class="p-2 text-[10px] text-amber-200/85 border border-amber-400/35 bg-amber-950/25">${esc(fb.warnings.join(' | '))}</div>`
-                    : '';
-                fbBox.innerHTML = `
-                    ${warn}
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        <div class="p-2.5 bg-[#0e0b06] border border-sky-400/25"><div class="text-[9px] text-sky-300/80">${p.reach !== null ? 'REACH' : 'ALL-TIME VIEWS'}</div><div class="font-hud text-base text-[#ffe28a]">${p.reach !== null ? fmtNum(p.reach) : fmtNum(ct.total_views)}</div></div>
-                        <div class="p-2.5 bg-[#0e0b06] border border-sky-400/25"><div class="text-[9px] text-sky-300/80">VIDEO VIEWS</div><div class="font-hud text-base text-[#ffe28a]">${fmtNum(p.video_views)}</div></div>
-                        <div class="p-2.5 bg-[#0e0b06] border border-sky-400/25"><div class="text-[9px] text-sky-300/80">${p.watch_hours !== null ? 'WATCH HOURS' : 'AVG / REEL'}</div><div class="font-hud text-base text-emerald-300">${p.watch_hours !== null ? p.watch_hours + 'h' : fmtNum(ct.avg_views_per_video)}</div></div>
-                        <div class="p-2.5 bg-[#0e0b06] border border-sky-400/25"><div class="text-[9px] text-sky-300/80">${p.new_follows !== null ? 'NEW FOLLOWS' : 'ENGAGEMENT %'}</div><div class="font-hud text-base text-pink-300">${p.new_follows !== null ? '+' + fmtNum(p.new_follows) : ct.engagement_rate + '%'}</div></div>
-                    </div>
-                    <div class="flex flex-wrap gap-3 text-[10px] text-amber-200/75">
-                        <span>👥 ${fmtNum(fb.followers)} Followers</span>
-                        <span>👍 ${fmtNum(ct.total_likes)} Total Likes</span>
-                        <span>💬 ${fmtNum(ct.total_comments)} Comments</span>
-                        <span>🎬 ${ct.videos_analyzed || 0} Reels analyzed</span>
-                    </div>
-                `;
-            } else {
-                fbBox.innerHTML = `<div class="text-rose-300">${esc(fb.error || 'Facebook Creator Dashboard unavailable')}</div>`;
+                document.getElementById('ov-fb-views').textContent = fmtNum(p.video_views ?? ct.total_views ?? 0);
+                document.getElementById('ov-fb-interactions').textContent = fmtNum(p.engagement ?? ((ct.total_likes || 0) + (ct.total_comments || 0)));
+                document.getElementById('ov-fb-engrate').textContent = `${ct.engagement_rate ?? 0}%`;
+                const note = document.getElementById('ov-fb-note');
+                if (note) {
+                    if (fb.warnings && fb.warnings.length) { note.textContent = '⚠ ' + fb.warnings[0]; note.classList.remove('hidden'); }
+                    else note.classList.add('hidden');
+                }
             }
+
+            if (window._saState.mode === 'youtube') renderYouTubeStudioView();
+            if (window._saState.mode === 'facebook') renderFacebookDashboardView();
         }
 
         async function loadSocialHistory() {
-            const days = document.getElementById('analytics-range')?.value ?? '30';
+            const days = document.getElementById('analytics-range')?.value ?? '28';
             const res = await api(`/api/social/analytics/history?days=${encodeURIComponent(days)}`);
             if (!res.ok) return;
+            window._saState.history = res;
             loadCreatorDashboard();
             renderTrendSvg(res.daily || []);
             document.getElementById('history-meta').textContent = `${res.tracked_dates || 0} day(s) tracked`;
@@ -2561,7 +3251,7 @@
             const ins = res.insights || {};
             if (ins.top_video) {
                 document.getElementById('ins-top-video').textContent = ins.top_video.title || '—';
-                document.getElementById('ins-top-meta').textContent = `${ins.top_video.platform.toUpperCase()} • 👁 ${fmtNum(ins.top_video.views)} views • 👍 ${fmtNum(ins.top_video.likes)}`;
+                document.getElementById('ins-top-meta').textContent = `${ins.top_video.platform.toUpperCase()} • ${fmtNum(ins.top_video.views)} views • ${fmtNum(ins.top_video.likes)} likes`;
             }
             if (ins.best_hour) {
                 document.getElementById('ins-best-hour').textContent = ins.best_hour;
@@ -2571,6 +3261,9 @@
                 document.getElementById('ins-best-day').textContent = ins.best_day;
                 document.getElementById('ins-best-day-meta').textContent = `avg ${fmtNum(ins.best_day_avg_views)} views`;
             }
+            if (window._saState.mode === 'archive') renderArchiveTable();
+            if (window._saState.mode === 'youtube') renderYtStudioChart();
+            if (window._saState.mode === 'facebook') renderFacebookDashboardView();
         }
 
         async function saveSocialSnapshotNow() {
@@ -2592,71 +3285,73 @@
         async function openDeepVideo(platform, videoId, titleEnc) {
             const modal = document.getElementById('deep-modal');
             const content = document.getElementById('deep-content');
-            document.getElementById('deep-badge').textContent = `🔬 ${platform.toUpperCase()} DEEP RESEARCH // ${videoId}`;
+            const badge = document.getElementById('deep-badge');
+            badge.textContent = platform === 'youtube' ? `▶ YOUTUBE STUDIO INSIGHTS // ${videoId}` : `f META REEL INSIGHTS // ${videoId}`;
+            badge.style.color = platform === 'youtube' ? '#ff8a84' : '#7bb8ff';
             document.getElementById('deep-title').textContent = decodeURIComponent(titleEnc || videoId);
-            content.innerHTML = `<div class="p-8 text-center font-mono-hud text-amber-300/75">⏳ Fetching watch seconds, reach &amp; retention drop-off curve...</div>`;
+            content.innerHTML = `<div class="p-8 text-center text-white/60">⏳ Fetching watch seconds, reach &amp; retention curve...</div>`;
             modal.classList.remove('hidden');
             modal.classList.add('flex');
 
             const res = await api(`/api/social/analytics/video-deep/${encodeURIComponent(platform)}/${encodeURIComponent(videoId)}`);
             if (!res.ok) {
-                content.innerHTML = `<div class="p-4 font-mono-hud text-rose-300 border border-rose-500/40 bg-rose-950/30">${esc(res.error || 'Could not load deep insights.')}</div>`;
+                content.innerHTML = `<div class="p-4 rounded-lg text-rose-300 border border-rose-500/40 bg-rose-950/30">${esc(res.error || 'Could not load deep insights.')}</div>`;
                 return;
             }
 
             const reactHtml = res.reactions_breakdown ? `
                 <div class="space-y-1.5">
-                    <div class="text-[10px] font-mono-hud text-amber-300/80 uppercase">Reactions Breakdown</div>
-                    <div class="flex flex-wrap gap-2 font-mono-hud text-[11px]">
+                    <div class="text-[11px] font-medium text-white/70">Reactions breakdown</div>
+                    <div class="flex flex-wrap gap-2 text-xs">
                         ${Object.entries(res.reactions_breakdown).map(([k, v]) => {
                             const ico = { LIKE: '👍', LOVE: '❤️', HAHA: '😂', WOW: '😮', SAD: '😢', ANGRY: '😡' }[k.toUpperCase()] || '✨';
-                            return `<span class="px-2.5 py-1 border border-[#d4af37]/30 bg-[#141008] text-[#ffe28a]">${ico} ${esc(k)}: ${fmtNum(v)}</span>`;
+                            return `<span class="px-3 py-1 rounded-full border border-white/15 bg-white/5 text-white">${ico} ${esc(k)}: ${fmtNum(v)}</span>`;
                         }).join('')}
                     </div>
                 </div>` : '';
 
             const dropHtml = res.drop_off
-                ? `<div class="p-3 border border-rose-500/50 bg-rose-950/35 text-rose-200 font-mono-hud text-xs">⚠️ ${esc(res.drop_off.label)}</div>`
+                ? `<div class="p-3 rounded-lg border border-rose-500/50 bg-rose-950/35 text-rose-200 text-xs">⚠️ ${esc(res.drop_off.label)}</div>`
                 : '';
 
             const warnHtml = (res.warnings && res.warnings.length)
-                ? `<div class="p-2.5 text-[10px] font-mono-hud text-amber-200/85 border border-amber-400/35 bg-amber-950/25">${esc(res.warnings.join(' | '))}</div>`
+                ? `<div class="p-3 rounded-lg text-xs text-amber-200/90 border border-amber-400/35 bg-amber-950/25">${esc(res.warnings.join(' | '))}</div>`
                 : '';
 
             const histRows = (res.history || []).map(h => `
-                <tr class="border-t border-[#d4af37]/15">
-                    <td class="py-1.5 px-2">${esc((h.recorded_date || '').slice(0, 10))}</td>
-                    <td class="py-1.5 px-2 text-right text-[#ffe28a]">${fmtNum(h.views)}</td>
-                    <td class="py-1.5 px-2 text-right text-sky-300">${fmtNum(h.reach)}</td>
-                    <td class="py-1.5 px-2 text-right text-emerald-300">${fmtNum(h.likes)}</td>
-                    <td class="py-1.5 px-2 text-right">${fmtNum(h.comments)}</td>
-                    <td class="py-1.5 px-2 text-right text-amber-200">${fmtSec(h.avg_watch_seconds)}</td>
+                <tr class="border-t border-white/10">
+                    <td class="py-2 px-3 text-white/80">${esc((h.recorded_date || '').slice(0, 10))}</td>
+                    <td class="py-2 px-3 text-right font-semibold text-white">${fmtNum(h.views)}</td>
+                    <td class="py-2 px-3 text-right text-[#7bb8ff]">${h.reach ? fmtNum(h.reach) : '—'}</td>
+                    <td class="py-2 px-3 text-right text-emerald-300">${fmtNum(h.likes)}</td>
+                    <td class="py-2 px-3 text-right text-white/80">${fmtNum(h.comments)}</td>
+                    <td class="py-2 px-3 text-right text-white/70">${fmtSec(h.avg_watch_seconds)}</td>
                 </tr>`).join('');
 
             content.innerHTML = `
                 ${warnHtml}
                 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                    <div class="hud-card p-3"><div class="text-[9px] font-mono-hud text-amber-300/70">VIEWS</div><div class="font-hud text-lg text-[#ffe28a]">${fmtNum(res.views)}</div></div>
-                    <div class="hud-card p-3"><div class="text-[9px] font-mono-hud text-sky-300/80">REACH</div><div class="font-hud text-lg text-sky-300">${res.reach ? fmtNum(res.reach) : '—'}</div></div>
-                    <div class="hud-card p-3"><div class="text-[9px] font-mono-hud text-rose-300/80">LIKES</div><div class="font-hud text-lg text-rose-300">${fmtNum(res.likes)}</div></div>
-                    <div class="hud-card p-3"><div class="text-[9px] font-mono-hud text-cyan-300/80">COMMENTS</div><div class="font-hud text-lg text-cyan-300">${fmtNum(res.comments)}</div></div>
-                    <div class="hud-card p-3"><div class="text-[9px] font-mono-hud text-emerald-300/80">AVG WATCH</div><div class="font-hud text-lg text-emerald-300">${fmtSec(res.avg_watch_seconds)}</div></div>
-                    <div class="hud-card p-3"><div class="text-[9px] font-mono-hud text-pink-300/80">DURATION / COMPLETE</div><div class="font-hud text-lg text-pink-300">${fmtSec(res.duration_seconds)} ${res.completion_rate ? `(${res.completion_rate}%)` : ''}</div></div>
+                    <div class="rounded-xl bg-[#242424] border border-white/10 p-3.5"><div class="text-[11px] text-[#aaa]">Views</div><div class="text-xl font-bold text-white mt-0.5">${fmtNum(res.views)}</div></div>
+                    <div class="rounded-xl bg-[#242424] border border-white/10 p-3.5"><div class="text-[11px] text-[#aaa]">Reach</div><div class="text-xl font-bold text-[#7bb8ff] mt-0.5">${res.reach ? fmtNum(res.reach) : '—'}</div></div>
+                    <div class="rounded-xl bg-[#242424] border border-white/10 p-3.5"><div class="text-[11px] text-[#aaa]">Likes</div><div class="text-xl font-bold text-rose-300 mt-0.5">${fmtNum(res.likes)}</div></div>
+                    <div class="rounded-xl bg-[#242424] border border-white/10 p-3.5"><div class="text-[11px] text-[#aaa]">Comments</div><div class="text-xl font-bold text-cyan-300 mt-0.5">${fmtNum(res.comments)}</div></div>
+                    <div class="rounded-xl bg-[#242424] border border-white/10 p-3.5"><div class="text-[11px] text-[#aaa]">Avg watch</div><div class="text-xl font-bold text-emerald-300 mt-0.5">${fmtSec(res.avg_watch_seconds)}</div></div>
+                    <div class="rounded-xl bg-[#242424] border border-white/10 p-3.5"><div class="text-[11px] text-[#aaa]">Duration</div><div class="text-xl font-bold text-white mt-0.5">${fmtSec(res.duration_seconds)} ${res.completion_rate ? `<span class="text-xs text-emerald-300">(${res.completion_rate}%)</span>` : ''}</div></div>
                 </div>
                 ${dropHtml}
-                <div class="hud-card p-3 space-y-2">
-                    <div class="text-[10px] font-mono-hud text-[#f5d061] uppercase">Audience Retention Curve (Where Viewers Keep Watching vs Drop Off)</div>
+                <div class="rounded-xl bg-[#212121] border border-white/10 p-4 space-y-2">
+                    <div class="text-xs font-semibold text-white">Audience retention curve</div>
                     ${renderRetentionSvg(res.retention_curve || [], res.drop_off)}
                 </div>
                 ${reactHtml}
-                <div class="space-y-1.5">
-                    <div class="text-[10px] font-mono-hud text-amber-300/80 uppercase">Saved Daily History (${(res.history || []).length} snapshot(s))</div>
-                    <div class="overflow-x-auto border border-[#d4af37]/25">
-                        <table class="w-full text-[11px] font-mono-hud">
-                            <thead class="bg-[#161108] text-amber-300/80">
-                                <tr><th class="py-1.5 px-2 text-left">Date</th><th class="py-1.5 px-2 text-right">Views</th><th class="py-1.5 px-2 text-right">Reach</th><th class="py-1.5 px-2 text-right">Likes</th><th class="py-1.5 px-2 text-right">Comments</th><th class="py-1.5 px-2 text-right">Avg Watch</th></tr>
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-white/80">Saved daily history (${(res.history || []).length} snapshot(s))</div>
+                    <div class="overflow-x-auto rounded-xl border border-white/10 bg-[#212121]">
+                        <table class="w-full text-xs">
+                            <thead class="bg-[#181818] text-[#aaa]">
+                                <tr><th class="py-2 px-3 text-left">Date</th><th class="py-2 px-3 text-right">Views</th><th class="py-2 px-3 text-right">Reach</th><th class="py-2 px-3 text-right">Likes</th><th class="py-2 px-3 text-right">Comments</th><th class="py-2 px-3 text-right">Avg Watch</th></tr>
                             </thead>
-                            <tbody>${histRows || '<tr><td colspan="6" class="p-3 text-center text-amber-300/50">No daily rows yet</td></tr>'}</tbody>
+                            <tbody>${histRows || '<tr><td colspan="6" class="p-4 text-center text-white/45">No daily rows yet</td></tr>'}</tbody>
                         </table>
                     </div>
                 </div>
@@ -2667,102 +3362,75 @@
             const btn = document.getElementById('analytics-refresh-btn');
             const ytEl = document.getElementById('analytics-yt-list');
             const fbEl = document.getElementById('analytics-fb-list');
-            if (btn) { btn.disabled = true; btn.textContent = '⏳ SYNCING...'; }
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ Syncing...'; }
             if (force || !window._analyticsLoaded) {
-                ytEl.innerHTML = `<div class="p-6 text-center text-xs font-mono-hud text-amber-300/75">⏳ Fetching live YouTube analytics...</div>`;
-                fbEl.innerHTML = `<div class="p-6 text-center text-xs font-mono-hud text-amber-300/75">⏳ Fetching live Facebook analytics...</div>`;
+                ytEl.innerHTML = `<div class="p-6 text-center text-xs text-white/50">⏳ Fetching live YouTube stats...</div>`;
+                fbEl.innerHTML = `<div class="p-6 text-center text-xs text-white/50">⏳ Fetching live Facebook stats...</div>`;
             }
 
             try {
-                const res = await api('/api/social/analytics?limit=15');
+                const res = await api('/api/social/analytics?limit=30');
                 window._analyticsLoaded = true;
+                window._saState.analytics = res;
                 if (!res.ok) {
                     showToast(res.error || 'Analytics sync failed', 'error');
                     return;
                 }
                 const ts = document.getElementById('analytics-updated');
-                if (ts) ts.textContent = 'SYNCED ' + new Date(res.fetched_at || Date.now()).toLocaleTimeString();
+                if (ts) ts.textContent = 'Synced ' + new Date(res.fetched_at || Date.now()).toLocaleTimeString();
 
                 const yt = res.youtube || {};
                 if (yt.ok && yt.channel) {
                     document.getElementById('kpi-yt-subs').textContent = fmtNum(yt.channel.subscribers);
-                    document.getElementById('kpi-yt-channel').textContent = yt.channel.title || 'YouTube';
+                    document.getElementById('kpi-yt-channel').textContent = yt.channel.title || 'YouTube Studio';
                     document.getElementById('kpi-yt-views').textContent = fmtNum(yt.channel.total_views);
-                    document.getElementById('kpi-yt-videos').textContent = `${yt.channel.video_count || 0} video(s)`;
+                    document.getElementById('kpi-yt-videos').textContent = String(yt.channel.video_count || 0);
                     const vids = yt.videos || [];
-                    ytEl.innerHTML = vids.length ? vids.map(v => `
-                        <div class="hud-card p-3 flex gap-3 items-start">
-                            ${v.thumbnail ? `<img src="${esc(v.thumbnail)}" alt="" class="w-24 h-14 object-cover border border-[#d4af37]/30 shrink-0 rounded-sm">` : `<div class="w-24 h-14 bg-[#090704] border border-[#d4af37]/25 shrink-0 flex items-center justify-center text-[10px] font-mono-hud text-amber-300/50">YT</div>`}
-                            <div class="min-w-0 flex-1 space-y-1.5">
-                                <div class="flex items-start justify-between gap-2">
-                                    <a href="${esc(v.url)}" target="_blank" class="text-xs font-semibold text-amber-50 hover:text-[#ffe28a] line-clamp-2">${esc(v.title)}</a>
-                                    <button type="button" onclick="openDeepVideo('youtube','${esc(v.id)}','${encodeURIComponent(v.title || '')}')" class="text-[9px] font-mono-hud px-2 py-1 shrink-0 border border-[#f5d061]/60 bg-[#d4af37]/15 text-[#ffe28a] hover:bg-[#d4af37]/30">🔬 RESEARCH</button>
-                                </div>
-                                <div class="flex flex-wrap gap-3 text-[11px] font-mono-hud">
-                                    <span class="text-[#ffe28a]">👁 ${fmtNum(v.views)}</span>
-                                    <span class="text-emerald-300">👍 ${fmtNum(v.likes)}</span>
-                                    <span class="text-sky-300">💬 ${fmtNum(v.comments)}</span>
-                                    ${v.duration_seconds ? `<span class="text-amber-200/70">⏱ ${fmtSec(v.duration_seconds)}</span>` : ''}
-                                    ${v.published_at ? `<span class="text-amber-200/55">${new Date(v.published_at).toLocaleDateString()}</span>` : ''}
+                    ytEl.innerHTML = vids.length ? vids.slice(0, 6).map(v => `
+                        <div class="p-2.5 rounded-lg bg-[#161616] border border-white/5 hover:border-white/15 flex gap-3 items-center">
+                            ${v.thumbnail ? `<img src="${esc(v.thumbnail)}" alt="" class="w-20 h-11 object-cover rounded shrink-0">` : `<div class="w-20 h-11 bg-[#111] rounded shrink-0 flex items-center justify-center text-[10px] text-white/40">YT</div>`}
+                            <div class="min-w-0 flex-1">
+                                <a href="${esc(v.url)}" target="_blank" class="text-xs font-medium text-white hover:text-[#3ea6ff] line-clamp-1">${esc(v.title)}</a>
+                                <div class="flex flex-wrap gap-3 text-[11px] text-[#aaaaaa] mt-0.5">
+                                    <span>👁 ${fmtNum(v.views)}</span><span>👍 ${fmtNum(v.likes)}</span><span>💬 ${fmtNum(v.comments)}</span>
+                                    ${v.duration_seconds ? `<span>${fmtSec(v.duration_seconds)}</span>` : ''}
                                 </div>
                             </div>
-                        </div>
-                    `).join('') : `<div class="p-6 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// No YouTube videos uploaded yet</div>`;
+                            <button type="button" onclick="openDeepVideo('youtube','${esc(v.id)}','${encodeURIComponent(v.title || '')}')" class="px-2.5 py-1 rounded-full bg-[#3ea6ff]/15 hover:bg-[#3ea6ff]/25 text-[#3ea6ff] text-[10px] font-medium shrink-0">Analytics</button>
+                        </div>`).join('') : `<div class="p-6 text-center text-xs text-white/45">No YouTube videos uploaded yet</div>`;
                 } else {
-                    ytEl.innerHTML = `<div class="p-5 text-xs font-mono-hud text-rose-300 border border-rose-500/40 bg-rose-950/30">${esc(yt.error || 'YouTube not connected')}</div>`;
+                    ytEl.innerHTML = `<div class="p-4 rounded-lg text-xs text-rose-300 border border-rose-500/40 bg-rose-950/30">${esc(yt.error || 'YouTube not connected')}</div>`;
                 }
 
                 const fb = res.facebook || {};
                 if (fb.ok && fb.page) {
                     const vids = fb.videos || [];
-                    const posts = fb.posts || [];
                     document.getElementById('kpi-fb-followers').textContent = fmtNum(fb.page.followers);
                     document.getElementById('kpi-fb-page').textContent = fb.page.name || 'Facebook Page';
 
-                    const vidHtml = vids.map(v => `
-                        <div class="hud-card p-3 flex gap-3 items-start border-sky-400/25">
-                            ${v.thumbnail ? `<img src="${esc(v.thumbnail)}" alt="" class="w-20 h-16 object-cover border border-sky-400/30 shrink-0 rounded-sm">` : `<div class="w-20 h-16 bg-[#090704] border border-sky-400/25 shrink-0 flex items-center justify-center text-[10px] font-mono-hud text-sky-300/60">REEL</div>`}
-                            <div class="min-w-0 flex-1 space-y-1.5">
-                                <div class="flex items-start justify-between gap-2">
-                                    <a href="${esc(v.url)}" target="_blank" class="text-xs font-semibold text-amber-50 hover:text-sky-300 line-clamp-2">${esc(v.title || v.caption || 'Facebook Video')}</a>
-                                    <button type="button" onclick="openDeepVideo('facebook','${esc(v.id)}','${encodeURIComponent(v.title || v.caption || 'Facebook Video')}')" class="text-[9px] font-mono-hud px-2 py-1 shrink-0 border border-sky-400/60 bg-sky-500/15 text-sky-200 hover:bg-sky-500/30">🔬 RESEARCH</button>
-                                </div>
-                                <div class="flex flex-wrap gap-3 text-[11px] font-mono-hud">
-                                    <span class="text-[#ffe28a]">👁 ${fmtNum(v.views)}</span>
-                                    <span class="text-pink-300">👍 ${fmtNum(v.likes)}</span>
-                                    <span class="text-sky-300">💬 ${fmtNum(v.comments)}</span>
-                                    ${v.duration_seconds ? `<span class="text-amber-200/70">⏱ ${fmtSec(v.duration_seconds)}</span>` : ''}
-                                    ${v.created_at ? `<span class="text-amber-200/55">${new Date(v.created_at).toLocaleDateString()}</span>` : ''}
+                    fbEl.innerHTML = vids.length ? vids.slice(0, 6).map(v => {
+                        const label = v.title || v.caption || 'Facebook Reel';
+                        return `<div class="p-2.5 rounded-lg bg-[#1c1e21] border border-white/5 hover:border-[#2e89ff]/35 flex gap-3 items-center">
+                            ${v.thumbnail ? `<img src="${esc(v.thumbnail)}" alt="" class="w-12 h-14 object-cover rounded shrink-0">` : `<div class="w-12 h-14 bg-[#111] rounded shrink-0 flex items-center justify-center text-[10px] text-[#7bb8ff]">REEL</div>`}
+                            <div class="min-w-0 flex-1">
+                                <a href="${esc(v.url)}" target="_blank" class="text-xs font-medium text-white hover:text-[#7bb8ff] line-clamp-1">${esc(label)}</a>
+                                <div class="flex flex-wrap gap-3 text-[11px] text-[#b0b3b8] mt-0.5">
+                                    <span class="text-[#7bb8ff] font-medium">👁 ${fmtNum(v.views)}</span><span>👍 ${fmtNum(v.likes)}</span><span>💬 ${fmtNum(v.comments)}</span>
+                                    ${v.duration_seconds ? `<span>${fmtSec(v.duration_seconds)}</span>` : ''}
                                 </div>
                             </div>
-                        </div>
-                    `).join('');
-
-                    const postHtml = posts.map(p => `
-                        <div class="hud-card p-3 flex gap-3 items-start">
-                            ${p.thumbnail ? `<img src="${esc(p.thumbnail)}" alt="" class="w-20 h-16 object-cover border border-[#d4af37]/30 shrink-0 rounded-sm">` : `<div class="w-20 h-16 bg-[#090704] border border-[#d4af37]/25 shrink-0 flex items-center justify-center text-[10px] font-mono-hud text-amber-300/50">POST</div>`}
-                            <div class="min-w-0 flex-1 space-y-1.5">
-                                <a href="${esc(p.url)}" target="_blank" class="text-xs text-amber-50 hover:text-[#ffe28a] line-clamp-2">${esc(p.message || 'Facebook Post')}</a>
-                                <div class="flex flex-wrap gap-3 text-[11px] font-mono-hud">
-                                    <span class="text-pink-300">❤️ ${fmtNum(p.reactions)}</span>
-                                    <span class="text-sky-300">💬 ${fmtNum(p.comments)}</span>
-                                    <span class="text-emerald-300">↗ ${fmtNum(p.shares)}</span>
-                                    ${p.created_at ? `<span class="text-amber-200/55">${new Date(p.created_at).toLocaleDateString()}</span>` : ''}
-                                </div>
-                            </div>
-                        </div>
-                    `).join('');
-
-                    fbEl.innerHTML = (vidHtml || postHtml)
-                        ? vidHtml + postHtml
-                        : `<div class="p-6 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// No Facebook videos/posts returned</div>`;
+                            <button type="button" onclick="openDeepVideo('facebook','${esc(v.id)}','${encodeURIComponent(label)}')" class="px-2.5 py-1 rounded-full bg-[#2e89ff]/15 hover:bg-[#2e89ff]/25 text-[#7bb8ff] text-[10px] font-medium shrink-0">Insights</button>
+                        </div>`;
+                    }).join('') : `<div class="p-6 text-center text-xs text-white/45">No Facebook reels returned</div>`;
                 } else {
-                    fbEl.innerHTML = `<div class="p-5 text-xs font-mono-hud text-rose-300 border border-rose-500/40 bg-rose-950/30">${esc(fb.error || 'Facebook not configured')}</div>`;
+                    fbEl.innerHTML = `<div class="p-4 rounded-lg text-xs text-rose-300 border border-rose-500/40 bg-rose-950/30">${esc(fb.error || 'Facebook not configured')}</div>`;
                 }
 
                 await loadSocialHistory();
+                if (window._saState.mode === 'youtube') renderYouTubeStudioView();
+                if (window._saState.mode === 'facebook') renderFacebookDashboardView();
             } finally {
-                if (btn) { btn.disabled = false; btn.textContent = '↻ REFRESH LIVE'; }
+                if (btn) { btn.disabled = false; btn.textContent = '↻ Sync Live'; }
             }
         }
         async function deleteYoutube(id) {
