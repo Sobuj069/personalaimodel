@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 
 class IntegrationController extends Controller
 {
@@ -455,5 +456,165 @@ class IntegrationController extends Controller
         $res = $google->deleteYouTubeVideo($videoId);
 
         return response()->json($res, $res['ok'] ? 200 : 422);
+    }
+
+    /**
+     * Receive a video chunk (<= 4 MB) so large HD videos upload cleanly even on 8 MB PHP hosts.
+     */
+    public function antigravityPublishChunk(Request $request): JsonResponse
+    {
+        if (! $this->verifyAntigravityToken($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized bridge token'], 403);
+        }
+
+        $data = $request->validate([
+            'upload_id' => ['required', 'string', 'max:80'],
+            'chunk_index' => ['required', 'integer', 'min:0'],
+            'chunk_file' => ['required', 'file', 'max:8192'],
+        ]);
+
+        $safeId = preg_replace('/[^a-zA-Z0-9_-]/', '', $data['upload_id']) ?: 'upload';
+        $relDir = 'youtube_chunks';
+        Storage::disk('local')->makeDirectory($relDir);
+        $partPath = Storage::disk('local')->path("{$relDir}/{$safeId}.part");
+
+        $in = fopen($request->file('chunk_file')->getRealPath(), 'rb');
+        $out = fopen($partPath, ((int) $data['chunk_index'] === 0) ? 'wb' : 'ab');
+        if (! $in || ! $out) {
+            return response()->json(['ok' => false, 'error' => 'Failed to open chunk stream.'], 500);
+        }
+        stream_copy_to_stream($in, $out);
+        fclose($in);
+        fclose($out);
+
+        return response()->json([
+            'ok' => true,
+            'upload_id' => $safeId,
+            'chunk_index' => (int) $data['chunk_index'],
+            'bytes_total' => filesize($partPath),
+        ]);
+    }
+
+    /**
+     * Finalize a chunked video upload, attach thumbnail & captions, and publish to YouTube / Facebook.
+     */
+    public function antigravityPublishFinalize(
+        Request $request,
+        GoogleIntegrationService $google,
+        FacebookIntegrationService $facebook,
+        TelegramService $telegram,
+    ): JsonResponse {
+        if (! $this->verifyAntigravityToken($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized bridge token'], 403);
+        }
+
+        $data = $request->validate([
+            'upload_id' => ['required', 'string', 'max:80'],
+            'filename' => ['nullable', 'string', 'max:180'],
+            'title' => ['required', 'string', 'max:100'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'facebook_caption' => ['nullable', 'string', 'max:5000'],
+            'tags' => ['nullable', 'string', 'max:1000'],
+            'privacy_status' => ['nullable', 'in:private,unlisted,public'],
+            'platforms' => ['nullable', 'string', 'max:80'],
+            'scheduled_at' => ['nullable', 'date'],
+            'publish_now' => ['nullable', 'boolean'],
+            'thumbnail_file' => ['nullable', 'image', 'max:5120'],
+        ]);
+
+        $safeId = preg_replace('/[^a-zA-Z0-9_-]/', '', $data['upload_id']) ?: 'upload';
+        $partRel = "youtube_chunks/{$safeId}.part";
+        if (! Storage::disk('local')->exists($partRel)) {
+            return response()->json(['ok' => false, 'error' => 'Chunked video upload not found.'], 404);
+        }
+
+        $ext = strtolower(pathinfo((string) ($data['filename'] ?? 'video.mp4'), PATHINFO_EXTENSION));
+        if (! in_array($ext, ['mp4', 'mov', 'mkv', 'webm'], true)) {
+            $ext = 'mp4';
+        }
+        $videoRel = "youtube_uploads/{$safeId}.{$ext}";
+        Storage::disk('local')->move($partRel, $videoRel);
+
+        $thumbnailPath = $request->hasFile('thumbnail_file')
+            ? $request->file('thumbnail_file')->store('youtube_thumbnails', 'local')
+            : null;
+
+        $platforms = collect(explode(',', (string) ($data['platforms'] ?? 'youtube,facebook')))
+            ->map(fn ($p) => strtolower(trim($p)))
+            ->filter(fn ($p) => in_array($p, ['youtube', 'facebook'], true))
+            ->unique()
+            ->values()
+            ->all();
+        if (empty($platforms)) {
+            $platforms = ['youtube'];
+        }
+
+        $tags = collect(explode(',', (string) ($data['tags'] ?? '')))
+            ->map(fn ($t) => trim($t))
+            ->filter()
+            ->values()
+            ->all();
+
+        $scheduledAt = ! empty($data['scheduled_at']) ? Carbon::parse($data['scheduled_at']) : null;
+        $publishNow = $request->has('publish_now') ? $request->boolean('publish_now') : ($scheduledAt === null);
+        $initialStatus = $scheduledAt && ! $publishNow ? 'scheduled' : 'draft';
+
+        $upload = YoutubeUpload::create([
+            'title' => $data['title'],
+            'description' => $data['description'] ?? '',
+            'facebook_caption' => $data['facebook_caption'] ?? null,
+            'tags' => $tags,
+            'privacy_status' => $data['privacy_status'] ?? 'private',
+            'platforms' => $platforms,
+            'video_source' => 'local',
+            'video_path' => $videoRel,
+            'thumbnail_path' => $thumbnailPath,
+            'scheduled_at' => $scheduledAt,
+            'status' => in_array('youtube', $platforms, true) ? $initialStatus : 'skipped',
+            'facebook_status' => in_array('facebook', $platforms, true) ? $initialStatus : 'skipped',
+        ]);
+
+        if (! $publishNow) {
+            return response()->json(['ok' => true, 'queued' => true, 'upload' => $upload]);
+        }
+
+        $results = [];
+        $anyOk = false;
+        $notes = [];
+
+        if (in_array('youtube', $platforms, true)) {
+            $ytRes = $google->uploadVideoToYouTube($upload);
+            $results['youtube'] = $ytRes;
+            if ($ytRes['ok']) {
+                $anyOk = true;
+                $notes[] = 'YouTube: '.($ytRes['url'] ?? $ytRes['youtube_video_id']);
+                if (! empty($ytRes['thumbnail_error'])) {
+                    $notes[] = 'YT Thumb note: '.$ytRes['thumbnail_error'];
+                }
+            } else {
+                $notes[] = 'YouTube failed: '.($ytRes['error'] ?? 'Unknown error');
+            }
+        }
+
+        if (in_array('facebook', $platforms, true)) {
+            $fbRes = $facebook->uploadVideoToPage($upload);
+            $results['facebook'] = $fbRes;
+            if ($fbRes['ok']) {
+                $anyOk = true;
+                $notes[] = 'Facebook: '.($fbRes['url'] ?? $fbRes['facebook_video_id']);
+            } else {
+                $notes[] = 'Facebook failed: '.($fbRes['error'] ?? 'Unknown error');
+            }
+        }
+
+        if ($anyOk) {
+            $telegram->notify('Antigravity Auto-Published', "\"{$upload->title}\"\n".implode("\n", $notes), 'success');
+        }
+
+        return response()->json([
+            'ok' => $anyOk,
+            'results' => $results,
+            'upload' => $upload->fresh(),
+        ], $anyOk ? 200 : 422);
     }
 }
