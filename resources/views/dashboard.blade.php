@@ -592,15 +592,23 @@
                 </div>
             </section>
 
-            <!-- TAB 4C: SOCIAL ANALYTICS (YOUTUBE + FACEBOOK) -->
+            <!-- TAB 4C: SOCIAL ANALYTICS & DEEP RESEARCH (YOUTUBE + FACEBOOK) -->
             <section id="tab-analytics" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
                 <div class="px-5 py-3 border-b border-[#d4af37]/20 bg-[#0e0b06]/75 shrink-0 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Social Analytics Command (YouTube + Facebook)</h2>
-                        <p class="text-xs text-amber-100/60">Live views, likes, reactions, comments &amp; shares across Deshi Buzz BD.</p>
+                        <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Social Analytics &amp; Deep Research Lab</h2>
+                        <p class="text-xs text-amber-100/60">Date-wise reach, avg watch seconds, retention drop-off curves &amp; permanent A-to-Z archive.</p>
                     </div>
-                    <div class="flex items-center gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
                         <span id="analytics-updated" class="text-[10px] font-mono-hud text-amber-200/60"></span>
+                        <select id="analytics-range" onchange="loadSocialHistory()" class="px-2.5 py-1.5 hud-input text-[11px] font-mono-hud">
+                            <option value="7">7 DAYS</option>
+                            <option value="30" selected>30 DAYS</option>
+                            <option value="90">90 DAYS</option>
+                            <option value="0">ALL TIME</option>
+                        </select>
+                        <button type="button" onclick="saveSocialSnapshotNow()" class="px-3 py-1.5 hud-btn font-mono-hud text-[10px] uppercase">💾 SNAPSHOT</button>
+                        <a href="/api/social/analytics/export" class="px-3 py-1.5 hud-btn font-mono-hud text-[10px] uppercase">⬇ CSV</a>
                         <button type="button" id="analytics-refresh-btn" onclick="loadSocialAnalytics(true)" class="px-3.5 py-1.5 hud-btn-primary font-hud text-[11px] tracking-wider uppercase">
                             ↻ REFRESH LIVE
                         </button>
@@ -626,18 +634,50 @@
                             <div id="kpi-fb-page" class="text-[10px] font-mono-hud text-amber-200/60 truncate mt-0.5">Facebook Page</div>
                         </div>
                         <div class="hud-card p-4 border-emerald-400/35">
-                            <div class="text-[10px] font-mono-hud text-emerald-300/80 uppercase">FB Videos &amp; Posts</div>
+                            <div class="text-[10px] font-mono-hud text-emerald-300/80 uppercase">Archive Records</div>
                             <div id="kpi-fb-count" class="font-hud text-2xl text-[#ffe28a] mt-1">—</div>
-                            <div id="kpi-fb-engagement" class="text-[10px] font-mono-hud text-amber-200/60 mt-0.5">0 total reactions</div>
+                            <div id="kpi-fb-engagement" class="text-[10px] font-mono-hud text-amber-200/60 mt-0.5">0 saved snapshots</div>
+                        </div>
+                    </div>
+
+                    <!-- Auto Research Insights Strip -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="hud-card p-3.5 border-[#f5d061]/30">
+                            <div class="text-[10px] font-mono-hud text-amber-300/70 uppercase">🏆 Top Performing Content</div>
+                            <div id="ins-top-video" class="text-xs font-semibold text-amber-50 truncate mt-1">—</div>
+                            <div id="ins-top-meta" class="text-[10px] font-mono-hud text-[#ffe28a] mt-0.5">—</div>
+                        </div>
+                        <div class="hud-card p-3.5 border-emerald-400/30">
+                            <div class="text-[10px] font-mono-hud text-emerald-300/80 uppercase">⏰ Best Posting Hour (BD)</div>
+                            <div id="ins-best-hour" class="font-hud text-lg text-emerald-300 mt-0.5">—</div>
+                            <div id="ins-best-hour-meta" class="text-[10px] font-mono-hud text-amber-200/60">—</div>
+                        </div>
+                        <div class="hud-card p-3.5 border-sky-400/30">
+                            <div class="text-[10px] font-mono-hud text-sky-300/80 uppercase">📅 Best Posting Day</div>
+                            <div id="ins-best-day" class="font-hud text-lg text-sky-300 mt-0.5">—</div>
+                            <div id="ins-best-day-meta" class="text-[10px] font-mono-hud text-amber-200/60">—</div>
+                        </div>
+                    </div>
+
+                    <!-- Date-Wise Views & Reach Trend Chart -->
+                    <div class="hud-card p-4 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-xs font-hud tracking-widest text-[#f5d061] uppercase">📈 Date-Wise Views &amp; Growth History</div>
+                            <div class="flex items-center gap-3 text-[10px] font-mono-hud">
+                                <span class="text-sky-300">● FB VIEWS</span>
+                                <span class="text-rose-300">● YT VIEWS</span>
+                                <span id="history-meta" class="text-amber-200/60"></span>
+                            </div>
+                        </div>
+                        <div id="analytics-trend-chart" class="w-full min-h-[170px] flex items-center justify-center text-xs font-mono-hud text-amber-300/60">
+                            Loading daily history...
                         </div>
                     </div>
 
                     <div id="analytics-body" class="grid grid-cols-1 xl:grid-cols-2 gap-5">
                         <!-- YouTube Column -->
                         <div class="space-y-3">
-                            <div class="flex items-center justify-between">
-                                <div class="text-xs font-hud tracking-widest text-rose-300 uppercase">▶ YouTube Videos Performance</div>
-                            </div>
+                            <div class="text-xs font-hud tracking-widest text-rose-300 uppercase">▶ YouTube Videos (Click 🔬 for Retention)</div>
                             <div id="analytics-yt-list" class="space-y-2.5">
                                 <div class="p-6 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// Click REFRESH LIVE or open tab to sync YouTube stats</div>
                             </div>
@@ -645,12 +685,26 @@
 
                         <!-- Facebook Column -->
                         <div class="space-y-3">
-                            <div class="flex items-center justify-between">
-                                <div class="text-xs font-hud tracking-widest text-sky-300 uppercase">📘 Facebook Videos &amp; Posts Performance</div>
-                            </div>
+                            <div class="text-xs font-hud tracking-widest text-sky-300 uppercase">📘 Facebook Videos &amp; Reels (Click 🔬 for Drop-off)</div>
                             <div id="analytics-fb-list" class="space-y-2.5">
                                 <div class="p-6 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// Click REFRESH LIVE or open tab to sync Facebook stats</div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Deep Video Research Modal (Watch Seconds + Retention Curve + Drop-off + History) -->
+                <div id="deep-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+                    <div class="hud-card w-full max-w-3xl max-h-[90vh] overflow-y-auto p-5 space-y-4 border-[#f5d061]/60 bg-[#0b0804]">
+                        <div class="flex items-start justify-between gap-3 border-b border-[#d4af37]/25 pb-3">
+                            <div class="min-w-0">
+                                <div id="deep-badge" class="text-[10px] font-mono-hud text-[#f5d061] uppercase">🔬 DEEP RESEARCH</div>
+                                <h3 id="deep-title" class="text-sm font-semibold text-amber-50 mt-0.5">Loading...</h3>
+                            </div>
+                            <button type="button" onclick="closeDeepModal()" class="px-2.5 py-1 border border-[#d4af37]/40 text-amber-200 hover:bg-[#d4af37]/20 text-xs font-mono-hud">✕ CLOSE</button>
+                        </div>
+                        <div id="deep-content" class="space-y-4 text-xs">
+                            <div class="p-8 text-center font-mono-hud text-amber-300/75">⏳ Fetching watch-time &amp; retention curve...</div>
                         </div>
                     </div>
                 </div>
@@ -2312,12 +2366,213 @@
             showToast(res.ok ? `Connected: ${res.page_name} (${res.followers_count ?? 0} followers)` : (res.error || 'Facebook check failed'), res.ok ? 'success' : 'error');
         }
 
-        // Social Analytics (YouTube + Facebook live stats)
+        // Social Analytics (YouTube + Facebook live stats + Deep Research & Retention)
         function fmtNum(n) {
             const v = Number(n || 0);
             if (v >= 1000000) return (v / 1000000).toFixed(1) + 'M';
             if (v >= 1000) return (v / 1000).toFixed(1) + 'K';
             return String(v);
+        }
+
+        function fmtSec(sec) {
+            if (sec === null || sec === undefined || Number.isNaN(Number(sec))) return '—';
+            const s = Math.max(0, Math.round(Number(sec)));
+            const m = Math.floor(s / 60);
+            return m > 0 ? `${m}m ${s % 60}s` : `${s}s`;
+        }
+
+        function renderTrendSvg(daily) {
+            const el = document.getElementById('analytics-trend-chart');
+            if (!daily || !daily.length) {
+                el.innerHTML = `<div class="py-8 text-center text-xs font-mono-hud text-amber-300/60">// Save snapshots daily to build your date-wise growth graph!</div>`;
+                return;
+            }
+            const W = 760, H = 190, PL = 46, PR = 18, PT = 16, PB = 28;
+            const iw = W - PL - PR, ih = H - PT - PB;
+            const maxV = Math.max(10, ...daily.map(d => Math.max(d.fb_views || 0, d.yt_views || 0)));
+            const xAt = (i) => daily.length === 1 ? PL + iw / 2 : PL + (i / (daily.length - 1)) * iw;
+            const yAt = (v) => PT + ih - (v / maxV) * ih;
+
+            const fbPts = daily.map((d, i) => `${xAt(i).toFixed(1)},${yAt(d.fb_views || 0).toFixed(1)}`).join(' ');
+            const ytPts = daily.map((d, i) => `${xAt(i).toFixed(1)},${yAt(d.yt_views || 0).toFixed(1)}`).join(' ');
+
+            let grid = '';
+            for (let g = 0; g <= 3; g++) {
+                const gv = Math.round((maxV * g) / 3);
+                const gy = yAt(gv).toFixed(1);
+                grid += `<line x1="${PL}" y1="${gy}" x2="${W - PR}" y2="${gy}" stroke="rgba(212,175,55,0.16)" stroke-dasharray="3 3"/>`;
+                grid += `<text x="${PL - 6}" y="${Number(gy) + 3}" text-anchor="end" fill="rgba(253,230,138,0.65)" font-size="10" font-family="JetBrains Mono,monospace">${fmtNum(gv)}</text>`;
+            }
+
+            const step = Math.max(1, Math.ceil(daily.length / 7));
+            let xLabels = '';
+            for (let i = 0; i < daily.length; i += step) {
+                xLabels += `<text x="${xAt(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="rgba(253,230,138,0.65)" font-size="10" font-family="JetBrains Mono,monospace">${daily[i].date.slice(5)}</text>`;
+            }
+
+            const fbDots = daily.map((d, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(d.fb_views || 0).toFixed(1)}" r="3.5" fill="#38bdf8"><title>${d.date}: FB ${fmtNum(d.fb_views)} views</title></circle>`).join('');
+            const ytDots = daily.map((d, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(d.yt_views || 0).toFixed(1)}" r="3.5" fill="#fb7185"><title>${d.date}: YT ${fmtNum(d.yt_views)} views</title></circle>`).join('');
+
+            el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto max-h-[210px]">
+                ${grid}
+                ${daily.length > 1 ? `<polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="${fbPts}"/>` : ''}
+                ${daily.length > 1 ? `<polyline fill="none" stroke="#fb7185" stroke-width="2.5" points="${ytPts}"/>` : ''}
+                ${fbDots}${ytDots}${xLabels}
+            </svg>`;
+        }
+
+        function renderRetentionSvg(curve, dropOff) {
+            if (!curve || curve.length < 2) {
+                return `<div class="p-4 text-center font-mono-hud text-[11px] text-amber-300/65 border border-dashed border-[#d4af37]/30">// Retention graph will appear here once platform gathers watch data (24–48h after posting / requires Analytics or read_insights permission).</div>`;
+            }
+            const W = 680, H = 200, PL = 42, PR = 18, PT = 16, PB = 30;
+            const iw = W - PL - PR, ih = H - PT - PB;
+            const xAt = (i) => PL + (i / (curve.length - 1)) * iw;
+            const yAt = (r) => PT + ih - (Math.min(105, Math.max(0, r)) / 105) * ih;
+            const pts = curve.map((c, i) => `${xAt(i).toFixed(1)},${yAt(c.retain).toFixed(1)}`).join(' ');
+            const area = `${PL},${PT + ih} ${pts} ${xAt(curve.length - 1).toFixed(1)},${PT + ih}`;
+
+            let dropHighlight = '';
+            if (dropOff) {
+                const iFrom = curve.findIndex(c => c.pct === dropOff.from_pct);
+                const iTo = curve.findIndex(c => c.pct === dropOff.to_pct);
+                if (iFrom >= 0 && iTo > iFrom) {
+                    const x0 = xAt(iFrom), x1 = xAt(iTo);
+                    dropHighlight = `<rect x="${x0}" y="${PT}" width="${Math.max(4, x1 - x0)}" height="${ih}" fill="rgba(239,68,68,0.22)" stroke="rgba(239,68,68,0.65)" stroke-dasharray="3 2"/>`;
+                }
+            }
+
+            const step = Math.max(1, Math.ceil(curve.length / 7));
+            let xl = '';
+            for (let i = 0; i < curve.length; i += step) {
+                const lbl = curve[i].seconds !== null ? fmtSec(curve[i].seconds) : `${Math.round(curve[i].pct)}%`;
+                xl += `<text x="${xAt(i).toFixed(1)}" y="${H - 9}" text-anchor="middle" fill="rgba(253,230,138,0.7)" font-size="10" font-family="JetBrains Mono,monospace">${lbl}</text>`;
+            }
+            let yl = '';
+            for (const p of [0, 25, 50, 75, 100]) {
+                const y = yAt(p).toFixed(1);
+                yl += `<line x1="${PL}" y1="${y}" x2="${W - PR}" y2="${y}" stroke="rgba(212,175,55,0.16)" stroke-dasharray="2 3"/>`;
+                yl += `<text x="${PL - 6}" y="${Number(y) + 3}" text-anchor="end" fill="rgba(253,230,138,0.65)" font-size="10" font-family="JetBrains Mono,monospace">${p}%</text>`;
+            }
+
+            return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">
+                ${yl}${dropHighlight}
+                <polygon points="${area}" fill="rgba(245,208,97,0.16)"/>
+                <polyline fill="none" stroke="#f5d061" stroke-width="2.8" points="${pts}"/>
+                ${xl}
+            </svg>`;
+        }
+
+        async function loadSocialHistory() {
+            const days = document.getElementById('analytics-range')?.value ?? '30';
+            const res = await api(`/api/social/analytics/history?days=${encodeURIComponent(days)}`);
+            if (!res.ok) return;
+            renderTrendSvg(res.daily || []);
+            document.getElementById('history-meta').textContent = `${res.tracked_dates || 0} day(s) tracked`;
+            document.getElementById('kpi-fb-count').textContent = String(res.total_records || 0);
+            document.getElementById('kpi-fb-engagement').textContent = `${res.tracked_dates || 0} saved day(s)`;
+
+            const ins = res.insights || {};
+            if (ins.top_video) {
+                document.getElementById('ins-top-video').textContent = ins.top_video.title || '—';
+                document.getElementById('ins-top-meta').textContent = `${ins.top_video.platform.toUpperCase()} • 👁 ${fmtNum(ins.top_video.views)} views • 👍 ${fmtNum(ins.top_video.likes)}`;
+            }
+            if (ins.best_hour) {
+                document.getElementById('ins-best-hour').textContent = ins.best_hour;
+                document.getElementById('ins-best-hour-meta').textContent = `avg ${fmtNum(ins.best_hour_avg_views)} views`;
+            }
+            if (ins.best_day) {
+                document.getElementById('ins-best-day').textContent = ins.best_day;
+                document.getElementById('ins-best-day-meta').textContent = `avg ${fmtNum(ins.best_day_avg_views)} views`;
+            }
+        }
+
+        async function saveSocialSnapshotNow() {
+            showToast('Saving permanent daily snapshot...', 'info');
+            const res = await api('/api/social/analytics/snapshot', { method: 'POST' });
+            if (res.ok) {
+                showToast(`Snapshot saved! YT: ${res.saved?.youtube || 0}, FB: ${res.saved?.facebook || 0} (Total: ${res.total_records})`, 'success');
+                loadSocialHistory();
+            } else {
+                showToast(res.error || 'Snapshot failed', 'error');
+            }
+        }
+
+        function closeDeepModal() {
+            const m = document.getElementById('deep-modal');
+            if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        }
+
+        async function openDeepVideo(platform, videoId, titleEnc) {
+            const modal = document.getElementById('deep-modal');
+            const content = document.getElementById('deep-content');
+            document.getElementById('deep-badge').textContent = `🔬 ${platform.toUpperCase()} DEEP RESEARCH // ${videoId}`;
+            document.getElementById('deep-title').textContent = decodeURIComponent(titleEnc || videoId);
+            content.innerHTML = `<div class="p-8 text-center font-mono-hud text-amber-300/75">⏳ Fetching watch seconds, reach &amp; retention drop-off curve...</div>`;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const res = await api(`/api/social/analytics/video-deep/${encodeURIComponent(platform)}/${encodeURIComponent(videoId)}`);
+            if (!res.ok) {
+                content.innerHTML = `<div class="p-4 font-mono-hud text-rose-300 border border-rose-500/40 bg-rose-950/30">${esc(res.error || 'Could not load deep insights.')}</div>`;
+                return;
+            }
+
+            const reactHtml = res.reactions_breakdown ? `
+                <div class="space-y-1.5">
+                    <div class="text-[10px] font-mono-hud text-amber-300/80 uppercase">Reactions Breakdown</div>
+                    <div class="flex flex-wrap gap-2 font-mono-hud text-[11px]">
+                        ${Object.entries(res.reactions_breakdown).map(([k, v]) => {
+                            const ico = { LIKE: '👍', LOVE: '❤️', HAHA: '😂', WOW: '😮', SAD: '😢', ANGRY: '😡' }[k.toUpperCase()] || '✨';
+                            return `<span class="px-2.5 py-1 border border-[#d4af37]/30 bg-[#141008] text-[#ffe28a]">${ico} ${esc(k)}: ${fmtNum(v)}</span>`;
+                        }).join('')}
+                    </div>
+                </div>` : '';
+
+            const dropHtml = res.drop_off
+                ? `<div class="p-3 border border-rose-500/50 bg-rose-950/35 text-rose-200 font-mono-hud text-xs">⚠️ ${esc(res.drop_off.label)}</div>`
+                : '';
+
+            const warnHtml = (res.warnings && res.warnings.length)
+                ? `<div class="p-2.5 text-[10px] font-mono-hud text-amber-200/85 border border-amber-400/35 bg-amber-950/25">${esc(res.warnings.join(' | '))}</div>`
+                : '';
+
+            const histRows = (res.history || []).map(h => `
+                <tr class="border-t border-[#d4af37]/15">
+                    <td class="py-1.5 px-2">${esc((h.recorded_date || '').slice(0, 10))}</td>
+                    <td class="py-1.5 px-2 text-right text-[#ffe28a]">${fmtNum(h.views)}</td>
+                    <td class="py-1.5 px-2 text-right text-sky-300">${fmtNum(h.reach)}</td>
+                    <td class="py-1.5 px-2 text-right text-emerald-300">${fmtNum(h.likes)}</td>
+                    <td class="py-1.5 px-2 text-right">${fmtNum(h.comments)}</td>
+                    <td class="py-1.5 px-2 text-right text-amber-200">${fmtSec(h.avg_watch_seconds)}</td>
+                </tr>`).join('');
+
+            content.innerHTML = `
+                ${warnHtml}
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="hud-card p-3"><div class="text-[9px] font-mono-hud text-amber-300/70">VIEWS</div><div class="font-hud text-lg text-[#ffe28a]">${fmtNum(res.views)}</div></div>
+                    <div class="hud-card p-3"><div class="text-[9px] font-mono-hud text-sky-300/80">REACH</div><div class="font-hud text-lg text-sky-300">${res.reach ? fmtNum(res.reach) : '—'}</div></div>
+                    <div class="hud-card p-3"><div class="text-[9px] font-mono-hud text-emerald-300/80">AVG WATCH</div><div class="font-hud text-lg text-emerald-300">${fmtSec(res.avg_watch_seconds)}</div></div>
+                    <div class="hud-card p-3"><div class="text-[9px] font-mono-hud text-pink-300/80">DURATION / COMPLETE</div><div class="font-hud text-lg text-pink-300">${fmtSec(res.duration_seconds)} ${res.completion_rate ? `(${res.completion_rate}%)` : ''}</div></div>
+                </div>
+                ${dropHtml}
+                <div class="hud-card p-3 space-y-2">
+                    <div class="text-[10px] font-mono-hud text-[#f5d061] uppercase">Audience Retention Curve (Where Viewers Keep Watching vs Drop Off)</div>
+                    ${renderRetentionSvg(res.retention_curve || [], res.drop_off)}
+                </div>
+                ${reactHtml}
+                <div class="space-y-1.5">
+                    <div class="text-[10px] font-mono-hud text-amber-300/80 uppercase">Saved Daily History (${(res.history || []).length} snapshot(s))</div>
+                    <div class="overflow-x-auto border border-[#d4af37]/25">
+                        <table class="w-full text-[11px] font-mono-hud">
+                            <thead class="bg-[#161108] text-amber-300/80">
+                                <tr><th class="py-1.5 px-2 text-left">Date</th><th class="py-1.5 px-2 text-right">Views</th><th class="py-1.5 px-2 text-right">Reach</th><th class="py-1.5 px-2 text-right">Likes</th><th class="py-1.5 px-2 text-right">Comments</th><th class="py-1.5 px-2 text-right">Avg Watch</th></tr>
+                            </thead>
+                            <tbody>${histRows || '<tr><td colspan="6" class="p-3 text-center text-amber-300/50">No daily rows yet</td></tr>'}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
         }
 
         async function loadSocialAnalytics(force = false) {
@@ -2340,7 +2595,6 @@
                 const ts = document.getElementById('analytics-updated');
                 if (ts) ts.textContent = 'SYNCED ' + new Date(res.fetched_at || Date.now()).toLocaleTimeString();
 
-                // --- YouTube ---
                 const yt = res.youtube || {};
                 if (yt.ok && yt.channel) {
                     document.getElementById('kpi-yt-subs').textContent = fmtNum(yt.channel.subscribers);
@@ -2354,12 +2608,13 @@
                             <div class="min-w-0 flex-1 space-y-1.5">
                                 <div class="flex items-start justify-between gap-2">
                                     <a href="${esc(v.url)}" target="_blank" class="text-xs font-semibold text-amber-50 hover:text-[#ffe28a] line-clamp-2">${esc(v.title)}</a>
-                                    <span class="text-[9px] font-mono-hud uppercase px-1.5 py-0.5 shrink-0 border ${v.privacy_status === 'public' ? 'border-emerald-400/50 text-emerald-300' : 'border-amber-400/40 text-amber-200'}">${esc(v.privacy_status)}</span>
+                                    <button type="button" onclick="openDeepVideo('youtube','${esc(v.id)}','${encodeURIComponent(v.title || '')}')" class="text-[9px] font-mono-hud px-2 py-1 shrink-0 border border-[#f5d061]/60 bg-[#d4af37]/15 text-[#ffe28a] hover:bg-[#d4af37]/30">🔬 RESEARCH</button>
                                 </div>
                                 <div class="flex flex-wrap gap-3 text-[11px] font-mono-hud">
                                     <span class="text-[#ffe28a]">👁 ${fmtNum(v.views)}</span>
                                     <span class="text-emerald-300">👍 ${fmtNum(v.likes)}</span>
                                     <span class="text-sky-300">💬 ${fmtNum(v.comments)}</span>
+                                    ${v.duration_seconds ? `<span class="text-amber-200/70">⏱ ${fmtSec(v.duration_seconds)}</span>` : ''}
                                     ${v.published_at ? `<span class="text-amber-200/55">${new Date(v.published_at).toLocaleDateString()}</span>` : ''}
                                 </div>
                             </div>
@@ -2369,16 +2624,12 @@
                     ytEl.innerHTML = `<div class="p-5 text-xs font-mono-hud text-rose-300 border border-rose-500/40 bg-rose-950/30">${esc(yt.error || 'YouTube not connected')}</div>`;
                 }
 
-                // --- Facebook ---
                 const fb = res.facebook || {};
                 if (fb.ok && fb.page) {
                     const vids = fb.videos || [];
                     const posts = fb.posts || [];
-                    const totalReact = vids.reduce((a, v) => a + (v.likes || 0), 0) + posts.reduce((a, p) => a + (p.reactions || 0), 0);
                     document.getElementById('kpi-fb-followers').textContent = fmtNum(fb.page.followers);
                     document.getElementById('kpi-fb-page').textContent = fb.page.name || 'Facebook Page';
-                    document.getElementById('kpi-fb-count').textContent = String(vids.length + posts.length);
-                    document.getElementById('kpi-fb-engagement').textContent = `${fmtNum(totalReact)} reactions/likes`;
 
                     const vidHtml = vids.map(v => `
                         <div class="hud-card p-3 flex gap-3 items-start border-sky-400/25">
@@ -2386,12 +2637,13 @@
                             <div class="min-w-0 flex-1 space-y-1.5">
                                 <div class="flex items-start justify-between gap-2">
                                     <a href="${esc(v.url)}" target="_blank" class="text-xs font-semibold text-amber-50 hover:text-sky-300 line-clamp-2">${esc(v.title || v.caption || 'Facebook Video')}</a>
-                                    <span class="text-[9px] font-mono-hud uppercase px-1.5 py-0.5 shrink-0 border border-sky-400/40 text-sky-300">VIDEO</span>
+                                    <button type="button" onclick="openDeepVideo('facebook','${esc(v.id)}','${encodeURIComponent(v.title || v.caption || 'Facebook Video')}')" class="text-[9px] font-mono-hud px-2 py-1 shrink-0 border border-sky-400/60 bg-sky-500/15 text-sky-200 hover:bg-sky-500/30">🔬 RESEARCH</button>
                                 </div>
                                 <div class="flex flex-wrap gap-3 text-[11px] font-mono-hud">
                                     <span class="text-[#ffe28a]">👁 ${fmtNum(v.views)}</span>
                                     <span class="text-pink-300">👍 ${fmtNum(v.likes)}</span>
                                     <span class="text-sky-300">💬 ${fmtNum(v.comments)}</span>
+                                    ${v.duration_seconds ? `<span class="text-amber-200/70">⏱ ${fmtSec(v.duration_seconds)}</span>` : ''}
                                     ${v.created_at ? `<span class="text-amber-200/55">${new Date(v.created_at).toLocaleDateString()}</span>` : ''}
                                 </div>
                             </div>
@@ -2402,10 +2654,7 @@
                         <div class="hud-card p-3 flex gap-3 items-start">
                             ${p.thumbnail ? `<img src="${esc(p.thumbnail)}" alt="" class="w-20 h-16 object-cover border border-[#d4af37]/30 shrink-0 rounded-sm">` : `<div class="w-20 h-16 bg-[#090704] border border-[#d4af37]/25 shrink-0 flex items-center justify-center text-[10px] font-mono-hud text-amber-300/50">POST</div>`}
                             <div class="min-w-0 flex-1 space-y-1.5">
-                                <div class="flex items-start justify-between gap-2">
-                                    <a href="${esc(p.url)}" target="_blank" class="text-xs text-amber-50 hover:text-[#ffe28a] line-clamp-2">${esc(p.message || 'Facebook Post')}</a>
-                                    <span class="text-[9px] font-mono-hud uppercase px-1.5 py-0.5 shrink-0 border border-[#d4af37]/40 text-[#ffe28a]">POST</span>
-                                </div>
+                                <a href="${esc(p.url)}" target="_blank" class="text-xs text-amber-50 hover:text-[#ffe28a] line-clamp-2">${esc(p.message || 'Facebook Post')}</a>
                                 <div class="flex flex-wrap gap-3 text-[11px] font-mono-hud">
                                     <span class="text-pink-300">❤️ ${fmtNum(p.reactions)}</span>
                                     <span class="text-sky-300">💬 ${fmtNum(p.comments)}</span>
@@ -2416,16 +2665,14 @@
                         </div>
                     `).join('');
 
-                    const warnHtml = (fb.warnings && fb.warnings.length)
-                        ? `<div class="p-2.5 text-[10px] font-mono-hud text-amber-200/80 border border-amber-400/35 bg-amber-950/25">${esc(fb.warnings.join(' | '))}</div>`
-                        : '';
-
                     fbEl.innerHTML = (vidHtml || postHtml)
-                        ? warnHtml + vidHtml + postHtml
-                        : warnHtml + `<div class="p-6 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// No Facebook videos/posts returned</div>`;
+                        ? vidHtml + postHtml
+                        : `<div class="p-6 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// No Facebook videos/posts returned</div>`;
                 } else {
                     fbEl.innerHTML = `<div class="p-5 text-xs font-mono-hud text-rose-300 border border-rose-500/40 bg-rose-950/30">${esc(fb.error || 'Facebook not configured')}</div>`;
                 }
+
+                await loadSocialHistory();
             } finally {
                 if (btn) { btn.disabled = false; btn.textContent = '↻ REFRESH LIVE'; }
             }

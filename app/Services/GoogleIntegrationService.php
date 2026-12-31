@@ -19,6 +19,7 @@ class GoogleIntegrationService
         'https://www.googleapis.com/auth/youtube',
         'https://www.googleapis.com/auth/youtube.upload',
         'https://www.googleapis.com/auth/youtube.readonly',
+        'https://www.googleapis.com/auth/yt-analytics.readonly',
         'https://www.googleapis.com/auth/drive.readonly',
         'https://www.googleapis.com/auth/calendar',
         'https://www.googleapis.com/auth/calendar.events',
@@ -867,7 +868,7 @@ class GoogleIntegrationService
                     ->withOptions(['force_ip_resolve' => 'v4'])
                     ->timeout(20)
                     ->get('https://www.googleapis.com/youtube/v3/videos', [
-                        'part' => 'snippet,statistics,status',
+                        'part' => 'snippet,statistics,status,contentDetails',
                         'id' => implode(',', $videoIds),
                     ]);
 
@@ -876,6 +877,7 @@ class GoogleIntegrationService
                         $vid = $item['id'] ?? '';
                         $sn = $item['snippet'] ?? [];
                         $st = $item['statistics'] ?? [];
+                        $cd = $item['contentDetails'] ?? [];
                         $thumb = $sn['thumbnails']['medium']['url']
                             ?? $sn['thumbnails']['high']['url']
                             ?? $sn['thumbnails']['default']['url']
@@ -887,6 +889,7 @@ class GoogleIntegrationService
                             'thumbnail' => $thumb,
                             'published_at' => $sn['publishedAt'] ?? null,
                             'privacy_status' => $item['status']['privacyStatus'] ?? 'unknown',
+                            'duration_seconds' => $this->parseIsoDuration($cd['duration'] ?? null),
                             'views' => (int) ($st['viewCount'] ?? 0),
                             'likes' => (int) ($st['likeCount'] ?? 0),
                             'comments' => (int) ($st['commentCount'] ?? 0),
@@ -913,6 +916,158 @@ class GoogleIntegrationService
         } catch (\Throwable $e) {
             return ['ok' => false, 'error' => $e->getMessage()];
         }
+    }
+
+    /**
+     * Fetch deep YouTube video analytics: avg watch time (seconds), date-wise views, and audience retention curve.
+     *
+     * @return array<string, mixed>
+     */
+    public function getYouTubeDeepAnalytics(string $videoId): array
+    {
+        $token = $this->getValidAccessToken();
+        if (! $token) {
+            return ['ok' => false, 'error' => 'Google account not connected.'];
+        }
+
+        $startDate = now()->subDays(90)->toDateString();
+        $endDate = now()->toDateString();
+
+        try {
+            $vidResp = Http::withToken($token)
+                ->withOptions(['force_ip_resolve' => 'v4'])
+                ->timeout(15)
+                ->get('https://www.googleapis.com/youtube/v3/videos', [
+                    'part' => 'snippet,statistics,contentDetails',
+                    'id' => $videoId,
+                ]);
+            $vidItem = $vidResp->json('items.0');
+            $durationSec = $this->parseIsoDuration($vidItem['contentDetails']['duration'] ?? null);
+
+            $baseAnalytics = 'https://youtubeanalytics.googleapis.com/v2/reports';
+            $responses = Http::pool(fn ($pool) => [
+                $pool->as('summary')
+                    ->withToken($token)
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->timeout(20)
+                    ->get($baseAnalytics, [
+                        'ids' => 'channel==MINE',
+                        'startDate' => $startDate,
+                        'endDate' => $endDate,
+                        'metrics' => 'views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,likes,comments,shares,subscribersGained',
+                        'filters' => "video=={$videoId}",
+                    ]),
+                $pool->as('daily')
+                    ->withToken($token)
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->timeout(20)
+                    ->get($baseAnalytics, [
+                        'ids' => 'channel==MINE',
+                        'startDate' => now()->subDays(28)->toDateString(),
+                        'endDate' => $endDate,
+                        'dimensions' => 'day',
+                        'sort' => 'day',
+                        'metrics' => 'views,estimatedMinutesWatched,averageViewDuration,likes',
+                        'filters' => "video=={$videoId}",
+                    ]),
+                $pool->as('retention')
+                    ->withToken($token)
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->timeout(20)
+                    ->get($baseAnalytics, [
+                        'ids' => 'channel==MINE',
+                        'startDate' => $startDate,
+                        'endDate' => $endDate,
+                        'dimensions' => 'elapsedVideoTimeRatio',
+                        'sort' => 'elapsedVideoTimeRatio',
+                        'metrics' => 'audienceWatchRatio,relativeRetentionPerformance',
+                        'filters' => "video=={$videoId}",
+                    ]),
+            ]);
+
+            $warnings = [];
+            $sumResp = $responses['summary'] ?? null;
+            if ($sumResp && ! ($sumResp instanceof \Throwable) && $sumResp->status() === 403) {
+                return [
+                    'ok' => false,
+                    'needs_reconnect' => true,
+                    'error' => 'YouTube Analytics permission missing. Enable "YouTube Analytics API" in Google Cloud Console and click RECONNECT GOOGLE in System Config once.',
+                ];
+            }
+
+            $sumRow = ($sumResp && ! ($sumResp instanceof \Throwable) && $sumResp->successful())
+                ? ($sumResp->json('rows.0') ?? [])
+                : [];
+            if ($sumResp && ! ($sumResp instanceof \Throwable) && ! $sumResp->successful()) {
+                $warnings[] = 'Summary: '.($sumResp->json('error.message') ?? 'unavailable');
+            }
+
+            $daily = [];
+            $dayResp = $responses['daily'] ?? null;
+            if ($dayResp && ! ($dayResp instanceof \Throwable) && $dayResp->successful()) {
+                foreach ($dayResp->json('rows', []) as $row) {
+                    $daily[] = [
+                        'date' => $row[0] ?? '',
+                        'views' => (int) ($row[1] ?? 0),
+                        'watch_minutes' => round((float) ($row[2] ?? 0), 2),
+                        'avg_watch_seconds' => round((float) ($row[3] ?? 0), 1),
+                        'likes' => (int) ($row[4] ?? 0),
+                    ];
+                }
+            }
+
+            $curve = [];
+            $retResp = $responses['retention'] ?? null;
+            if ($retResp && ! ($retResp instanceof \Throwable) && $retResp->successful()) {
+                foreach ($retResp->json('rows', []) as $row) {
+                    $pct = round(((float) ($row[0] ?? 0)) * 100, 1);
+                    $retain = round(((float) ($row[1] ?? 0)) * 100, 1);
+                    $curve[] = [
+                        'pct' => $pct,
+                        'seconds' => $durationSec ? round(($pct / 100) * $durationSec, 1) : null,
+                        'retain' => min(120, max(0, $retain)),
+                    ];
+                }
+            } elseif ($retResp && ! ($retResp instanceof \Throwable) && ! $retResp->successful()) {
+                $warnings[] = 'Retention curve populates once YouTube collects enough views (usually 24–48h after upload).';
+            }
+
+            $avgWatchSec = isset($sumRow[2]) ? round((float) $sumRow[2], 1) : null;
+            $completionRate = isset($sumRow[3]) ? round((float) $sumRow[3], 1) : null;
+
+            return [
+                'ok' => true,
+                'platform' => 'youtube',
+                'media_id' => $videoId,
+                'title' => $vidItem['snippet']['title'] ?? $videoId,
+                'duration_seconds' => $durationSec,
+                'views' => (int) ($sumRow[0] ?? $vidItem['statistics']['viewCount'] ?? 0),
+                'reach' => (int) ($sumRow[0] ?? $vidItem['statistics']['viewCount'] ?? 0),
+                'total_watch_seconds' => isset($sumRow[1]) ? (int) round(((float) $sumRow[1]) * 60) : null,
+                'avg_watch_seconds' => $avgWatchSec,
+                'completion_rate' => $completionRate,
+                'likes' => (int) ($sumRow[4] ?? $vidItem['statistics']['likeCount'] ?? 0),
+                'comments' => (int) ($sumRow[5] ?? $vidItem['statistics']['commentCount'] ?? 0),
+                'shares' => (int) ($sumRow[6] ?? 0),
+                'subscribers_gained' => (int) ($sumRow[7] ?? 0),
+                'daily' => $daily,
+                'retention_curve' => $curve,
+                'drop_off' => SocialAnalyticsStoreService::detectDropOff($curve, $durationSec),
+                'reactions_breakdown' => null,
+                'warnings' => $warnings,
+            ];
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    private function parseIsoDuration(?string $iso): ?int
+    {
+        if (! $iso || ! preg_match('/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/', $iso, $m)) {
+            return null;
+        }
+
+        return ((int) ($m[1] ?? 0)) * 3600 + ((int) ($m[2] ?? 0)) * 60 + ((int) ($m[3] ?? 0));
     }
 
     private function parseFromHeader(string $from): array

@@ -205,7 +205,7 @@ class FacebookIntegrationService
                     ->connectTimeout(8)
                     ->timeout(15)
                     ->get("{$base}/{$pageId}/videos", [
-                        'fields' => 'id,title,description,created_time,views,likes.limit(0).summary(true),comments.limit(0).summary(true),picture,permalink_url',
+                        'fields' => 'id,title,description,created_time,length,views,likes.limit(0).summary(true),comments.limit(0).summary(true),picture,permalink_url',
                         'limit' => $limit,
                         'access_token' => $token,
                     ]),
@@ -244,6 +244,7 @@ class FacebookIntegrationService
                         'caption' => mb_substr(trim((string) ($v['description'] ?? '')), 0, 140),
                         'thumbnail' => $v['picture'] ?? null,
                         'created_at' => $v['created_time'] ?? null,
+                        'duration_seconds' => isset($v['length']) ? (int) round((float) $v['length']) : null,
                         'views' => (int) ($v['views'] ?? 0),
                         'likes' => (int) ($v['likes']['summary']['total_count'] ?? 0),
                         'comments' => (int) ($v['comments']['summary']['total_count'] ?? 0),
@@ -284,6 +285,119 @@ class FacebookIntegrationService
                 ],
                 'videos' => $videos,
                 'posts' => $posts,
+                'warnings' => $warnings,
+            ];
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Fetch deep Facebook video insights: unique reach, avg watch seconds, total watch time,
+     * second-by-second retention curve, drop-off point, and reaction type breakdown.
+     *
+     * @return array<string, mixed>
+     */
+    public function getVideoDeepInsights(string $videoId): array
+    {
+        $token = $this->getPageAccessToken();
+        if (! $token) {
+            return ['ok' => false, 'error' => 'Facebook Page not configured.'];
+        }
+
+        $base = 'https://graph.facebook.com/'.self::GRAPH_VERSION;
+
+        try {
+            $metaResp = Http::withOptions(['force_ip_resolve' => 'v4'])
+                ->timeout(15)
+                ->get("{$base}/{$videoId}", [
+                    'fields' => 'id,title,description,length,views,created_time,permalink_url,likes.limit(0).summary(true),comments.limit(0).summary(true)',
+                    'access_token' => $token,
+                ]);
+            $meta = $metaResp->successful() ? ($metaResp->json() ?? []) : [];
+            $durationSec = isset($meta['length']) ? (int) round((float) $meta['length']) : null;
+
+            $insResp = Http::withOptions(['force_ip_resolve' => 'v4'])
+                ->timeout(20)
+                ->get("{$base}/{$videoId}/video_insights", [
+                    'metric' => implode(',', [
+                        'total_video_views',
+                        'total_video_views_unique',
+                        'total_video_impressions_unique',
+                        'total_video_avg_time_watched',
+                        'total_video_view_total_time',
+                        'total_video_10s_views',
+                        'total_video_complete_views',
+                        'total_video_retention_graph',
+                        'total_video_reactions_by_type_total',
+                    ]),
+                    'access_token' => $token,
+                ]);
+
+            $warnings = [];
+            $metrics = [];
+            if ($insResp->successful()) {
+                foreach ($insResp->json('data', []) as $row) {
+                    $metrics[$row['name'] ?? ''] = $row['values'][0]['value'] ?? null;
+                }
+            } else {
+                $warnings[] = 'Deep Insights: '.($insResp->json('error.message') ?? 'Add "read_insights" permission to Meta Page Token for retention graph & watch time.');
+            }
+
+            // Build normalized retention curve from Meta's second-by-second/interval map
+            $curve = [];
+            $rawGraph = $metrics['total_video_retention_graph'] ?? null;
+            if (is_array($rawGraph) && ! empty($rawGraph)) {
+                $points = [];
+                $keys = array_keys($rawGraph);
+                $maxKey = max(1, (int) max($keys));
+                foreach ($rawGraph as $k => $val) {
+                    $idx = (int) $k;
+                    $retain = round(((float) $val) * 100, 1);
+                    $pct = round(($idx / $maxKey) * 100, 1);
+                    $points[] = [
+                        'pct' => $pct,
+                        'seconds' => $durationSec ? round(($idx / $maxKey) * $durationSec, 1) : (float) $idx,
+                        'retain' => min(120, max(0, $retain)),
+                    ];
+                }
+                // Downsample if > 40 buckets for super crisp chart rendering
+                $step = max(1, (int) ceil(count($points) / 40));
+                for ($i = 0; $i < count($points); $i += $step) {
+                    $curve[] = $points[$i];
+                }
+            }
+
+            $avgWatchMs = $metrics['total_video_avg_time_watched'] ?? null;
+            $totalWatchMs = $metrics['total_video_view_total_time'] ?? null;
+            $views = (int) ($metrics['total_video_views'] ?? $meta['views'] ?? 0);
+            $reach = (int) ($metrics['total_video_impressions_unique'] ?? $metrics['total_video_views_unique'] ?? 0);
+            $complete = (int) ($metrics['total_video_complete_views'] ?? 0);
+            $completionRate = ($views > 0 && $complete > 0) ? round(($complete / $views) * 100, 1) : null;
+
+            $reactionsBreakdown = is_array($metrics['total_video_reactions_by_type_total'] ?? null)
+                ? $metrics['total_video_reactions_by_type_total']
+                : null;
+
+            return [
+                'ok' => true,
+                'platform' => 'facebook',
+                'media_id' => $videoId,
+                'title' => trim((string) ($meta['title'] ?? '')) ?: mb_substr((string) ($meta['description'] ?? 'Facebook Video'), 0, 90),
+                'duration_seconds' => $durationSec,
+                'views' => $views,
+                'reach' => $reach,
+                'views_10s' => (int) ($metrics['total_video_10s_views'] ?? 0),
+                'complete_views' => $complete,
+                'avg_watch_seconds' => $avgWatchMs !== null ? round(((float) $avgWatchMs) / 1000, 1) : null,
+                'total_watch_seconds' => $totalWatchMs !== null ? (int) round(((float) $totalWatchMs) / 1000) : null,
+                'completion_rate' => $completionRate,
+                'likes' => (int) ($meta['likes']['summary']['total_count'] ?? 0),
+                'comments' => (int) ($meta['comments']['summary']['total_count'] ?? 0),
+                'daily' => [],
+                'retention_curve' => $curve,
+                'drop_off' => SocialAnalyticsStoreService::detectDropOff($curve, $durationSec),
+                'reactions_breakdown' => $reactionsBreakdown,
                 'warnings' => $warnings,
             ];
         } catch (\Throwable $e) {

@@ -107,6 +107,18 @@ class TaskRunnerService
             $summary['devtask_new'] = $dtRes['new_count'] ?? 0;
         }
 
+        // Auto-snapshot YouTube & Facebook analytics once per day for permanent historical research
+        $todaySnap = now()->toDateString();
+        if (AssistantSetting::getValue('social_snapshot_last_date', '') !== $todaySnap) {
+            try {
+                app(SocialAnalyticsStoreService::class)->recordDailySnapshot(25);
+                AssistantSetting::setValue('social_snapshot_last_date', $todaySnap);
+                $summary['social_snapshot_saved'] = true;
+            } catch (\Throwable $e) {
+                Log::warning('Daily social analytics snapshot failed', ['error' => $e->getMessage()]);
+            }
+        }
+
         // Daily Morning Briefing auto-dispatch
         $summary['briefing_sent'] = false;
         if (AssistantSetting::getValue('briefing_enabled', '0') === '1') {

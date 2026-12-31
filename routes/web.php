@@ -29,6 +29,7 @@ Route::post('/api/antigravity/publish-finalize', [IntegrationController::class, 
 Route::get('/api/antigravity/youtube/videos', [IntegrationController::class, 'antigravityYoutubeVideos'])->name('api.antigravity.youtubeVideos');
 Route::delete('/api/antigravity/youtube/videos/{videoId}', [IntegrationController::class, 'antigravityDeleteYoutubeVideo'])->name('api.antigravity.deleteYoutubeVideo');
 Route::get('/api/antigravity/social-analytics', [IntegrationController::class, 'antigravitySocialAnalytics'])->name('api.antigravity.socialAnalytics');
+Route::get('/api/antigravity/social-research', [IntegrationController::class, 'antigravitySocialResearch'])->name('api.antigravity.socialResearch');
 
 // Private Personal AI Assistant Routes
 Route::middleware('auth')->group(function () {
@@ -107,4 +108,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/api/integrations/google/disconnect', [IntegrationController::class, 'disconnectGoogle'])->name('api.google.disconnect');
     Route::post('/api/integrations/facebook/test', [IntegrationController::class, 'testFacebook'])->name('api.facebook.test');
     Route::get('/api/social/analytics', [IntegrationController::class, 'socialAnalytics'])->name('api.social.analytics');
+    Route::get('/api/social/analytics/history', [IntegrationController::class, 'socialAnalyticsHistory'])->name('api.social.analytics.history');
+    Route::get('/api/social/analytics/video-deep/{platform}/{videoId}', [IntegrationController::class, 'socialAnalyticsVideoDeep'])->name('api.social.analytics.videoDeep');
+    Route::post('/api/social/analytics/snapshot', [IntegrationController::class, 'socialAnalyticsSnapshot'])->name('api.social.analytics.snapshot');
+    Route::get('/api/social/analytics/export', [IntegrationController::class, 'socialAnalyticsExport'])->name('api.social.analytics.export');
 });

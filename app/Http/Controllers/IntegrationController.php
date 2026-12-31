@@ -4,13 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\AssistantSetting;
 use App\Models\AssistantTask;
+use App\Models\SocialMetricSnapshot;
 use App\Models\YoutubeUpload;
 use App\Services\BriefingService;
 use App\Services\FacebookIntegrationService;
 use App\Services\GoogleIntegrationService;
+use App\Services\SocialAnalyticsStoreService;
 use App\Services\TaskRunnerService;
 use App\Services\TelegramService;
 use Carbon\Carbon;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -622,15 +625,137 @@ class IntegrationController extends Controller
         Request $request,
         GoogleIntegrationService $google,
         FacebookIntegrationService $facebook,
+        SocialAnalyticsStoreService $store,
     ): JsonResponse {
         $limit = max(1, min(30, (int) $request->query('limit', 15)));
+        $yt = $google->getYouTubeAnalytics($limit);
+        $fb = $facebook->getPageAnalytics($limit);
+
+        // Save daily snapshot silently whenever refreshed (builds permanent date-by-date archive!)
+        try {
+            $store->recordDailySnapshot($limit);
+        } catch (\Throwable) {
+        }
 
         return response()->json([
             'ok' => true,
             'fetched_at' => now()->toIso8601String(),
-            'youtube' => $google->getYouTubeAnalytics($limit),
-            'facebook' => $facebook->getPageAnalytics($limit),
+            'youtube' => $yt,
+            'facebook' => $fb,
+            'total_records' => SocialMetricSnapshot::count(),
         ]);
+    }
+
+    public function socialAnalyticsHistory(Request $request, SocialAnalyticsStoreService $store): JsonResponse
+    {
+        $days = max(0, min(3650, (int) $request->query('days', 30)));
+        $platform = $request->query('platform');
+        $mediaId = $request->query('media_id');
+
+        return response()->json($store->getHistory(
+            $days,
+            is_string($platform) ? $platform : null,
+            is_string($mediaId) ? $mediaId : null
+        ));
+    }
+
+    public function socialAnalyticsVideoDeep(
+        string $platform,
+        string $videoId,
+        GoogleIntegrationService $google,
+        FacebookIntegrationService $facebook,
+        SocialAnalyticsStoreService $store,
+    ): JsonResponse {
+        $platform = strtolower($platform);
+        $res = match ($platform) {
+            'youtube' => $google->getYouTubeDeepAnalytics($videoId),
+            'facebook' => $facebook->getVideoDeepInsights($videoId),
+            default => ['ok' => false, 'error' => 'Unsupported platform.'],
+        };
+
+        if (! empty($res['ok'])) {
+            try {
+                $store->persistDeepMetrics($platform, $videoId, $res);
+            } catch (\Throwable) {
+            }
+        }
+
+        $history = SocialMetricSnapshot::query()
+            ->where('platform', $platform)
+            ->where('media_id', $videoId)
+            ->orderByDesc('recorded_date')
+            ->limit(60)
+            ->get(['recorded_date', 'views', 'reach', 'likes', 'reactions', 'comments', 'shares', 'avg_watch_seconds', 'completion_rate', 'drop_off_label']);
+
+        return response()->json([
+            ...$res,
+            'history' => $history,
+        ], ! empty($res['ok']) ? 200 : 422);
+    }
+
+    public function socialAnalyticsSnapshot(SocialAnalyticsStoreService $store): JsonResponse
+    {
+        return response()->json($store->recordDailySnapshot(30));
+    }
+
+    public function socialAnalyticsExport(Request $request): StreamedResponse
+    {
+        $platform = $request->query('platform');
+        $query = SocialMetricSnapshot::query()->orderByDesc('recorded_date')->orderBy('platform')->orderByDesc('views');
+        if (is_string($platform) && in_array($platform, ['youtube', 'facebook'], true)) {
+            $query->where('platform', $platform);
+        }
+
+        $filename = 'deshibuzz_social_analytics_'.now()->format('Y-m-d').'.csv';
+
+        return response()->streamDownload(function () use ($query): void {
+            $out = fopen('php://output', 'wb');
+            // UTF-8 BOM so Bengali titles render crisply inside Excel
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Date', 'Platform', 'Type', 'Media ID', 'Title', 'Published At', 'Views', 'Reach', 'Likes', 'Reactions', 'Comments', 'Shares', 'Subscribers/Followers', 'Avg Watch (sec)', 'Duration (sec)', 'Completion %', 'Drop-off Point', 'URL']);
+            $query->chunk(200, function ($rows) use ($out): void {
+                foreach ($rows as $r) {
+                    fputcsv($out, [
+                        $r->recorded_date?->toDateString(),
+                        $r->platform,
+                        $r->record_type,
+                        $r->media_id,
+                        $r->title,
+                        $r->published_at?->toIso8601String(),
+                        $r->views,
+                        $r->reach,
+                        $r->likes,
+                        $r->reactions,
+                        $r->comments,
+                        $r->shares,
+                        $r->subscribers,
+                        $r->avg_watch_seconds,
+                        $r->duration_seconds,
+                        $r->completion_rate,
+                        $r->drop_off_label,
+                        $r->url,
+                    ]);
+                }
+            });
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function antigravitySocialResearch(
+        Request $request,
+        SocialAnalyticsStoreService $store,
+    ): JsonResponse {
+        if (! $this->verifyAntigravityToken($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized bridge token'], 403);
+        }
+
+        $days = max(0, min(3650, (int) $request->query('days', 30)));
+        $platform = $request->query('platform');
+
+        return response()->json($store->getHistory(
+            $days,
+            is_string($platform) ? $platform : null
+        ));
     }
 
     public function antigravitySocialAnalytics(
