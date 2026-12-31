@@ -179,6 +179,9 @@ class SocialAnalyticsStoreService
             [
                 'views' => (int) ($deep['views'] ?? 0),
                 'reach' => (int) ($deep['reach'] ?? 0),
+                'likes' => (int) ($deep['likes'] ?? 0),
+                'reactions' => (int) ($deep['likes'] ?? 0),
+                'comments' => (int) ($deep['comments'] ?? 0),
                 'avg_watch_seconds' => $deep['avg_watch_seconds'] ?? null,
                 'total_watch_seconds' => $deep['total_watch_seconds'] ?? null,
                 'duration_seconds' => $deep['duration_seconds'] ?? null,

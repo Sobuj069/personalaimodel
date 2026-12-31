@@ -322,14 +322,15 @@ class FacebookIntegrationService
                 ->get("{$base}/{$videoId}/video_insights", [
                     'metric' => implode(',', [
                         'total_video_views',
-                        'total_video_views_unique',
-                        'total_video_impressions_unique',
                         'total_video_avg_time_watched',
                         'total_video_view_total_time',
                         'total_video_10s_views',
                         'total_video_complete_views',
                         'total_video_retention_graph',
                         'total_video_reactions_by_type_total',
+                        'fb_reels_total_plays',
+                        'fb_reels_replay_count',
+                        'blue_reels_play_count',
                     ]),
                     'access_token' => $token,
                 ]);
@@ -341,7 +342,11 @@ class FacebookIntegrationService
                     $metrics[$row['name'] ?? ''] = $row['values'][0]['value'] ?? null;
                 }
             } else {
-                $warnings[] = 'Deep Insights: '.($insResp->json('error.message') ?? 'Add "read_insights" permission to Meta Page Token for retention graph & watch time.');
+                $status = $insResp->status();
+                $errMsg = $insResp->json('error.message') ?? 'Permission missing';
+                $warnings[] = $status === 403
+                    ? 'Add "read_insights" permission to your Meta Page Token (Extend -> me/accounts) to unlock Watch Time, Retention Drop-Off Curve, Replays & Reactions Breakdown!'
+                    : "Deep Insights: {$errMsg}";
             }
 
             // Build normalized retention curve from Meta's second-by-second/interval map
@@ -370,8 +375,9 @@ class FacebookIntegrationService
 
             $avgWatchMs = $metrics['total_video_avg_time_watched'] ?? null;
             $totalWatchMs = $metrics['total_video_view_total_time'] ?? null;
-            $views = (int) ($metrics['total_video_views'] ?? $meta['views'] ?? 0);
-            $reach = (int) ($metrics['total_video_impressions_unique'] ?? $metrics['total_video_views_unique'] ?? 0);
+            $views = (int) ($metrics['fb_reels_total_plays'] ?? $metrics['total_video_views'] ?? $meta['views'] ?? 0);
+            $reach = (int) ($metrics['blue_reels_play_count'] ?? 0);
+            $replays = (int) ($metrics['fb_reels_replay_count'] ?? 0);
             $complete = (int) ($metrics['total_video_complete_views'] ?? 0);
             $completionRate = ($views > 0 && $complete > 0) ? round(($complete / $views) * 100, 1) : null;
 
@@ -387,6 +393,7 @@ class FacebookIntegrationService
                 'duration_seconds' => $durationSec,
                 'views' => $views,
                 'reach' => $reach,
+                'replays' => $replays,
                 'views_10s' => (int) ($metrics['total_video_10s_views'] ?? 0),
                 'complete_views' => $complete,
                 'avg_watch_seconds' => $avgWatchMs !== null ? round(((float) $avgWatchMs) / 1000, 1) : null,
