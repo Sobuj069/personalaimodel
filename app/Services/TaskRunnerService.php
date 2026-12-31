@@ -14,6 +14,7 @@ class TaskRunnerService
 {
     public function __construct(
         private GoogleIntegrationService $google,
+        private FacebookIntegrationService $facebook,
         private TelegramService $telegram,
         private DevTaskService $devTasks,
     ) {}
@@ -49,9 +50,11 @@ class TaskRunnerService
             }
         }
 
-        // Also execute standalone scheduled YouTube uploads
+        // Also execute standalone scheduled YouTube & Facebook uploads
         $dueUploads = YoutubeUpload::query()
-            ->where('status', 'scheduled')
+            ->where(function ($q): void {
+                $q->where('status', 'scheduled')->orWhere('facebook_status', 'scheduled');
+            })
             ->whereNotNull('scheduled_at')
             ->where('scheduled_at', '<=', now())
             ->limit(5)
@@ -59,19 +62,40 @@ class TaskRunnerService
 
         foreach ($dueUploads as $upload) {
             $summary['youtube_processed']++;
-            $res = $this->google->uploadVideoToYouTube($upload);
-            if ($res['ok']) {
-                $this->telegram->notify(
-                    'YouTube Video Uploaded',
-                    "\"{$upload->title}\" uploaded successfully: ".($res['url'] ?? $res['youtube_video_id']),
-                    'success'
-                );
-            } else {
-                $this->telegram->notify(
-                    'YouTube Upload Failed',
-                    "\"{$upload->title}\" failed: ".($res['error'] ?? 'Unknown error'),
-                    'warning'
-                );
+            $platforms = $upload->targetPlatforms();
+
+            if (in_array('youtube', $platforms, true) && $upload->status === 'scheduled') {
+                $res = $this->google->uploadVideoToYouTube($upload);
+                if ($res['ok']) {
+                    $this->telegram->notify(
+                        'YouTube Video Uploaded',
+                        "\"{$upload->title}\" uploaded successfully: ".($res['url'] ?? $res['youtube_video_id']),
+                        'success'
+                    );
+                } else {
+                    $this->telegram->notify(
+                        'YouTube Upload Failed',
+                        "\"{$upload->title}\" failed: ".($res['error'] ?? 'Unknown error'),
+                        'warning'
+                    );
+                }
+            }
+
+            if (in_array('facebook', $platforms, true) && $upload->facebook_status === 'scheduled') {
+                $fbRes = $this->facebook->uploadVideoToPage($upload);
+                if ($fbRes['ok']) {
+                    $this->telegram->notify(
+                        'Facebook Video Uploaded',
+                        "\"{$upload->title}\" uploaded to Facebook: ".($fbRes['url'] ?? $fbRes['facebook_video_id']),
+                        'success'
+                    );
+                } else {
+                    $this->telegram->notify(
+                        'Facebook Upload Failed',
+                        "\"{$upload->title}\" failed: ".($fbRes['error'] ?? 'Unknown error'),
+                        'warning'
+                    );
+                }
             }
         }
 

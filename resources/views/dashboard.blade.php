@@ -522,14 +522,25 @@
                         </div>
 
                         <form id="youtube-form" class="hud-card p-4 space-y-3">
-                            <div class="text-xs font-hud tracking-widest text-[#f5d061] uppercase">// Queue Broadcast Payload</div>
+                            <div class="text-xs font-hud tracking-widest text-[#f5d061] uppercase">// Queue Broadcast Payload (YouTube + Facebook)</div>
                             <input id="yt-title" name="title" required maxlength="100" placeholder="Video Title" class="w-full px-3 py-2 hud-input text-sm">
-                            <textarea id="yt-desc" name="description" rows="4" placeholder="Video Description & Hashtags..." class="w-full px-3 py-2 hud-input text-sm"></textarea>
+                            <textarea id="yt-desc" name="description" rows="3" placeholder="YouTube Description & Hashtags..." class="w-full px-3 py-2 hud-input text-sm"></textarea>
+                            <textarea id="yt-fb-caption" name="facebook_caption" rows="2" placeholder="Facebook Caption (optional — defaults to description)" class="w-full px-3 py-2 hud-input text-sm"></textarea>
                             <input id="yt-tags" name="tags" placeholder="SEO Tags (comma separated)" class="w-full px-3 py-2 hud-input text-sm">
+
+                            <div class="flex items-center gap-5 px-3 py-2 bg-[#090704]/70 border border-[#d4af37]/25">
+                                <span class="text-[10px] font-mono-hud text-amber-300/80 uppercase">Platforms:</span>
+                                <label class="inline-flex items-center gap-1.5 text-xs font-mono-hud text-amber-100 cursor-pointer">
+                                    <input type="checkbox" name="platforms[]" value="youtube" checked class="accent-rose-500"> YouTube
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 text-xs font-mono-hud text-amber-100 cursor-pointer">
+                                    <input type="checkbox" name="platforms[]" value="facebook" checked class="accent-blue-500"> Facebook Page
+                                </label>
+                            </div>
 
                             <div class="grid grid-cols-2 gap-2.5">
                                 <div>
-                                    <label class="text-[10px] font-mono-hud text-amber-300/75 uppercase block mb-1">Visibility</label>
+                                    <label class="text-[10px] font-mono-hud text-amber-300/75 uppercase block mb-1">YT Visibility</label>
                                     <select name="privacy_status" class="w-full px-3 py-2 hud-input text-sm">
                                         <option value="private">Private (Safe)</option>
                                         <option value="unlisted">Unlisted</option>
@@ -553,6 +564,11 @@
                             <div id="yt-file-wrap" class="hidden">
                                 <label class="text-[10px] font-mono-hud text-amber-300/75 uppercase block mb-1">Video File (.mp4 / .mov)</label>
                                 <input type="file" name="video_file" accept="video/*" class="w-full text-xs text-amber-100 file:mr-3 file:py-1.5 file:px-3 file:border file:border-[#d4af37]/50 file:bg-[#1a1408] file:text-[#ffe28a]">
+                            </div>
+
+                            <div>
+                                <label class="text-[10px] font-mono-hud text-amber-300/75 uppercase block mb-1">Custom Thumbnail (.jpg / .png — optional)</label>
+                                <input type="file" name="thumbnail_file" accept="image/jpeg,image/png,image/webp" class="w-full text-xs text-amber-100 file:mr-3 file:py-1.5 file:px-3 file:border file:border-[#d4af37]/50 file:bg-[#1a1408] file:text-[#ffe28a]">
                             </div>
 
                             <div>
@@ -751,6 +767,31 @@
                                     <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">GOOGLE CLIENT SECRET</label>
                                     <input name="google_client_secret" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Click only to update secret" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
                                 </div>
+                            </div>
+                        </div>
+
+                        <div class="hud-card p-5 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">◈ Facebook Page Auto-Upload (Graph API v21.0)</div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[10px] font-mono-hud px-2 py-0.5 border {{ $facebookConfigured ? 'border-emerald-400/50 bg-emerald-950/40 text-emerald-300' : 'border-[#d4af37]/40 bg-[#d4af37]/10 text-[#ffe28a]' }}">
+                                        {{ $facebookConfigured ? 'PAGE LINKED' : 'NOT CONFIGURED' }}
+                                    </span>
+                                    <button type="button" onclick="testFacebook()" class="text-xs font-hud tracking-wider px-3.5 py-1.5 hud-btn-primary uppercase">TEST PAGE</button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">FACEBOOK PAGE ID</label>
+                                    <input name="facebook_page_id" value="{{ $facebookPageId }}" placeholder="e.g. 123456789012345" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">PAGE ACCESS TOKEN (LONG-LIVED)</label>
+                                    <input name="facebook_page_access_token" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="{{ $facebookConfigured ? 'Configured — click only to replace' : 'Paste EAA... Page Access Token' }}" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                </div>
+                            </div>
+                            <div class="text-[11px] font-mono-hud text-amber-200/65">
+                                Required Meta permissions: <code class="text-[#ffe28a]">pages_manage_posts</code>, <code class="text-[#ffe28a]">pages_read_engagement</code>, <code class="text-[#ffe28a]">publish_video</code>.
                             </div>
                         </div>
 
@@ -1776,28 +1817,38 @@
                 el.innerHTML = `<div class="p-8 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// NO YOUTUBE PAYLOADS QUEUED</div>`;
                 return;
             }
-            el.innerHTML = state.youtube_uploads.map(u => `
+            el.innerHTML = state.youtube_uploads.map(u => {
+                const plats = Array.isArray(u.platforms) && u.platforms.length ? u.platforms : ['youtube'];
+                const needsLaunch = (plats.includes('youtube') && u.status !== 'uploaded') || (plats.includes('facebook') && u.facebook_status !== 'uploaded');
+                return `
                 <div class="hud-card p-4 space-y-2">
                     <div class="flex items-start justify-between gap-2">
                         <div>
                             <div class="font-semibold text-base text-amber-50">${esc(u.title)}</div>
-                            <div class="text-xs font-mono-hud text-amber-300/75">
-                                VISIBILITY: ${esc(u.privacy_status)} • SRC: ${esc(u.video_source)} •
-                                <span class="uppercase font-semibold ${u.status === 'uploaded' ? 'text-emerald-400' : u.status === 'failed' ? 'text-rose-400' : 'text-[#ffe28a]'}">${esc(u.status)}</span>
+                            <div class="text-xs font-mono-hud text-amber-300/75 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                <span>PLATFORMS: ${esc(plats.join(' + ').toUpperCase())}</span>
+                                <span>• YT: <span class="uppercase font-semibold ${u.status === 'uploaded' ? 'text-emerald-400' : u.status === 'failed' ? 'text-rose-400' : 'text-[#ffe28a]'}">${esc(u.status || 'draft')}</span></span>
+                                ${plats.includes('facebook') ? `<span>• FB: <span class="uppercase font-semibold ${u.facebook_status === 'uploaded' ? 'text-emerald-400' : u.facebook_status === 'failed' ? 'text-rose-400' : 'text-[#ffe28a]'}">${esc(u.facebook_status || 'draft')}</span></span>` : ''}
+                                ${u.thumbnail_path ? `<span class="text-cyan-300">• 🖼 THUMB</span>` : ''}
                             </div>
                         </div>
                         <div class="flex gap-2">
-                            ${u.status !== 'uploaded' ? `<button onclick="publishYoutube(${u.id})" class="text-xs font-hud px-3 py-1.5 bg-rose-600/30 border border-rose-400 text-rose-200 hover:bg-rose-600/50">⬆ LAUNCH</button>` : ''}
+                            ${needsLaunch ? `<button onclick="publishYoutube(${u.id})" class="text-xs font-hud px-3 py-1.5 bg-rose-600/30 border border-rose-400 text-rose-200 hover:bg-rose-600/50">⬆ LAUNCH</button>` : ''}
                             <button onclick="deleteYoutube(${u.id})" class="text-xs px-2 py-1.5 border border-[#d4af37]/25 bg-[#090704] text-amber-300/70">✕</button>
                         </div>
                     </div>
                     ${u.description ? `<p class="text-xs text-amber-100/70 line-clamp-2">${esc(u.description)}</p>` : ''}
                     ${u.tags && u.tags.length ? `<div class="flex flex-wrap gap-1">${u.tags.map(tag => `<span class="text-[10px] font-mono-hud px-2 py-0.5 bg-[#d4af37]/10 border border-[#d4af37]/30 text-[#ffe28a]">#${esc(tag)}</span>`).join('')}</div>` : ''}
                     ${u.scheduled_at ? `<div class="text-[11px] font-mono-hud text-[#f5d061]">⏱ LAUNCH AT: ${new Date(u.scheduled_at).toLocaleString()}</div>` : ''}
-                    ${u.youtube_video_id ? `<a href="https://youtu.be/${esc(u.youtube_video_id)}" target="_blank" class="inline-block text-xs font-mono-hud text-emerald-400 underline">VIEW LIVE BROADCAST ↗</a>` : ''}
-                    ${u.error_message ? `<div class="text-xs font-mono-hud text-rose-400">[ERROR] ${esc(u.error_message)}</div>` : ''}
+                    <div class="flex flex-wrap gap-3">
+                        ${u.youtube_video_id ? `<a href="https://youtu.be/${esc(u.youtube_video_id)}" target="_blank" class="inline-block text-xs font-mono-hud text-emerald-400 underline">▶ YOUTUBE LIVE ↗</a>` : ''}
+                        ${u.facebook_video_id ? `<a href="https://www.facebook.com/watch/?v=${esc(u.facebook_video_id)}" target="_blank" class="inline-block text-xs font-mono-hud text-sky-400 underline">📘 FACEBOOK LIVE ↗</a>` : ''}
+                    </div>
+                    ${u.error_message ? `<div class="text-xs font-mono-hud text-rose-400">[YT ERROR] ${esc(u.error_message)}</div>` : ''}
+                    ${u.facebook_error_message ? `<div class="text-xs font-mono-hud text-rose-400">[FB ERROR] ${esc(u.facebook_error_message)}</div>` : ''}
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
 
         function renderNotifications() {
@@ -2178,12 +2229,17 @@
             }
         });
         async function publishYoutube(id) {
-            setQubitMode('busy', 'UPLOADING // YOUTUBE');
-            showToast('Transmitting video to YouTube...', 'info');
+            setQubitMode('busy', 'UPLOADING // SOCIAL');
+            showToast('Transmitting video to selected platforms...', 'info');
             const res = await api(`/api/youtube/${id}/publish`, { method: 'POST' });
             setQubitMode('idle', 'STANDBY // READY');
-            showToast(res.ok ? 'Broadcast uploaded to YouTube!' : (res.result?.error || res.error || 'Upload failed'), res.ok ? 'success' : 'error');
+            showToast(res.ok ? 'Published! Check links in queue.' : (res.result?.error || res.error || 'Upload failed'), res.ok ? 'success' : 'error');
             loadState();
+        }
+        async function testFacebook() {
+            showToast('Verifying Facebook Page token...', 'info');
+            const res = await api('/api/integrations/facebook/test', { method: 'POST' });
+            showToast(res.ok ? `Connected: ${res.page_name} (${res.followers_count ?? 0} followers)` : (res.error || 'Facebook check failed'), res.ok ? 'success' : 'error');
         }
         async function deleteYoutube(id) {
             await api(`/api/youtube/${id}`, { method: 'DELETE' });

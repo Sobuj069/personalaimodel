@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\YoutubeUpload;
+use App\Services\FacebookIntegrationService;
 use App\Services\GeminiAgentService;
 use App\Services\GoogleIntegrationService;
 use App\Services\TelegramService;
@@ -17,17 +18,35 @@ class YoutubeController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:5000'],
+            'facebook_caption' => ['nullable', 'string', 'max:5000'],
             'tags' => ['nullable', 'string', 'max:1000'],
             'privacy_status' => ['required', 'in:private,unlisted,public'],
             'video_source' => ['required', 'in:local,google_drive'],
             'drive_file_id' => ['nullable', 'string', 'max:200'],
             'scheduled_at' => ['nullable', 'date'],
             'video_file' => ['nullable', 'file', 'max:512000'],
+            'thumbnail_file' => ['nullable', 'image', 'max:5120'],
+            'platforms' => ['nullable', 'array'],
+            'platforms.*' => ['in:youtube,facebook'],
         ]);
 
         $videoPath = null;
         if ($request->hasFile('video_file')) {
             $videoPath = $request->file('video_file')->store('youtube_uploads', 'local');
+        }
+
+        $thumbnailPath = null;
+        if ($request->hasFile('thumbnail_file')) {
+            $thumbnailPath = $request->file('thumbnail_file')->store('youtube_thumbnails', 'local');
+        }
+
+        $platforms = collect($data['platforms'] ?? ['youtube'])
+            ->filter(fn ($p) => in_array($p, ['youtube', 'facebook'], true))
+            ->unique()
+            ->values()
+            ->all();
+        if (empty($platforms)) {
+            $platforms = ['youtube'];
         }
 
         $tags = collect(explode(',', (string) ($data['tags'] ?? '')))
@@ -37,17 +56,22 @@ class YoutubeController extends Controller
             ->all();
 
         $scheduledAt = ! empty($data['scheduled_at']) ? Carbon::parse($data['scheduled_at']) : null;
+        $initialStatus = $scheduledAt ? 'scheduled' : 'draft';
 
         $upload = YoutubeUpload::create([
             'title' => $data['title'],
             'description' => $data['description'] ?? '',
+            'facebook_caption' => $data['facebook_caption'] ?? null,
             'tags' => $tags,
             'privacy_status' => $data['privacy_status'],
+            'platforms' => $platforms,
             'video_source' => $data['video_source'],
             'video_path' => $videoPath,
+            'thumbnail_path' => $thumbnailPath,
             'drive_file_id' => $data['drive_file_id'] ?? null,
             'scheduled_at' => $scheduledAt,
-            'status' => $scheduledAt ? 'scheduled' : 'draft',
+            'status' => in_array('youtube', $platforms, true) ? $initialStatus : 'skipped',
+            'facebook_status' => in_array('facebook', $platforms, true) ? $initialStatus : 'skipped',
         ]);
 
         return response()->json(['ok' => true, 'upload' => $upload]);
@@ -85,18 +109,52 @@ PROMPT;
         return response()->json(['ok' => true, 'seo' => $decoded]);
     }
 
-    public function publishNow(YoutubeUpload $upload, GoogleIntegrationService $google, TelegramService $telegram): JsonResponse
-    {
-        $res = $google->uploadVideoToYouTube($upload);
-        if ($res['ok']) {
-            $telegram->notify('YouTube Video Published', "\"{$upload->title}\" uploaded: ".($res['url'] ?? ''), 'success');
+    public function publishNow(
+        YoutubeUpload $upload,
+        GoogleIntegrationService $google,
+        FacebookIntegrationService $facebook,
+        TelegramService $telegram,
+    ): JsonResponse {
+        $platforms = $upload->targetPlatforms();
+        $results = [];
+        $anyOk = false;
+        $notes = [];
+
+        if (in_array('youtube', $platforms, true)) {
+            $ytRes = $google->uploadVideoToYouTube($upload);
+            $results['youtube'] = $ytRes;
+            if ($ytRes['ok']) {
+                $anyOk = true;
+                $notes[] = 'YouTube: '.($ytRes['url'] ?? $ytRes['youtube_video_id']);
+                if (! empty($ytRes['thumbnail_error'])) {
+                    $notes[] = 'YT Thumb note: '.$ytRes['thumbnail_error'];
+                }
+            } else {
+                $notes[] = 'YouTube failed: '.($ytRes['error'] ?? 'Unknown error');
+            }
+        }
+
+        if (in_array('facebook', $platforms, true)) {
+            $fbRes = $facebook->uploadVideoToPage($upload);
+            $results['facebook'] = $fbRes;
+            if ($fbRes['ok']) {
+                $anyOk = true;
+                $notes[] = 'Facebook: '.($fbRes['url'] ?? $fbRes['facebook_video_id']);
+            } else {
+                $notes[] = 'Facebook failed: '.($fbRes['error'] ?? 'Unknown error');
+            }
+        }
+
+        if ($anyOk) {
+            $telegram->notify('Social Video Published', "\"{$upload->title}\"\n".implode("\n", $notes), 'success');
         }
 
         return response()->json([
-            'ok' => $res['ok'],
-            'result' => $res,
+            'ok' => $anyOk,
+            'result' => $results['youtube'] ?? $results['facebook'] ?? ['ok' => false],
+            'results' => $results,
             'upload' => $upload->fresh(),
-        ], $res['ok'] ? 200 : 422);
+        ], $anyOk ? 200 : 422);
     }
 
     public function destroy(YoutubeUpload $upload): JsonResponse

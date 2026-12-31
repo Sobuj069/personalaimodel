@@ -11,6 +11,7 @@ use App\Models\DevTaskItem;
 use App\Models\EmailItem;
 use App\Models\YoutubeUpload;
 use App\Services\DevTaskService;
+use App\Services\FacebookIntegrationService;
 use App\Services\GeminiAgentService;
 use App\Services\GoogleIntegrationService;
 use App\Services\GoogleMapsService;
@@ -23,6 +24,7 @@ class DashboardController extends Controller
     public function index(
         GeminiAgentService $gemini,
         GoogleIntegrationService $google,
+        FacebookIntegrationService $facebook,
         TelegramService $telegram,
         DevTaskService $devTasks,
         GoogleMapsService $maps,
@@ -53,6 +55,8 @@ class DashboardController extends Controller
             'customInstructions' => AssistantSetting::getValue('custom_instructions', ''),
             'telegramChatId' => AssistantSetting::getValue('telegram_chat_id', ''),
             'googleClientId' => AssistantSetting::getValue('google_client_id', ''),
+            'facebookConfigured' => $facebook->isConfigured(),
+            'facebookPageId' => $facebook->getPageId() ?? '',
             'cronUrl' => url('/cron/run?token='.$cronToken),
             'telegramWebhookUrl' => url('/telegram/webhook'),
             'briefingEnabled' => AssistantSetting::getValue('briefing_enabled', '0') === '1',
@@ -66,6 +70,7 @@ class DashboardController extends Controller
     public function state(
         GeminiAgentService $gemini,
         GoogleIntegrationService $google,
+        FacebookIntegrationService $facebook,
         TelegramService $telegram,
         DevTaskService $devTasks,
     ): JsonResponse {
@@ -78,6 +83,7 @@ class DashboardController extends Controller
                 'model' => $gemini->getModel(),
                 'model_label' => $gemini->getModelDisplayName(),
                 'google' => $google->isConnected(),
+                'facebook' => $facebook->isConfigured(),
                 'telegram' => $telegram->isConfigured(),
                 'devtask' => $devTasks->isConfigured(),
                 'briefing_enabled' => AssistantSetting::getValue('briefing_enabled', '0') === '1',

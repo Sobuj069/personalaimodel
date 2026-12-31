@@ -22,6 +22,8 @@ Route::get('/cron/run', [IntegrationController::class, 'cronRun'])->name('cron.r
 Route::get('/api/antigravity/plans', [IntegrationController::class, 'antigravityPlans'])->name('api.antigravity.plans');
 Route::post('/api/antigravity/plans/{task}/claim', [IntegrationController::class, 'antigravityClaim'])->name('api.antigravity.claim');
 Route::post('/api/antigravity/plans/{task}/complete', [IntegrationController::class, 'antigravityComplete'])->name('api.antigravity.complete');
+Route::get('/api/antigravity/social-status', [IntegrationController::class, 'antigravitySocialStatus'])->name('api.antigravity.socialStatus');
+Route::post('/api/antigravity/publish', [IntegrationController::class, 'antigravityPublish'])->name('api.antigravity.publish');
 
 // Private Personal AI Assistant Routes
 Route::middleware('auth')->group(function () {
@@ -98,4 +100,5 @@ Route::middleware('auth')->group(function () {
     Route::get('/integrations/google/connect', [IntegrationController::class, 'googleRedirect'])->name('google.connect');
     Route::get('/integrations/google/callback', [IntegrationController::class, 'googleCallback'])->name('google.callback');
     Route::post('/api/integrations/google/disconnect', [IntegrationController::class, 'disconnectGoogle'])->name('api.google.disconnect');
+    Route::post('/api/integrations/facebook/test', [IntegrationController::class, 'testFacebook'])->name('api.facebook.test');
 });

@@ -1,0 +1,175 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AssistantSetting;
+use App\Models\YoutubeUpload;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+
+class FacebookIntegrationService
+{
+    private const GRAPH_VERSION = 'v21.0';
+
+    public function getPageId(): ?string
+    {
+        $id = AssistantSetting::getValue('facebook_page_id', config('services.facebook.page_id'));
+
+        return $id ? trim((string) $id) : null;
+    }
+
+    public function getPageAccessToken(): ?string
+    {
+        $token = AssistantSetting::getValue('facebook_page_access_token', config('services.facebook.page_access_token'));
+
+        return $token ? trim((string) $token) : null;
+    }
+
+    public function isConfigured(): bool
+    {
+        return ! empty($this->getPageId()) && ! empty($this->getPageAccessToken());
+    }
+
+    /**
+     * Verify Page ID and Page Access Token against Facebook Graph API.
+     *
+     * @return array<string, mixed>
+     */
+    public function testConnection(): array
+    {
+        $pageId = $this->getPageId();
+        $token = $this->getPageAccessToken();
+
+        if (! $pageId || ! $token) {
+            return ['ok' => false, 'error' => 'Facebook Page ID & Page Access Token are required in System Config.'];
+        }
+
+        try {
+            $resp = Http::withOptions(['force_ip_resolve' => 'v4'])
+                ->connectTimeout(8)
+                ->timeout(15)
+                ->get('https://graph.facebook.com/'.self::GRAPH_VERSION."/{$pageId}", [
+                    'fields' => 'id,name,followers_count',
+                    'access_token' => $token,
+                ]);
+
+            if (! $resp->successful()) {
+                $err = $resp->json('error.message') ?? 'Failed to verify Facebook Page token.';
+
+                return ['ok' => false, 'error' => $err];
+            }
+
+            $data = $resp->json() ?? [];
+
+            return [
+                'ok' => true,
+                'page_id' => $data['id'] ?? $pageId,
+                'page_name' => $data['name'] ?? 'Facebook Page',
+                'followers_count' => $data['followers_count'] ?? null,
+            ];
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Upload a video (with caption and optional custom thumbnail) to the configured Facebook Page.
+     *
+     * @return array<string, mixed>
+     */
+    public function uploadVideoToPage(YoutubeUpload $upload): array
+    {
+        $pageId = $this->getPageId();
+        $token = $this->getPageAccessToken();
+
+        if (! $pageId || ! $token) {
+            $err = 'Facebook Page not connected. Add Page ID & Page Access Token in System Config.';
+            $upload->update(['facebook_status' => 'failed', 'facebook_error_message' => $err]);
+
+            return ['ok' => false, 'error' => $err];
+        }
+
+        $localFile = null;
+        if ($upload->video_path && Storage::disk('local')->exists($upload->video_path)) {
+            $localFile = Storage::disk('local')->path($upload->video_path);
+        }
+
+        if (! $localFile || ! file_exists($localFile)) {
+            $err = 'Local video file not found for Facebook upload.';
+            $upload->update(['facebook_status' => 'failed', 'facebook_error_message' => $err]);
+
+            return ['ok' => false, 'error' => $err];
+        }
+
+        $upload->update(['facebook_status' => 'uploading', 'facebook_error_message' => null]);
+
+        $videoHandle = null;
+        $thumbHandle = null;
+
+        try {
+            $caption = trim((string) ($upload->facebook_caption ?: $upload->description ?: $upload->title));
+            $videoHandle = fopen($localFile, 'rb');
+
+            $req = Http::withOptions(['force_ip_resolve' => 'v4'])
+                ->connectTimeout(15)
+                ->timeout(300)
+                ->attach('source', $videoHandle, basename($localFile));
+
+            $hasThumb = $upload->thumbnail_path && Storage::disk('local')->exists($upload->thumbnail_path);
+            if ($hasThumb) {
+                $thumbPath = Storage::disk('local')->path($upload->thumbnail_path);
+                if (file_exists($thumbPath)) {
+                    $thumbHandle = fopen($thumbPath, 'rb');
+                    $req = $req->attach('thumb', $thumbHandle, basename($thumbPath));
+                }
+            }
+
+            $fields = [
+                'access_token' => $token,
+                'title' => mb_substr($upload->title, 0, 250),
+                'description' => $caption,
+            ];
+
+            if ($upload->scheduled_at && $upload->scheduled_at->isFuture() && $upload->scheduled_at->diffInMinutes(now()) >= 12) {
+                $fields['published'] = 'false';
+                $fields['scheduled_publish_time'] = (string) $upload->scheduled_at->timestamp;
+            }
+
+            $resp = $req->post('https://graph-video.facebook.com/'.self::GRAPH_VERSION."/{$pageId}/videos", $fields);
+
+            if (! $resp->successful()) {
+                $err = $resp->json('error.message') ?? 'Facebook video upload failed.';
+                $upload->update(['facebook_status' => 'failed', 'facebook_error_message' => $err]);
+
+                return ['ok' => false, 'error' => $err];
+            }
+
+            $fbVideoId = (string) ($resp->json('id') ?? '');
+            $url = $fbVideoId !== '' ? "https://www.facebook.com/{$pageId}/videos/{$fbVideoId}" : "https://www.facebook.com/{$pageId}";
+
+            $upload->update([
+                'facebook_status' => 'uploaded',
+                'facebook_video_id' => $fbVideoId,
+                'facebook_error_message' => null,
+            ]);
+
+            return [
+                'ok' => true,
+                'facebook_video_id' => $fbVideoId,
+                'url' => $url,
+                'thumbnail_attached' => $hasThumb && $thumbHandle !== null,
+            ];
+        } catch (\Throwable $e) {
+            $upload->update(['facebook_status' => 'failed', 'facebook_error_message' => $e->getMessage()]);
+
+            return ['ok' => false, 'error' => $e->getMessage()];
+        } finally {
+            if (is_resource($videoHandle)) {
+                fclose($videoHandle);
+            }
+            if (is_resource($thumbHandle)) {
+                fclose($thumbHandle);
+            }
+        }
+    }
+}

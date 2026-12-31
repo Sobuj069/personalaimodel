@@ -440,7 +440,18 @@ class GoogleIntegrationService
                 'error_message' => null,
             ]);
 
-            return ['ok' => true, 'youtube_video_id' => $videoId, 'url' => "https://youtu.be/{$videoId}"];
+            $thumbResult = null;
+            if ($videoId && $upload->thumbnail_path && Storage::disk('local')->exists($upload->thumbnail_path)) {
+                $thumbResult = $this->setYouTubeThumbnail($videoId, Storage::disk('local')->path($upload->thumbnail_path), $token);
+            }
+
+            return [
+                'ok' => true,
+                'youtube_video_id' => $videoId,
+                'url' => "https://youtu.be/{$videoId}",
+                'thumbnail_uploaded' => $thumbResult['ok'] ?? false,
+                'thumbnail_error' => ($thumbResult && ! $thumbResult['ok']) ? ($thumbResult['error'] ?? null) : null,
+            ];
         } catch (\Throwable $e) {
             $upload->update(['status' => 'failed', 'error_message' => $e->getMessage()]);
 
@@ -449,6 +460,48 @@ class GoogleIntegrationService
             if ($isTempFile && $localFile && file_exists($localFile)) {
                 @unlink($localFile);
             }
+        }
+    }
+
+    /**
+     * Upload a custom thumbnail image (JPEG/PNG, max 2 MB) for a YouTube video.
+     *
+     * @return array<string, mixed>
+     */
+    public function setYouTubeThumbnail(string $videoId, string $localThumbPath, ?string $token = null): array
+    {
+        $token = $token ?: $this->getValidAccessToken();
+        if (! $token) {
+            return ['ok' => false, 'error' => 'Google account not connected.'];
+        }
+
+        if (! file_exists($localThumbPath)) {
+            return ['ok' => false, 'error' => 'Thumbnail file not found on server.'];
+        }
+
+        try {
+            $mime = mime_content_type($localThumbPath) ?: 'image/jpeg';
+            $binary = file_get_contents($localThumbPath);
+
+            $resp = Http::withToken($token)
+                ->withHeaders(['Content-Type' => $mime])
+                ->withOptions(['force_ip_resolve' => 'v4'])
+                ->timeout(60)
+                ->withBody($binary, $mime)
+                ->post('https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId='.urlencode($videoId));
+
+            if (! $resp->successful()) {
+                $err = $resp->json('error.message') ?? 'Failed to set custom YouTube thumbnail (verify phone number on channel if needed).';
+                Log::warning('YouTube thumbnail upload failed', ['video_id' => $videoId, 'error' => $err]);
+
+                return ['ok' => false, 'error' => $err];
+            }
+
+            return ['ok' => true];
+        } catch (\Throwable $e) {
+            Log::warning('YouTube thumbnail exception', ['video_id' => $videoId, 'error' => $e->getMessage()]);
+
+            return ['ok' => false, 'error' => $e->getMessage()];
         }
     }
 

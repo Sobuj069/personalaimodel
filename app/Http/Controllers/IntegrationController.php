@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\AssistantSetting;
 use App\Models\AssistantTask;
+use App\Models\YoutubeUpload;
 use App\Services\BriefingService;
+use App\Services\FacebookIntegrationService;
 use App\Services\GoogleIntegrationService;
 use App\Services\TaskRunnerService;
 use App\Services\TelegramService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +32,8 @@ class IntegrationController extends Controller
             'telegram_chat_id' => ['nullable', 'string', 'max:100'],
             'google_client_id' => ['nullable', 'string', 'max:300'],
             'google_client_secret' => ['nullable', 'string', 'max:300'],
+            'facebook_page_id' => ['nullable', 'string', 'max:120'],
+            'facebook_page_access_token' => ['nullable', 'string', 'max:600'],
             'devtask_url' => ['nullable', 'url', 'max:250'],
             'devtask_email' => ['nullable', 'email', 'max:180'],
             'devtask_password' => ['nullable', 'string', 'max:200'],
@@ -71,6 +76,12 @@ class IntegrationController extends Controller
         }
         if (! empty($data['google_client_secret'])) {
             AssistantSetting::setValue('google_client_secret', trim($data['google_client_secret']), true);
+        }
+        if (array_key_exists('facebook_page_id', $data)) {
+            AssistantSetting::setValue('facebook_page_id', trim((string) ($data['facebook_page_id'] ?? '')));
+        }
+        if (! empty($data['facebook_page_access_token']) && strlen(trim($data['facebook_page_access_token'])) >= 25) {
+            AssistantSetting::setValue('facebook_page_access_token', trim($data['facebook_page_access_token']), true);
         }
         if (! empty($data['devtask_url'])) {
             AssistantSetting::setValue('devtask_url', rtrim(trim($data['devtask_url']), '/'));
@@ -279,5 +290,145 @@ class IntegrationController extends Controller
         );
 
         return response()->json(['ok' => true, 'task' => $task->fresh()]);
+    }
+
+    public function testFacebook(FacebookIntegrationService $facebook): JsonResponse
+    {
+        $res = $facebook->testConnection();
+
+        return response()->json($res, $res['ok'] ? 200 : 422);
+    }
+
+    public function antigravitySocialStatus(
+        Request $request,
+        GoogleIntegrationService $google,
+        FacebookIntegrationService $facebook,
+    ): JsonResponse {
+        if (! $this->verifyAntigravityToken($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized bridge token'], 403);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'youtube' => [
+                'has_credentials' => $google->hasCredentials(),
+                'connected' => $google->isConnected(),
+            ],
+            'facebook' => [
+                'connected' => $facebook->isConfigured(),
+                'page_id' => $facebook->getPageId(),
+            ],
+        ]);
+    }
+
+    public function antigravityPublish(
+        Request $request,
+        GoogleIntegrationService $google,
+        FacebookIntegrationService $facebook,
+        TelegramService $telegram,
+    ): JsonResponse {
+        if (! $this->verifyAntigravityToken($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized bridge token'], 403);
+        }
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:100'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'facebook_caption' => ['nullable', 'string', 'max:5000'],
+            'tags' => ['nullable', 'string', 'max:1000'],
+            'privacy_status' => ['nullable', 'in:private,unlisted,public'],
+            'platforms' => ['nullable', 'string', 'max:80'],
+            'scheduled_at' => ['nullable', 'date'],
+            'publish_now' => ['nullable', 'boolean'],
+            'video_file' => ['required', 'file', 'max:512000'],
+            'thumbnail_file' => ['nullable', 'image', 'max:5120'],
+        ]);
+
+        $videoPath = $request->file('video_file')->store('youtube_uploads', 'local');
+        $thumbnailPath = $request->hasFile('thumbnail_file')
+            ? $request->file('thumbnail_file')->store('youtube_thumbnails', 'local')
+            : null;
+
+        $platforms = collect(explode(',', (string) ($data['platforms'] ?? 'youtube,facebook')))
+            ->map(fn ($p) => strtolower(trim($p)))
+            ->filter(fn ($p) => in_array($p, ['youtube', 'facebook'], true))
+            ->unique()
+            ->values()
+            ->all();
+        if (empty($platforms)) {
+            $platforms = ['youtube'];
+        }
+
+        $tags = collect(explode(',', (string) ($data['tags'] ?? '')))
+            ->map(fn ($t) => trim($t))
+            ->filter()
+            ->values()
+            ->all();
+
+        $scheduledAt = ! empty($data['scheduled_at']) ? Carbon::parse($data['scheduled_at']) : null;
+        $publishNow = $request->has('publish_now') ? $request->boolean('publish_now') : ($scheduledAt === null);
+        $initialStatus = $scheduledAt && ! $publishNow ? 'scheduled' : 'draft';
+
+        $upload = YoutubeUpload::create([
+            'title' => $data['title'],
+            'description' => $data['description'] ?? '',
+            'facebook_caption' => $data['facebook_caption'] ?? null,
+            'tags' => $tags,
+            'privacy_status' => $data['privacy_status'] ?? 'private',
+            'platforms' => $platforms,
+            'video_source' => 'local',
+            'video_path' => $videoPath,
+            'thumbnail_path' => $thumbnailPath,
+            'scheduled_at' => $scheduledAt,
+            'status' => in_array('youtube', $platforms, true) ? $initialStatus : 'skipped',
+            'facebook_status' => in_array('facebook', $platforms, true) ? $initialStatus : 'skipped',
+        ]);
+
+        if (! $publishNow) {
+            return response()->json([
+                'ok' => true,
+                'queued' => true,
+                'upload' => $upload,
+            ]);
+        }
+
+        $results = [];
+        $anyOk = false;
+        $notes = [];
+
+        if (in_array('youtube', $platforms, true)) {
+            $ytRes = $google->uploadVideoToYouTube($upload);
+            $results['youtube'] = $ytRes;
+            if ($ytRes['ok']) {
+                $anyOk = true;
+                $notes[] = 'YouTube: '.($ytRes['url'] ?? $ytRes['youtube_video_id']);
+                if (! empty($ytRes['thumbnail_error'])) {
+                    $notes[] = 'YT Thumb note: '.$ytRes['thumbnail_error'];
+                }
+            } else {
+                $notes[] = 'YouTube failed: '.($ytRes['error'] ?? 'Unknown error');
+            }
+        }
+
+        if (in_array('facebook', $platforms, true)) {
+            $fbRes = $facebook->uploadVideoToPage($upload);
+            $results['facebook'] = $fbRes;
+            if ($fbRes['ok']) {
+                $anyOk = true;
+                $notes[] = 'Facebook: '.($fbRes['url'] ?? $fbRes['facebook_video_id']);
+            } else {
+                $notes[] = 'Facebook failed: '.($fbRes['error'] ?? 'Unknown error');
+            }
+        }
+
+        if ($anyOk) {
+            $telegram->notify('Antigravity Auto-Published', "\"{$upload->title}\"\n".implode("\n", $notes), 'success');
+        }
+
+        return response()->json([
+            'ok' => $anyOk,
+            'results' => $results,
+            'upload' => $upload->fresh(),
+        ], $anyOk ? 200 : 422);
     }
 }
