@@ -685,12 +685,94 @@ class IntegrationController extends Controller
             ->where('media_id', $videoId)
             ->orderByDesc('recorded_date')
             ->limit(60)
-            ->get(['recorded_date', 'views', 'reach', 'likes', 'reactions', 'comments', 'shares', 'avg_watch_seconds', 'completion_rate', 'drop_off_label']);
+            ->get(['recorded_date', 'views', 'reach', 'likes', 'reactions', 'comments', 'shares', 'avg_watch_seconds', 'completion_rate', 'drop_off_label'])
+            ->map(fn (SocialMetricSnapshot $r) => [
+                'recorded_date' => $r->recorded_date?->toDateString(),
+                'views' => $r->views,
+                'reach' => $r->reach,
+                'likes' => $r->likes,
+                'reactions' => $r->reactions,
+                'comments' => $r->comments,
+                'shares' => $r->shares,
+                'avg_watch_seconds' => $r->avg_watch_seconds,
+                'completion_rate' => $r->completion_rate,
+                'drop_off_label' => $r->drop_off_label,
+            ])
+            ->values();
 
         return response()->json([
             ...$res,
             'history' => $history,
         ], ! empty($res['ok']) ? 200 : 422);
+    }
+
+    public function antigravityVideoDeep(
+        Request $request,
+        string $platform,
+        string $videoId,
+        GoogleIntegrationService $google,
+        FacebookIntegrationService $facebook,
+        SocialAnalyticsStoreService $store,
+    ): JsonResponse {
+        if (! $this->verifyAntigravityToken($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized bridge token'], 403);
+        }
+
+        return $this->socialAnalyticsVideoDeep($platform, $videoId, $google, $facebook, $store);
+    }
+
+    public function antigravityFacebookDiagnose(
+        Request $request,
+        FacebookIntegrationService $facebook,
+    ): JsonResponse {
+        if (! $this->verifyAntigravityToken($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized bridge token'], 403);
+        }
+
+        $pageId = $facebook->getPageId();
+        $token = $facebook->getPageAccessToken();
+        if (! $pageId || ! $token) {
+            return response()->json(['ok' => false, 'error' => 'Facebook not configured']);
+        }
+
+        $base = 'https://graph.facebook.com/v21.0';
+        $probes = [
+            'page' => ["{$base}/{$pageId}", ['fields' => 'id,name,followers_count,fan_count']],
+            'page_insights_single' => ["{$base}/{$pageId}/insights", ['metric' => 'page_media_view', 'period' => 'day']],
+            'page_insights_unique' => ["{$base}/{$pageId}/insights", ['metric' => 'page_total_media_view_unique', 'period' => 'day']],
+            'page_insights_video_views' => ["{$base}/{$pageId}/insights", ['metric' => 'page_video_views', 'period' => 'day']],
+            'page_insights_engagements' => ["{$base}/{$pageId}/insights", ['metric' => 'page_post_engagements', 'period' => 'day']],
+            'page_insights_follows' => ["{$base}/{$pageId}/insights", ['metric' => 'page_daily_follows', 'period' => 'day']],
+            'published_posts' => ["{$base}/{$pageId}/published_posts", ['fields' => 'id', 'limit' => 1]],
+            'token_permissions' => ["{$base}/me/permissions", []],
+        ];
+
+        $out = [];
+        foreach ($probes as $key => [$url, $params]) {
+            try {
+                $r = \Illuminate\Support\Facades\Http::withOptions(['force_ip_resolve' => 'v4'])
+                    ->timeout(12)
+                    ->get($url, [...$params, 'access_token' => $token]);
+                $json = $r->json() ?? [];
+                $out[$key] = [
+                    'status' => $r->status(),
+                    'ok' => $r->successful(),
+                    'data_count' => isset($json['data']) && is_array($json['data']) ? count($json['data']) : null,
+                    'sample_keys' => isset($json['data'][0]) && is_array($json['data'][0]) ? array_keys($json['data'][0]) : null,
+                    'error_code' => $json['error']['code'] ?? null,
+                    'error_message' => $json['error']['message'] ?? null,
+                    'permissions' => $key === 'token_permissions' && isset($json['data']) ? $json['data'] : null,
+                ];
+            } catch (\Throwable $e) {
+                $out[$key] = ['status' => 0, 'error_message' => $e->getMessage()];
+            }
+        }
+
+        return response()->json([
+            'ok' => true,
+            'page_id' => $pageId,
+            'probes' => $out,
+        ]);
     }
 
     public function socialAnalyticsSnapshot(SocialAnalyticsStoreService $store): JsonResponse

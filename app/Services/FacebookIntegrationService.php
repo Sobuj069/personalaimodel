@@ -547,11 +547,14 @@ class FacebookIntegrationService
             $daily = [];
             $permError = null;
             $metricErrors = [];
+            $metricsStatus = [];
 
             foreach ($metricNames as $metric) {
                 $r = $responses["ins_{$metric}"] ?? null;
                 if ($r && ! ($r instanceof \Throwable) && $r->successful()) {
-                    foreach ($r->json('data', []) as $row) {
+                    $rows = $r->json('data', []);
+                    $metricsStatus[$metric] = ['status' => $r->status(), 'rows' => count($rows)];
+                    foreach ($rows as $row) {
                         $name = $row['name'] ?? $metric;
                         $vals = $row['values'] ?? [];
                         $sum = 0;
@@ -568,6 +571,8 @@ class FacebookIntegrationService
                 } elseif ($r && ! ($r instanceof \Throwable)) {
                     $status = $r->status();
                     $errMsg = (string) ($r->json('error.message') ?? '');
+                    $errCode = $r->json('error.code');
+                    $metricsStatus[$metric] = ['status' => $status, 'code' => $errCode, 'error' => $errMsg];
                     $errLower = strtolower($errMsg);
                     if ($status === 403 || str_contains($errLower, 'read_insights') || str_contains($errMsg, '#200') || str_contains($errMsg, '#10')) {
                         $needsInsightsPerm = true;
@@ -575,6 +580,8 @@ class FacebookIntegrationService
                     } elseif ($errMsg !== '') {
                         $metricErrors[] = "{$metric}: {$errMsg}";
                     }
+                } else {
+                    $metricsStatus[$metric] = ['status' => 0, 'error' => $r instanceof \Throwable ? $r->getMessage() : 'timeout'];
                 }
             }
 
@@ -583,6 +590,8 @@ class FacebookIntegrationService
                     $warnings[] = 'Add "read_insights" permission to your Meta Page Token (Extend -> me/accounts) for exact Reach, Watch Hours & Net Follows. Showing real computed totals from your uploaded Reels/Videos right now!';
                 } elseif (! empty($metricErrors)) {
                     $warnings[] = 'Meta Insights API returned no active metrics. Showing real computed totals from your uploaded Reels/Videos right now! ('.$metricErrors[0].')';
+                } else {
+                    $warnings[] = 'Meta returned empty Page Insights (data: []) — verify the saved Page Token has "read_insights" permission and try generating a fresh extended Page Token.';
                 }
             }
 
@@ -627,6 +636,7 @@ class FacebookIntegrationService
                     'engagement_rate' => $allViews > 0 ? round((($allLikes + $allComments) / $allViews) * 100, 2) : 0,
                 ],
                 'metrics_loaded' => array_keys($insMap),
+                'metrics_status' => $metricsStatus,
                 'daily' => $dailyList,
                 'warnings' => $warnings,
             ];
