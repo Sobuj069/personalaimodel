@@ -21,8 +21,36 @@ class FacebookIntegrationService
     public function getPageAccessToken(): ?string
     {
         $token = AssistantSetting::getValue('facebook_page_access_token', config('services.facebook.page_access_token'));
+        $token = $token ? trim((string) $token) : null;
+        if (! $token) {
+            return null;
+        }
 
-        return $token ? trim((string) $token) : null;
+        // Auto-upgrade if a User Access Token was pasted instead of a Page Access Token
+        $pageId = $this->getPageId();
+        $checkedHash = AssistantSetting::getValue('facebook_token_checked_hash');
+        $curHash = hash('sha256', $pageId.'|'.$token);
+        if ($pageId && $checkedHash !== $curHash) {
+            try {
+                $r = Http::withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(6)
+                    ->timeout(10)
+                    ->get('https://graph.facebook.com/'.self::GRAPH_VERSION."/{$pageId}", [
+                        'fields' => 'id,access_token',
+                        'access_token' => $token,
+                    ]);
+                $derivedPageToken = $r->successful() ? trim((string) ($r->json('access_token') ?? '')) : '';
+                if ($derivedPageToken !== '' && $derivedPageToken !== $token) {
+                    $token = $derivedPageToken;
+                    AssistantSetting::setValue('facebook_page_access_token', $token, true);
+                    $curHash = hash('sha256', $pageId.'|'.$token);
+                }
+                AssistantSetting::setValue('facebook_token_checked_hash', $curHash);
+            } catch (\Throwable) {
+            }
+        }
+
+        return $token;
     }
 
     public function isConfigured(): bool

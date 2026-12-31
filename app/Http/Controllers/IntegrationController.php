@@ -771,9 +771,32 @@ class IntegrationController extends Controller
             }
         }
 
+        $tokenMeta = null;
+        try {
+            $dbg = \Illuminate\Support\Facades\Http::withOptions(['force_ip_resolve' => 'v4'])
+                ->timeout(10)
+                ->get("{$base}/debug_token", [
+                    'input_token' => $token,
+                    'access_token' => $token,
+                ]);
+            if ($dbg->successful()) {
+                $d = $dbg->json('data', []);
+                $tokenMeta = [
+                    'type' => $d['type'] ?? null,
+                    'app_id' => $d['app_id'] ?? null,
+                    'application' => $d['application'] ?? null,
+                    'is_valid' => $d['is_valid'] ?? null,
+                    'expires_at' => $d['expires_at'] ?? null,
+                    'scopes' => $d['scopes'] ?? null,
+                ];
+            }
+        } catch (\Throwable) {
+        }
+
         return response()->json([
             'ok' => true,
             'page_id' => $pageId,
+            'token_meta' => $tokenMeta,
             'probes' => $out,
         ]);
     }
