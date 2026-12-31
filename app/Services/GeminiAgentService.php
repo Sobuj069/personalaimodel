@@ -55,6 +55,7 @@ class GeminiAgentService
 
     public function __construct(
         private GoogleIntegrationService $google,
+        private FacebookIntegrationService $facebook,
         private TelegramService $telegram,
         private DevTaskService $devTasks,
         private TaskRunnerService $taskRunner,
@@ -160,6 +161,9 @@ STRICT RESPONSE RULES (NEVER VIOLATE):
    - Whenever {$ownerName} asks via Web Chat OR Telegram to edit local files/projects, run `git commit`, or `git push` (e.g., "git push chalaw", "git a push koro", "upgrade project-e change koro"), NEVER refuse by saying you cannot run git or local commands!
    - Instead, IMMEDIATELY call `queue_antigravity_plan(title, instructions, workspace, priority="high")` so Antigravity Plan Runner executes the edit/git commit/git push on the local machine within 5 minutes and sends the commit hash & confirmation back on Telegram!
    - Set `workspace` accurately based on context (e.g., `G:\laragon\www\upgrade` when referring to the `upgrade` project or recent upgrade task, or `G:\laragon\www\AI MODEL` for Q.U.B.I.T.).
+10. SOCIAL MEDIA ANALYTICS (YOUTUBE + FACEBOOK — CRITICAL!):
+   - Whenever {$ownerName} asks about social media analytics, views, likes, reactions, comments, shares, followers, subscribers, or performance of YouTube/Facebook posts/videos (in Bangla, Banglish, or English — even if voice transcription mishears "amar" as "america" or "সোশ্যাল মিডিয়া অ্যানালিটিক্স"), NEVER call `search_web`!
+   - ALWAYS call `get_social_analytics` (or answer strictly from the attached `[LIVE SOCIAL MEDIA ANALYTICS SNAPSHOT]`) and clearly report real numbers for **Deshi Buzz BD** on both YouTube and Facebook (subscribers/followers, top videos with exact views, likes, comments).
 PROMPT;
 
         if (trim((string) $customRules) !== '') {
@@ -346,6 +350,17 @@ PROMPT;
             if ($lastIdx >= 0) {
                 $briefJson = mb_substr($this->safeJsonEncode($briefRes), 0, 12000);
                 $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE DAILY BRIEFING DATA AT {$nowLabel} — SUMMARIZE THIS CLEANLY IN CONCISE BANGLA]:\n{$briefJson}";
+            }
+        } elseif ($mode === 'auto' && $this->shouldAutoCheckSocialAnalytics($userMessage)) {
+            $saRes = $this->toolGetSocialAnalytics(['limit' => 10]);
+            $autoSearchTools[] = [
+                'name' => 'get_social_analytics',
+                'arguments' => ['limit' => 10],
+                'result' => $saRes,
+            ];
+            if ($lastIdx >= 0) {
+                $saJson = mb_substr($this->safeJsonEncode($saRes), 0, 12000);
+                $cleanTurns[$lastIdx]['content'] .= "\n\n[LIVE SOCIAL MEDIA ANALYTICS SNAPSHOT FOR DESHI BUZZ BD FETCHED RIGHT NOW AT {$nowLabel} — NEVER CALL search_web. REPORT THE EXACT LIVE NUMBERS (YT subscribers, views, video views/likes/comments; FB followers, top reels/videos views/likes/comments) NATURALLY IN CONCISE BANGLA]:\n{$saJson}";
             }
         } elseif (($mode === 'devtasks' && ! $isSpecificDevTaskAction) || ($mode === 'auto' && $this->shouldAutoCheckDevTasks($userMessage))) {
             $dtStatus = $this->detectDevTaskStatus($userMessage);
@@ -1317,8 +1332,8 @@ PROMPT;
             return false;
         }
 
-        // Skip internal assistant commands (DevTask, Gmail, Calendar, Briefing, Memory, YouTube, Tasks, Approvals, Antigravity, System Status)
-        if (preg_match('/\b(devtask|email|mail|gmail|inbox|calendar|meeting|event|schedule|briefing|digest|memory|remember|note|youtube|video|upload|task|remind|reminder|approve|reject|status|system|antigravity|plan|notification|telegram|#\d+)\b/i', $m)) {
+        // Skip internal assistant commands (DevTask, Gmail, Calendar, Briefing, Memory, YouTube, Social Analytics, Tasks, Approvals, Antigravity, System Status)
+        if ($this->shouldAutoCheckSocialAnalytics($m) || preg_match('/\b(devtask|email|mail|gmail|inbox|calendar|meeting|event|schedule|briefing|digest|memory|remember|note|youtube|video|upload|task|remind|reminder|approve|reject|status|system|antigravity|plan|notification|telegram|#\d+)\b/i', $m)) {
             return false;
         }
 
@@ -1332,6 +1347,11 @@ PROMPT;
     private function shouldAutoCheckCalendar(string $message): bool
     {
         return (bool) preg_match('/(\b(calendar|meeting|meetings|event|events|appointment|appointments|schedule|busy|free slot)\b|ক্যালেন্ডার|মিটিং|ইভেন্ট)/iu', $message);
+    }
+
+    private function shouldAutoCheckSocialAnalytics(string $message): bool
+    {
+        return (bool) preg_match('/(\b(analytics|analytic|social\s*media|fb|facebook|page|yt|youtube|subscriber|subscribers|follower|followers|views|likes|reactions|react|comments|shares|reels|deshi\s*buzz)\b|অ্যানালিটিক্স|এনালিটিক্স|সোশ্যাল\s*মিডিয়া|সোশ্যাল\s*মিডিয়া|ফেসবুক|ইউটিউব|সাবস্ক্রাইবার|ফলোয়ার|ফলোয়ার|ভিউ|লাইক|রিঅ্যাকশন|রিএক্ট|কমেন্ট|শেয়ার|শেয়ার|রিল)/iu', $message);
     }
 
     private function shouldCreateCalendarEvent(string $message): bool
@@ -1724,6 +1744,17 @@ PROMPT;
             ],
             [
                 'type' => 'function',
+                'name' => 'get_social_analytics',
+                'description' => 'Fetch LIVE YouTube channel and Facebook Page analytics for Deshi Buzz BD: subscribers, followers, total views, and per-video/reel views, likes, reactions, and comments.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'limit' => ['type' => 'integer', 'description' => 'Max recent videos/posts per platform (default 10)'],
+                    ],
+                ],
+            ],
+            [
+                'type' => 'function',
                 'name' => 'send_notification',
                 'description' => 'Send an instant notification to the owner on the Web Dashboard and Telegram Bot.',
                 'parameters' => [
@@ -1975,6 +2006,7 @@ PROMPT;
                 'draft_email_reply' => $this->toolDraftEmailReply($args),
                 'approve_and_execute_task' => $this->toolApproveAndExecuteTask($args),
                 'queue_youtube_upload' => $this->toolQueueYoutubeUpload($args),
+                'get_social_analytics' => $this->toolGetSocialAnalytics($args),
                 'send_notification' => $this->toolSendNotification($args),
                 'list_devtasks' => $this->toolListDevTasks($args),
                 'inspect_devtask' => $this->toolInspectDevTask($args),
@@ -2255,6 +2287,43 @@ PROMPT;
             'task_id' => $task->id,
             'status' => $upload->status,
             'google_connected' => $this->google->isConnected(),
+        ];
+    }
+
+    private function toolGetSocialAnalytics(array $args): array
+    {
+        $limit = max(1, min(20, (int) ($args['limit'] ?? 10)));
+
+        $yt = $this->google->getYouTubeAnalytics($limit);
+        $fb = $this->facebook->getPageAnalytics($limit);
+
+        // Trim thumbnails/avatars to keep LLM context compact and crisp
+        if (! empty($yt['videos'])) {
+            $yt['videos'] = array_map(fn ($v) => [
+                'title' => $v['title'] ?? '',
+                'views' => $v['views'] ?? 0,
+                'likes' => $v['likes'] ?? 0,
+                'comments' => $v['comments'] ?? 0,
+                'privacy_status' => $v['privacy_status'] ?? '',
+                'url' => $v['url'] ?? '',
+            ], $yt['videos']);
+        }
+        if (! empty($fb['videos'])) {
+            $fb['videos'] = array_map(fn ($v) => [
+                'caption' => mb_substr((string) ($v['title'] ?: $v['caption'] ?? ''), 0, 80),
+                'views' => $v['views'] ?? 0,
+                'likes' => $v['likes'] ?? 0,
+                'comments' => $v['comments'] ?? 0,
+                'url' => $v['url'] ?? '',
+            ], $fb['videos']);
+        }
+        unset($yt['channel']['avatar'], $fb['page']['avatar']);
+
+        return [
+            'ok' => true,
+            'fetched_at' => now()->toIso8601String(),
+            'youtube' => $yt,
+            'facebook' => $fb,
         ];
     }
 
