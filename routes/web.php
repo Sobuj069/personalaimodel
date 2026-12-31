@@ -24,6 +24,8 @@ Route::post('/api/antigravity/plans/{task}/claim', [IntegrationController::class
 Route::post('/api/antigravity/plans/{task}/complete', [IntegrationController::class, 'antigravityComplete'])->name('api.antigravity.complete');
 Route::get('/api/antigravity/social-status', [IntegrationController::class, 'antigravitySocialStatus'])->name('api.antigravity.socialStatus');
 Route::post('/api/antigravity/publish', [IntegrationController::class, 'antigravityPublish'])->name('api.antigravity.publish');
+Route::get('/api/antigravity/youtube/videos', [IntegrationController::class, 'antigravityYoutubeVideos'])->name('api.antigravity.youtubeVideos');
+Route::delete('/api/antigravity/youtube/videos/{videoId}', [IntegrationController::class, 'antigravityDeleteYoutubeVideo'])->name('api.antigravity.deleteYoutubeVideo');
 
 // Private Personal AI Assistant Routes
 Route::middleware('auth')->group(function () {

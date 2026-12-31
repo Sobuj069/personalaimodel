@@ -15,7 +15,8 @@ RUN sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf
 WORKDIR /var/www/html
 COPY . .
 
-RUN composer install --no-dev --optimize-autoloader --no-interaction \
+RUN printf "upload_max_filesize=512M\npost_max_size=512M\nmemory_limit=512M\nmax_execution_time=300\nmax_input_time=300\n" > /usr/local/etc/php/conf.d/uploads.ini \
+    && composer install --no-dev --optimize-autoloader --no-interaction \
     && mkdir -p database storage/framework/sessions storage/framework/views storage/framework/cache \
     && touch database/database.sqlite \
     && chown -R www-data:www-data storage bootstrap/cache database

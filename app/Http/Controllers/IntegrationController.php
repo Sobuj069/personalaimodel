@@ -431,4 +431,29 @@ class IntegrationController extends Controller
             'upload' => $upload->fresh(),
         ], $anyOk ? 200 : 422);
     }
+
+    public function antigravityYoutubeVideos(Request $request, GoogleIntegrationService $google): JsonResponse
+    {
+        if (! $this->verifyAntigravityToken($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized bridge token'], 403);
+        }
+
+        $res = $google->listYouTubeVideos((int) $request->query('limit', 25));
+
+        return response()->json($res, $res['ok'] ? 200 : 422);
+    }
+
+    public function antigravityDeleteYoutubeVideo(
+        Request $request,
+        string $videoId,
+        GoogleIntegrationService $google,
+    ): JsonResponse {
+        if (! $this->verifyAntigravityToken($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized bridge token'], 403);
+        }
+
+        $res = $google->deleteYouTubeVideo($videoId);
+
+        return response()->json($res, $res['ok'] ? 200 : 422);
+    }
 }

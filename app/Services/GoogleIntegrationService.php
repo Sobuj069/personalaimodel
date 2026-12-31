@@ -16,6 +16,7 @@ class GoogleIntegrationService
         'https://www.googleapis.com/auth/gmail.readonly',
         'https://www.googleapis.com/auth/gmail.send',
         'https://www.googleapis.com/auth/gmail.modify',
+        'https://www.googleapis.com/auth/youtube',
         'https://www.googleapis.com/auth/youtube.upload',
         'https://www.googleapis.com/auth/youtube.readonly',
         'https://www.googleapis.com/auth/drive.readonly',
@@ -501,6 +502,116 @@ class GoogleIntegrationService
         } catch (\Throwable $e) {
             Log::warning('YouTube thumbnail exception', ['video_id' => $videoId, 'error' => $e->getMessage()]);
 
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * List recent videos from the connected YouTube channel (including private/unlisted/public).
+     *
+     * @return array<string, mixed>
+     */
+    public function listYouTubeVideos(int $maxResults = 25): array
+    {
+        $token = $this->getValidAccessToken();
+        if (! $token) {
+            return ['ok' => false, 'error' => 'Google account not connected.'];
+        }
+
+        try {
+            $chResp = Http::withToken($token)
+                ->withOptions(['force_ip_resolve' => 'v4'])
+                ->timeout(20)
+                ->get('https://www.googleapis.com/youtube/v3/channels', [
+                    'part' => 'id,snippet,contentDetails',
+                    'mine' => 'true',
+                ]);
+
+            if (! $chResp->successful()) {
+                return ['ok' => false, 'error' => $chResp->json('error.message') ?? 'Failed to fetch YouTube channel.'];
+            }
+
+            $channel = $chResp->json('items.0');
+            if (! $channel) {
+                return ['ok' => false, 'error' => 'No YouTube channel found on this Google account.'];
+            }
+
+            $uploadsPlaylist = $channel['contentDetails']['relatedPlaylists']['uploads'] ?? null;
+            $videos = [];
+
+            if ($uploadsPlaylist) {
+                $plResp = Http::withToken($token)
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->timeout(20)
+                    ->get('https://www.googleapis.com/youtube/v3/playlistItems', [
+                        'part' => 'snippet,contentDetails,status',
+                        'playlistId' => $uploadsPlaylist,
+                        'maxResults' => max(1, min(50, $maxResults)),
+                    ]);
+
+                if ($plResp->successful()) {
+                    foreach ($plResp->json('items', []) as $item) {
+                        $vid = $item['contentDetails']['videoId'] ?? $item['snippet']['resourceId']['videoId'] ?? '';
+                        if ($vid === '') {
+                            continue;
+                        }
+                        $videos[] = [
+                            'id' => $vid,
+                            'title' => $item['snippet']['title'] ?? '',
+                            'published_at' => $item['snippet']['publishedAt'] ?? null,
+                            'privacy_status' => $item['status']['privacyStatus'] ?? null,
+                            'url' => "https://youtu.be/{$vid}",
+                        ];
+                    }
+                }
+            }
+
+            return [
+                'ok' => true,
+                'channel' => [
+                    'id' => $channel['id'] ?? '',
+                    'title' => $channel['snippet']['title'] ?? '',
+                ],
+                'count' => count($videos),
+                'videos' => $videos,
+            ];
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Delete a video from the connected YouTube channel.
+     *
+     * @return array<string, mixed>
+     */
+    public function deleteYouTubeVideo(string $videoId): array
+    {
+        $token = $this->getValidAccessToken();
+        if (! $token) {
+            return ['ok' => false, 'error' => 'Google account not connected.'];
+        }
+
+        try {
+            $resp = Http::withToken($token)
+                ->withOptions(['force_ip_resolve' => 'v4'])
+                ->timeout(20)
+                ->delete('https://www.googleapis.com/youtube/v3/videos', ['id' => $videoId]);
+
+            if ($resp->status() === 403) {
+                return [
+                    'ok' => false,
+                    'needs_reconnect' => true,
+                    'error' => 'YouTube delete permission missing. Click RECONNECT GOOGLE in Q.U.B.I.T. once to grant full YouTube access.',
+                ];
+            }
+
+            if (! $resp->successful() && $resp->status() !== 204) {
+                return ['ok' => false, 'error' => $resp->json('error.message') ?? 'Failed to delete YouTube video.'];
+            }
+
+            return ['ok' => true, 'deleted_id' => $videoId];
+        } catch (\Throwable $e) {
             return ['ok' => false, 'error' => $e->getMessage()];
         }
     }
