@@ -344,9 +344,50 @@ class FacebookIntegrationService
             } else {
                 $status = $insResp->status();
                 $errMsg = $insResp->json('error.message') ?? 'Permission missing';
-                $warnings[] = $status === 403
-                    ? 'Add "read_insights" permission to your Meta Page Token (Extend -> me/accounts) to unlock Watch Time, Retention Drop-Off Curve, Replays & Reactions Breakdown!'
-                    : "Deep Insights: {$errMsg}";
+                $errLower = strtolower($errMsg);
+                if ($status === 400 && (str_contains($errMsg, '#100') || str_contains($errLower, 'valid insights metric'))) {
+                    // Fallback: query metrics individually so one deprecated/video-type metric never blocks the rest
+                    $candidateMetrics = [
+                        'total_video_views',
+                        'total_video_avg_time_watched',
+                        'total_video_view_total_time',
+                        'total_video_10s_views',
+                        'total_video_complete_views',
+                        'total_video_retention_graph',
+                        'total_video_reactions_by_type_total',
+                        'fb_reels_total_plays',
+                        'fb_reels_replay_count',
+                        'blue_reels_play_count',
+                    ];
+                    $poolResps = Http::pool(fn ($pool) => collect($candidateMetrics)->mapWithKeys(fn ($m) => [
+                        $m => $pool->as($m)
+                            ->withOptions(['force_ip_resolve' => 'v4'])
+                            ->timeout(12)
+                            ->get("{$base}/{$videoId}/video_insights", [
+                                'metric' => $m,
+                                'access_token' => $token,
+                            ]),
+                    ])->all());
+                    $firstErr = null;
+                    foreach ($poolResps as $mName => $mResp) {
+                        if ($mResp && ! ($mResp instanceof \Throwable) && $mResp->successful()) {
+                            foreach ($mResp->json('data', []) as $row) {
+                                $metrics[$row['name'] ?? $mName] = $row['values'][0]['value'] ?? null;
+                            }
+                        } elseif (! $firstErr && $mResp && ! ($mResp instanceof \Throwable)) {
+                            $firstErr = $mResp->json('error.message') ?? null;
+                        }
+                    }
+                    if (empty($metrics)) {
+                        $warnings[] = str_contains(strtolower((string) $firstErr), 'read_insights') || str_contains((string) $firstErr, '#200') || str_contains((string) $firstErr, '#10')
+                            ? 'Add "read_insights" permission to your Meta Page Token (Extend -> me/accounts) to unlock Watch Time, Retention Drop-Off Curve, Replays & Reactions Breakdown!'
+                            : 'Deep Insights: '.($firstErr ?: $errMsg);
+                    }
+                } else {
+                    $warnings[] = ($status === 403 || str_contains($errLower, 'read_insights') || str_contains($errMsg, '#200') || str_contains($errMsg, '#10'))
+                        ? 'Add "read_insights" permission to your Meta Page Token (Extend -> me/accounts) to unlock Watch Time, Retention Drop-Off Curve, Replays & Reactions Breakdown!'
+                        : "Deep Insights: {$errMsg}";
+                }
             }
 
             // Build normalized retention curve from Meta's second-by-second/interval map
@@ -432,34 +473,52 @@ class FacebookIntegrationService
         $until = now()->timestamp;
         $base = 'https://graph.facebook.com/'.self::GRAPH_VERSION;
 
+        $metricNames = [
+            'page_total_media_view_unique',
+            'page_media_view',
+            'page_post_engagements',
+            'page_video_views',
+            'page_video_view_time',
+            'page_daily_follows',
+            'page_views_total',
+        ];
+
         try {
-            $responses = Http::pool(fn ($pool) => [
-                $pool->as('page')
-                    ->withOptions(['force_ip_resolve' => 'v4'])
-                    ->timeout(15)
-                    ->get("{$base}/{$pageId}", [
-                        'fields' => 'id,name,followers_count,fan_count',
-                        'access_token' => $token,
-                    ]),
-                $pool->as('insights')
-                    ->withOptions(['force_ip_resolve' => 'v4'])
-                    ->timeout(20)
-                    ->get("{$base}/{$pageId}/insights", [
-                        'metric' => 'page_impressions_unique,page_post_engagements,page_video_views,page_video_view_time,page_daily_follows_unique',
-                        'period' => 'day',
-                        'since' => $since,
-                        'until' => $until,
-                        'access_token' => $token,
-                    ]),
-                $pool->as('videos')
-                    ->withOptions(['force_ip_resolve' => 'v4'])
-                    ->timeout(15)
-                    ->get("{$base}/{$pageId}/videos", [
-                        'fields' => 'id,views,length,created_time,likes.limit(0).summary(true),comments.limit(0).summary(true)',
-                        'limit' => 50,
-                        'access_token' => $token,
-                    ]),
-            ]);
+            $responses = Http::pool(function ($pool) use ($base, $pageId, $since, $until, $token, $metricNames) {
+                $reqs = [
+                    $pool->as('page')
+                        ->withOptions(['force_ip_resolve' => 'v4'])
+                        ->timeout(15)
+                        ->get("{$base}/{$pageId}", [
+                            'fields' => 'id,name,followers_count,fan_count',
+                            'access_token' => $token,
+                        ]),
+                    $pool->as('videos')
+                        ->withOptions(['force_ip_resolve' => 'v4'])
+                        ->timeout(15)
+                        ->get("{$base}/{$pageId}/videos", [
+                            'fields' => 'id,views,length,created_time,likes.limit(0).summary(true),comments.limit(0).summary(true)',
+                            'limit' => 50,
+                            'access_token' => $token,
+                        ]),
+                ];
+
+                // Query each Page Insights metric individually so one deprecated metric never breaks the entire dashboard
+                foreach ($metricNames as $metric) {
+                    $reqs[] = $pool->as("ins_{$metric}")
+                        ->withOptions(['force_ip_resolve' => 'v4'])
+                        ->timeout(15)
+                        ->get("{$base}/{$pageId}/insights", [
+                            'metric' => $metric,
+                            'period' => 'day',
+                            'since' => $since,
+                            'until' => $until,
+                            'access_token' => $token,
+                        ]);
+                }
+
+                return $reqs;
+            });
 
             $pageResp = $responses['page'] ?? null;
             $pageData = ($pageResp && ! ($pageResp instanceof \Throwable) && $pageResp->successful())
@@ -486,56 +545,77 @@ class FacebookIntegrationService
             $needsInsightsPerm = false;
             $insMap = [];
             $daily = [];
+            $permError = null;
+            $metricErrors = [];
 
-            $insResp = $responses['insights'] ?? null;
-            if ($insResp && ! ($insResp instanceof \Throwable) && $insResp->successful()) {
-                foreach ($insResp->json('data', []) as $row) {
-                    $name = $row['name'] ?? '';
-                    $vals = $row['values'] ?? [];
-                    $sum = 0;
-                    foreach ($vals as $entry) {
-                        $val = is_numeric($entry['value'] ?? null) ? (float) $entry['value'] : 0;
-                        $sum += $val;
-                        $dateKey = substr((string) ($entry['end_time'] ?? ''), 0, 10);
-                        if ($dateKey !== '') {
-                            $daily[$dateKey][$name] = $val;
+            foreach ($metricNames as $metric) {
+                $r = $responses["ins_{$metric}"] ?? null;
+                if ($r && ! ($r instanceof \Throwable) && $r->successful()) {
+                    foreach ($r->json('data', []) as $row) {
+                        $name = $row['name'] ?? $metric;
+                        $vals = $row['values'] ?? [];
+                        $sum = 0;
+                        foreach ($vals as $entry) {
+                            $val = is_numeric($entry['value'] ?? null) ? (float) $entry['value'] : 0;
+                            $sum += $val;
+                            $dateKey = substr((string) ($entry['end_time'] ?? ''), 0, 10);
+                            if ($dateKey !== '') {
+                                $daily[$dateKey][$name] = $val;
+                            }
                         }
+                        $insMap[$name] = $sum;
                     }
-                    $insMap[$name] = $sum;
+                } elseif ($r && ! ($r instanceof \Throwable)) {
+                    $status = $r->status();
+                    $errMsg = (string) ($r->json('error.message') ?? '');
+                    $errLower = strtolower($errMsg);
+                    if ($status === 403 || str_contains($errLower, 'read_insights') || str_contains($errMsg, '#200') || str_contains($errMsg, '#10')) {
+                        $needsInsightsPerm = true;
+                        $permError = $permError ?: $errMsg;
+                    } elseif ($errMsg !== '') {
+                        $metricErrors[] = "{$metric}: {$errMsg}";
+                    }
                 }
-            } else {
-                $needsInsightsPerm = true;
-                $errMsg = ($insResp && ! ($insResp instanceof \Throwable))
-                    ? ($insResp->json('error.message') ?? 'read_insights permission missing')
-                    : 'Insights request timed out';
-                $warnings[] = 'Add "read_insights" permission to your Meta Page Token (Extend -> me/accounts) for exact Reach, Watch Hours & Net Follows. Showing real computed totals from your uploaded Reels/Videos right now! ('.$errMsg.')';
             }
 
+            if (empty($insMap)) {
+                if ($needsInsightsPerm) {
+                    $warnings[] = 'Add "read_insights" permission to your Meta Page Token (Extend -> me/accounts) for exact Reach, Watch Hours & Net Follows. Showing real computed totals from your uploaded Reels/Videos right now!';
+                } elseif (! empty($metricErrors)) {
+                    $warnings[] = 'Meta Insights API returned no active metrics. Showing real computed totals from your uploaded Reels/Videos right now! ('.$metricErrors[0].')';
+                }
+            }
+
+            $reachVal = $insMap['page_total_media_view_unique'] ?? null;
+            $videoViewsVal = $insMap['page_video_views'] ?? ($insMap['page_media_view'] ?? null);
             $watchHours = isset($insMap['page_video_view_time'])
                 ? round(((float) $insMap['page_video_view_time']) / 3600000, 2) // ms -> hours
                 : null;
 
             $dailyList = collect($daily)->sortKeys()->map(fn ($m, $date) => [
                 'date' => $date,
-                'reach' => (int) ($m['page_impressions_unique'] ?? 0),
-                'video_views' => (int) ($m['page_video_views'] ?? 0),
+                'reach' => (int) ($m['page_total_media_view_unique'] ?? 0),
+                'video_views' => (int) ($m['page_video_views'] ?? $m['page_media_view'] ?? 0),
                 'engagement' => (int) ($m['page_post_engagements'] ?? 0),
-                'follows' => (int) ($m['page_daily_follows_unique'] ?? 0),
+                'follows' => (int) ($m['page_daily_follows'] ?? 0),
+                'page_views' => (int) ($m['page_views_total'] ?? 0),
             ])->values()->all();
 
             return [
                 'ok' => true,
                 'days' => $days,
-                'needs_insights_permission' => $needsInsightsPerm,
+                'needs_insights_permission' => $needsInsightsPerm && empty($insMap),
                 'page_name' => $pageData['name'] ?? 'Deshi Buzz BD',
                 'followers' => (int) ($pageData['followers_count'] ?? 0),
                 'page_likes' => (int) ($pageData['fan_count'] ?? 0),
                 'period' => [
-                    'reach' => isset($insMap['page_impressions_unique']) ? (int) $insMap['page_impressions_unique'] : null,
-                    'video_views' => isset($insMap['page_video_views']) ? (int) $insMap['page_video_views'] : $recentViews,
+                    'reach' => $reachVal !== null ? (int) $reachVal : null,
+                    'media_views' => isset($insMap['page_media_view']) ? (int) $insMap['page_media_view'] : null,
+                    'video_views' => $videoViewsVal !== null ? (int) $videoViewsVal : $recentViews,
                     'watch_hours' => $watchHours,
                     'engagement' => isset($insMap['page_post_engagements']) ? (int) $insMap['page_post_engagements'] : ($recentLikes + $recentComments),
-                    'new_follows' => isset($insMap['page_daily_follows_unique']) ? (int) $insMap['page_daily_follows_unique'] : null,
+                    'new_follows' => isset($insMap['page_daily_follows']) ? (int) $insMap['page_daily_follows'] : null,
+                    'page_views' => isset($insMap['page_views_total']) ? (int) $insMap['page_views_total'] : null,
                     'recent_video_count' => $recentVids->count(),
                 ],
                 'computed_totals' => [
@@ -546,6 +626,7 @@ class FacebookIntegrationService
                     'avg_views_per_video' => $avgViews,
                     'engagement_rate' => $allViews > 0 ? round((($allLikes + $allComments) / $allViews) * 100, 2) : 0,
                 ],
+                'metrics_loaded' => array_keys($insMap),
                 'daily' => $dailyList,
                 'warnings' => $warnings,
             ];
