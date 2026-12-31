@@ -14,7 +14,10 @@ use App\Http\Controllers\VisionController;
 use App\Http\Controllers\YoutubeController;
 use Illuminate\Support\Facades\Route;
 
-// Public Auth, Webhook, Cron & Token-Protected Antigravity Bridge Routes
+// Public Auth, Legal Policies (Meta / Google Compliance), Webhook, Cron & Token-Protected Antigravity Bridge Routes
+Route::view('/privacy', 'legal', ['page' => 'privacy'])->name('legal.privacy');
+Route::view('/terms', 'legal', ['page' => 'terms'])->name('legal.terms');
+Route::view('/data-deletion', 'legal', ['page' => 'data-deletion'])->name('legal.dataDeletion');
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::post('/telegram/webhook', [TelegramWebhookController::class, 'handle'])->name('telegram.webhook');
