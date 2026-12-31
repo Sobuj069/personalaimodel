@@ -758,6 +758,42 @@ class IntegrationController extends Controller
         ));
     }
 
+    public function socialCreatorDashboard(
+        Request $request,
+        GoogleIntegrationService $google,
+        FacebookIntegrationService $facebook,
+    ): JsonResponse {
+        $days = max(7, min(90, (int) $request->query('days', 28)));
+
+        return response()->json([
+            'ok' => true,
+            'days' => $days,
+            'fetched_at' => now()->toIso8601String(),
+            'youtube_studio' => $google->getYouTubeStudioDashboard($days),
+            'facebook_creator' => $facebook->getCreatorDashboard($days),
+        ]);
+    }
+
+    public function antigravityCreatorDashboard(
+        Request $request,
+        GoogleIntegrationService $google,
+        FacebookIntegrationService $facebook,
+    ): JsonResponse {
+        if (! $this->verifyAntigravityToken($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized bridge token'], 403);
+        }
+
+        $days = max(7, min(90, (int) $request->query('days', 28)));
+
+        return response()->json([
+            'ok' => true,
+            'days' => $days,
+            'fetched_at' => now()->toIso8601String(),
+            'youtube_studio' => $google->getYouTubeStudioDashboard($days),
+            'facebook_creator' => $facebook->getCreatorDashboard($days),
+        ]);
+    }
+
     public function antigravitySocialAnalytics(
         Request $request,
         GoogleIntegrationService $google,

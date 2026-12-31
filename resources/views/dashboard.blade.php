@@ -640,6 +640,24 @@
                         </div>
                     </div>
 
+                    <!-- YouTube Studio & Facebook Creator Dashboard (28-Day Overview) -->
+                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                        <div class="hud-card p-4 border-rose-400/35 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="text-xs font-hud tracking-widest text-rose-300 uppercase">🎬 YouTube Studio Dashboard</div>
+                                <span id="yt-studio-days" class="text-[10px] font-mono-hud text-amber-200/60">LAST 28 DAYS</span>
+                            </div>
+                            <div id="yt-studio-body" class="text-xs font-mono-hud text-amber-300/60">Loading YouTube Studio data...</div>
+                        </div>
+                        <div class="hud-card p-4 border-sky-400/35 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="text-xs font-hud tracking-widest text-sky-300 uppercase">📱 Facebook Creator Dashboard</div>
+                                <span id="fb-creator-days" class="text-[10px] font-mono-hud text-amber-200/60">LAST 28 DAYS</span>
+                            </div>
+                            <div id="fb-creator-body" class="text-xs font-mono-hud text-amber-300/60">Loading Facebook Creator data...</div>
+                        </div>
+                    </div>
+
                     <!-- Auto Research Insights Strip -->
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                         <div class="hud-card p-3.5 border-[#f5d061]/30">
@@ -2463,10 +2481,78 @@
             </svg>`;
         }
 
+        async function loadCreatorDashboard() {
+            const rawDays = Number(document.getElementById('analytics-range')?.value ?? 28);
+            const days = rawDays >= 7 && rawDays <= 90 ? rawDays : 28;
+            const ytBox = document.getElementById('yt-studio-body');
+            const fbBox = document.getElementById('fb-creator-body');
+            document.getElementById('yt-studio-days').textContent = `LAST ${days} DAYS`;
+            document.getElementById('fb-creator-days').textContent = `LAST ${days} DAYS`;
+
+            const res = await api(`/api/social/creator-dashboard?days=${days}`);
+            if (!res.ok) return;
+
+            const yt = res.youtube_studio || {};
+            if (yt.ok) {
+                const p = yt.period || {};
+                const warn = (yt.warnings && yt.warnings.length)
+                    ? `<div class="p-2 text-[10px] text-amber-200/85 border border-amber-400/35 bg-amber-950/25">${esc(yt.warnings.join(' | '))}</div>`
+                    : '';
+                const trafficHtml = (yt.traffic_sources && yt.traffic_sources.length)
+                    ? `<div class="pt-1 space-y-1"><div class="text-[9px] text-amber-300/70 uppercase">Traffic Sources</div><div class="flex flex-wrap gap-1.5">${yt.traffic_sources.slice(0, 5).map(t => `<span class="px-2 py-0.5 text-[10px] border border-rose-400/30 bg-rose-950/25 text-rose-100">${esc(t.source.replace(/_/g, ' '))}: ${fmtNum(t.views)}</span>`).join('')}</div></div>`
+                    : '';
+                ytBox.innerHTML = `
+                    ${warn}
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div class="p-2.5 bg-[#0e0b06] border border-rose-400/25"><div class="text-[9px] text-rose-300/80">VIEWS</div><div class="font-hud text-base text-[#ffe28a]">${p.views !== null ? fmtNum(p.views) : fmtNum(yt.lifetime?.total_views)}</div></div>
+                        <div class="p-2.5 bg-[#0e0b06] border border-rose-400/25"><div class="text-[9px] text-rose-300/80">WATCH HOURS</div><div class="font-hud text-base text-[#ffe28a]">${p.watch_hours !== null ? p.watch_hours + 'h' : '—'}</div></div>
+                        <div class="p-2.5 bg-[#0e0b06] border border-rose-400/25"><div class="text-[9px] text-rose-300/80">NET SUBS</div><div class="font-hud text-base ${p.net_subs >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${p.net_subs !== null ? (p.net_subs >= 0 ? '+' : '') + p.net_subs : fmtNum(yt.lifetime?.subscribers)}</div></div>
+                        <div class="p-2.5 bg-[#0e0b06] border border-rose-400/25"><div class="text-[9px] text-rose-300/80">AVG VIEW</div><div class="font-hud text-base text-amber-100">${p.avg_view_seconds !== null ? fmtSec(p.avg_view_seconds) : '—'} ${p.avg_view_pct ? `(${p.avg_view_pct}%)` : ''}</div></div>
+                    </div>
+                    <div class="flex flex-wrap gap-3 text-[10px] text-amber-200/75">
+                        <span>👍 ${p.likes ?? '—'} Likes</span>
+                        <span>💬 ${p.comments ?? '—'} Comments</span>
+                        <span>↗ ${p.shares ?? '—'} Shares</span>
+                        <span>+${p.subs_gained ?? '—'} / -${p.subs_lost ?? '—'} Subs</span>
+                    </div>
+                    ${trafficHtml}
+                `;
+            } else {
+                ytBox.innerHTML = `<div class="text-rose-300">${esc(yt.error || 'YouTube Studio unavailable')}</div>`;
+            }
+
+            const fb = res.facebook_creator || {};
+            if (fb.ok) {
+                const p = fb.period || {};
+                const ct = fb.computed_totals || {};
+                const warn = (fb.warnings && fb.warnings.length)
+                    ? `<div class="p-2 text-[10px] text-amber-200/85 border border-amber-400/35 bg-amber-950/25">${esc(fb.warnings.join(' | '))}</div>`
+                    : '';
+                fbBox.innerHTML = `
+                    ${warn}
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div class="p-2.5 bg-[#0e0b06] border border-sky-400/25"><div class="text-[9px] text-sky-300/80">${p.reach !== null ? 'REACH' : 'ALL-TIME VIEWS'}</div><div class="font-hud text-base text-[#ffe28a]">${p.reach !== null ? fmtNum(p.reach) : fmtNum(ct.total_views)}</div></div>
+                        <div class="p-2.5 bg-[#0e0b06] border border-sky-400/25"><div class="text-[9px] text-sky-300/80">VIDEO VIEWS</div><div class="font-hud text-base text-[#ffe28a]">${fmtNum(p.video_views)}</div></div>
+                        <div class="p-2.5 bg-[#0e0b06] border border-sky-400/25"><div class="text-[9px] text-sky-300/80">${p.watch_hours !== null ? 'WATCH HOURS' : 'AVG / REEL'}</div><div class="font-hud text-base text-emerald-300">${p.watch_hours !== null ? p.watch_hours + 'h' : fmtNum(ct.avg_views_per_video)}</div></div>
+                        <div class="p-2.5 bg-[#0e0b06] border border-sky-400/25"><div class="text-[9px] text-sky-300/80">${p.new_follows !== null ? 'NEW FOLLOWS' : 'ENGAGEMENT %'}</div><div class="font-hud text-base text-pink-300">${p.new_follows !== null ? '+' + fmtNum(p.new_follows) : ct.engagement_rate + '%'}</div></div>
+                    </div>
+                    <div class="flex flex-wrap gap-3 text-[10px] text-amber-200/75">
+                        <span>👥 ${fmtNum(fb.followers)} Followers</span>
+                        <span>👍 ${fmtNum(ct.total_likes)} Total Likes</span>
+                        <span>💬 ${fmtNum(ct.total_comments)} Comments</span>
+                        <span>🎬 ${ct.videos_analyzed || 0} Reels analyzed</span>
+                    </div>
+                `;
+            } else {
+                fbBox.innerHTML = `<div class="text-rose-300">${esc(fb.error || 'Facebook Creator Dashboard unavailable')}</div>`;
+            }
+        }
+
         async function loadSocialHistory() {
             const days = document.getElementById('analytics-range')?.value ?? '30';
             const res = await api(`/api/social/analytics/history?days=${encodeURIComponent(days)}`);
             if (!res.ok) return;
+            loadCreatorDashboard();
             renderTrendSvg(res.daily || []);
             document.getElementById('history-meta').textContent = `${res.tracked_dates || 0} day(s) tracked`;
             document.getElementById('kpi-fb-count').textContent = String(res.total_records || 0);

@@ -404,4 +404,146 @@ class FacebookIntegrationService
             return ['ok' => false, 'error' => $e->getMessage()];
         }
     }
+
+    /**
+     * Fetch Meta Professional / Creator Dashboard metrics (28-day Reach, Video Views, Watch Time, Engagement & Follows).
+     * Gracefully falls back to computed totals from live Reels/Videos when `read_insights` permission is missing.
+     *
+     * @return array<string, mixed>
+     */
+    public function getCreatorDashboard(int $days = 28): array
+    {
+        $pageId = $this->getPageId();
+        $token = $this->getPageAccessToken();
+
+        if (! $pageId || ! $token) {
+            return ['ok' => false, 'error' => 'Facebook Page not configured.'];
+        }
+
+        $days = max(7, min(90, $days));
+        $since = now()->subDays($days)->timestamp;
+        $until = now()->timestamp;
+        $base = 'https://graph.facebook.com/'.self::GRAPH_VERSION;
+
+        try {
+            $responses = Http::pool(fn ($pool) => [
+                $pool->as('page')
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->timeout(15)
+                    ->get("{$base}/{$pageId}", [
+                        'fields' => 'id,name,followers_count,fan_count',
+                        'access_token' => $token,
+                    ]),
+                $pool->as('insights')
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->timeout(20)
+                    ->get("{$base}/{$pageId}/insights", [
+                        'metric' => 'page_impressions_unique,page_post_engagements,page_video_views,page_video_view_time,page_daily_follows_unique',
+                        'period' => 'day',
+                        'since' => $since,
+                        'until' => $until,
+                        'access_token' => $token,
+                    ]),
+                $pool->as('videos')
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->timeout(15)
+                    ->get("{$base}/{$pageId}/videos", [
+                        'fields' => 'id,views,length,created_time,likes.limit(0).summary(true),comments.limit(0).summary(true)',
+                        'limit' => 50,
+                        'access_token' => $token,
+                    ]),
+            ]);
+
+            $pageResp = $responses['page'] ?? null;
+            $pageData = ($pageResp && ! ($pageResp instanceof \Throwable) && $pageResp->successful())
+                ? ($pageResp->json() ?? [])
+                : [];
+
+            // Compute guaranteed real totals directly from uploaded Page Videos / Reels
+            $vidResp = $responses['videos'] ?? null;
+            $vidItems = ($vidResp && ! ($vidResp instanceof \Throwable) && $vidResp->successful())
+                ? ($vidResp->json('data', []))
+                : [];
+
+            $cutoff = now()->subDays($days);
+            $recentVids = collect($vidItems)->filter(fn ($v) => ! empty($v['created_time']) && \Carbon\Carbon::parse($v['created_time'])->greaterThanOrEqualTo($cutoff));
+            $allViews = (int) collect($vidItems)->sum(fn ($v) => (int) ($v['views'] ?? 0));
+            $allLikes = (int) collect($vidItems)->sum(fn ($v) => (int) ($v['likes']['summary']['total_count'] ?? 0));
+            $allComments = (int) collect($vidItems)->sum(fn ($v) => (int) ($v['comments']['summary']['total_count'] ?? 0));
+            $recentViews = (int) $recentVids->sum(fn ($v) => (int) ($v['views'] ?? 0));
+            $recentLikes = (int) $recentVids->sum(fn ($v) => (int) ($v['likes']['summary']['total_count'] ?? 0));
+            $recentComments = (int) $recentVids->sum(fn ($v) => (int) ($v['comments']['summary']['total_count'] ?? 0));
+            $avgViews = count($vidItems) > 0 ? (int) round($allViews / count($vidItems)) : 0;
+
+            $warnings = [];
+            $needsInsightsPerm = false;
+            $insMap = [];
+            $daily = [];
+
+            $insResp = $responses['insights'] ?? null;
+            if ($insResp && ! ($insResp instanceof \Throwable) && $insResp->successful()) {
+                foreach ($insResp->json('data', []) as $row) {
+                    $name = $row['name'] ?? '';
+                    $vals = $row['values'] ?? [];
+                    $sum = 0;
+                    foreach ($vals as $entry) {
+                        $val = is_numeric($entry['value'] ?? null) ? (float) $entry['value'] : 0;
+                        $sum += $val;
+                        $dateKey = substr((string) ($entry['end_time'] ?? ''), 0, 10);
+                        if ($dateKey !== '') {
+                            $daily[$dateKey][$name] = $val;
+                        }
+                    }
+                    $insMap[$name] = $sum;
+                }
+            } else {
+                $needsInsightsPerm = true;
+                $errMsg = ($insResp && ! ($insResp instanceof \Throwable))
+                    ? ($insResp->json('error.message') ?? 'read_insights permission missing')
+                    : 'Insights request timed out';
+                $warnings[] = 'Add "read_insights" permission to your Meta Page Token (Extend -> me/accounts) for exact Reach, Watch Hours & Net Follows. Showing real computed totals from your uploaded Reels/Videos right now! ('.$errMsg.')';
+            }
+
+            $watchHours = isset($insMap['page_video_view_time'])
+                ? round(((float) $insMap['page_video_view_time']) / 3600000, 2) // ms -> hours
+                : null;
+
+            $dailyList = collect($daily)->sortKeys()->map(fn ($m, $date) => [
+                'date' => $date,
+                'reach' => (int) ($m['page_impressions_unique'] ?? 0),
+                'video_views' => (int) ($m['page_video_views'] ?? 0),
+                'engagement' => (int) ($m['page_post_engagements'] ?? 0),
+                'follows' => (int) ($m['page_daily_follows_unique'] ?? 0),
+            ])->values()->all();
+
+            return [
+                'ok' => true,
+                'days' => $days,
+                'needs_insights_permission' => $needsInsightsPerm,
+                'page_name' => $pageData['name'] ?? 'Deshi Buzz BD',
+                'followers' => (int) ($pageData['followers_count'] ?? 0),
+                'page_likes' => (int) ($pageData['fan_count'] ?? 0),
+                'period' => [
+                    'reach' => isset($insMap['page_impressions_unique']) ? (int) $insMap['page_impressions_unique'] : null,
+                    'video_views' => isset($insMap['page_video_views']) ? (int) $insMap['page_video_views'] : $recentViews,
+                    'watch_hours' => $watchHours,
+                    'engagement' => isset($insMap['page_post_engagements']) ? (int) $insMap['page_post_engagements'] : ($recentLikes + $recentComments),
+                    'new_follows' => isset($insMap['page_daily_follows_unique']) ? (int) $insMap['page_daily_follows_unique'] : null,
+                    'recent_video_count' => $recentVids->count(),
+                ],
+                'computed_totals' => [
+                    'videos_analyzed' => count($vidItems),
+                    'total_views' => $allViews,
+                    'total_likes' => $allLikes,
+                    'total_comments' => $allComments,
+                    'avg_views_per_video' => $avgViews,
+                    'engagement_rate' => $allViews > 0 ? round((($allLikes + $allComments) / $allViews) * 100, 2) : 0,
+                ],
+                'daily' => $dailyList,
+                'warnings' => $warnings,
+            ];
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
 }

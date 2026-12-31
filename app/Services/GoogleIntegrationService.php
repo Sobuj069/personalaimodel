@@ -1061,6 +1061,147 @@ class GoogleIntegrationService
         }
     }
 
+    /**
+     * Fetch YouTube Studio style channel-level dashboard metrics (28-day KPIs, daily trend & traffic sources).
+     *
+     * @return array<string, mixed>
+     */
+    public function getYouTubeStudioDashboard(int $days = 28): array
+    {
+        $token = $this->getValidAccessToken();
+        if (! $token) {
+            return ['ok' => false, 'error' => 'Google/YouTube account not connected.'];
+        }
+
+        $days = max(7, min(90, $days));
+        $startDate = now()->subDays($days)->toDateString();
+        $endDate = now()->toDateString();
+        $base = 'https://youtubeanalytics.googleapis.com/v2/reports';
+
+        try {
+            $chResp = Http::withToken($token)
+                ->withOptions(['force_ip_resolve' => 'v4'])
+                ->timeout(15)
+                ->get('https://www.googleapis.com/youtube/v3/channels', [
+                    'part' => 'id,snippet,statistics',
+                    'mine' => 'true',
+                ]);
+            $channel = $chResp->successful() ? $chResp->json('items.0') : null;
+            $chStats = $channel['statistics'] ?? [];
+
+            $responses = Http::pool(fn ($pool) => [
+                $pool->as('summary')
+                    ->withToken($token)
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->timeout(20)
+                    ->get($base, [
+                        'ids' => 'channel==MINE',
+                        'startDate' => $startDate,
+                        'endDate' => $endDate,
+                        'metrics' => 'views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,likes,comments,shares,subscribersGained,subscribersLost',
+                    ]),
+                $pool->as('daily')
+                    ->withToken($token)
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->timeout(20)
+                    ->get($base, [
+                        'ids' => 'channel==MINE',
+                        'startDate' => $startDate,
+                        'endDate' => $endDate,
+                        'dimensions' => 'day',
+                        'sort' => 'day',
+                        'metrics' => 'views,estimatedMinutesWatched,subscribersGained',
+                    ]),
+                $pool->as('traffic')
+                    ->withToken($token)
+                    ->withOptions(['force_ip_resolve' => 'v4'])
+                    ->timeout(20)
+                    ->get($base, [
+                        'ids' => 'channel==MINE',
+                        'startDate' => $startDate,
+                        'endDate' => $endDate,
+                        'dimensions' => 'insightTrafficSourceType',
+                        'sort' => '-views',
+                        'metrics' => 'views,estimatedMinutesWatched',
+                    ]),
+            ]);
+
+            $sumResp = $responses['summary'] ?? null;
+            $needsReconnect = false;
+            $warnings = [];
+
+            if ($sumResp && ! ($sumResp instanceof \Throwable) && $sumResp->status() === 403) {
+                $needsReconnect = true;
+                $warnings[] = 'Enable "YouTube Analytics API" in Google Cloud Console & click RECONNECT GOOGLE in System Config once for 28-day Watch Hours, Subs Gained & Traffic Sources.';
+            } elseif ($sumResp && ! ($sumResp instanceof \Throwable) && ! $sumResp->successful()) {
+                $warnings[] = 'YT Analytics: '.($sumResp->json('error.message') ?? 'unavailable');
+            }
+
+            $sumRow = ($sumResp && ! ($sumResp instanceof \Throwable) && $sumResp->successful())
+                ? ($sumResp->json('rows.0') ?? [])
+                : [];
+
+            $watchMins = isset($sumRow[1]) ? (float) $sumRow[1] : null;
+            $subsGained = isset($sumRow[7]) ? (int) $sumRow[7] : null;
+            $subsLost = isset($sumRow[8]) ? (int) $sumRow[8] : null;
+
+            $daily = [];
+            $dayResp = $responses['daily'] ?? null;
+            if ($dayResp && ! ($dayResp instanceof \Throwable) && $dayResp->successful()) {
+                foreach ($dayResp->json('rows', []) as $r) {
+                    $daily[] = [
+                        'date' => $r[0] ?? '',
+                        'views' => (int) ($r[1] ?? 0),
+                        'watch_minutes' => round((float) ($r[2] ?? 0), 1),
+                        'subs_gained' => (int) ($r[3] ?? 0),
+                    ];
+                }
+            }
+
+            $traffic = [];
+            $trResp = $responses['traffic'] ?? null;
+            if ($trResp && ! ($trResp instanceof \Throwable) && $trResp->successful()) {
+                foreach ($trResp->json('rows', []) as $r) {
+                    $traffic[] = [
+                        'source' => (string) ($r[0] ?? 'OTHER'),
+                        'views' => (int) ($r[1] ?? 0),
+                        'watch_minutes' => round((float) ($r[2] ?? 0), 1),
+                    ];
+                }
+            }
+
+            return [
+                'ok' => true,
+                'days' => $days,
+                'needs_reconnect' => $needsReconnect,
+                'channel_title' => $channel['snippet']['title'] ?? 'Deshi Buzz BD',
+                'lifetime' => [
+                    'subscribers' => (int) ($chStats['subscriberCount'] ?? 0),
+                    'total_views' => (int) ($chStats['viewCount'] ?? 0),
+                    'video_count' => (int) ($chStats['videoCount'] ?? 0),
+                ],
+                'period' => [
+                    'views' => isset($sumRow[0]) ? (int) $sumRow[0] : null,
+                    'watch_hours' => $watchMins !== null ? round($watchMins / 60, 2) : null,
+                    'watch_minutes' => $watchMins !== null ? round($watchMins, 1) : null,
+                    'avg_view_seconds' => isset($sumRow[2]) ? round((float) $sumRow[2], 1) : null,
+                    'avg_view_pct' => isset($sumRow[3]) ? round((float) $sumRow[3], 1) : null,
+                    'likes' => isset($sumRow[4]) ? (int) $sumRow[4] : null,
+                    'comments' => isset($sumRow[5]) ? (int) $sumRow[5] : null,
+                    'shares' => isset($sumRow[6]) ? (int) $sumRow[6] : null,
+                    'subs_gained' => $subsGained,
+                    'subs_lost' => $subsLost,
+                    'net_subs' => ($subsGained !== null && $subsLost !== null) ? ($subsGained - $subsLost) : null,
+                ],
+                'daily' => $daily,
+                'traffic_sources' => $traffic,
+                'warnings' => $warnings,
+            ];
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
+
     private function parseIsoDuration(?string $iso): ?int
     {
         if (! $iso || ! preg_match('/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/', $iso, $m)) {
