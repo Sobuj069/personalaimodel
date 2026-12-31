@@ -33,7 +33,7 @@ class SocialMetricSnapshot extends Model
 
     protected $casts = [
         'published_at' => 'datetime',
-        'recorded_date' => 'date',
+        'recorded_date' => 'date:Y-m-d',
         'avg_watch_seconds' => 'float',
         'completion_rate' => 'float',
         'retention_json' => 'array',

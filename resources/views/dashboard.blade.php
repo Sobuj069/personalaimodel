@@ -2635,9 +2635,11 @@
 
             content.innerHTML = `
                 ${warnHtml}
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                     <div class="hud-card p-3"><div class="text-[9px] font-mono-hud text-amber-300/70">VIEWS</div><div class="font-hud text-lg text-[#ffe28a]">${fmtNum(res.views)}</div></div>
                     <div class="hud-card p-3"><div class="text-[9px] font-mono-hud text-sky-300/80">REACH</div><div class="font-hud text-lg text-sky-300">${res.reach ? fmtNum(res.reach) : '—'}</div></div>
+                    <div class="hud-card p-3"><div class="text-[9px] font-mono-hud text-rose-300/80">LIKES</div><div class="font-hud text-lg text-rose-300">${fmtNum(res.likes)}</div></div>
+                    <div class="hud-card p-3"><div class="text-[9px] font-mono-hud text-cyan-300/80">COMMENTS</div><div class="font-hud text-lg text-cyan-300">${fmtNum(res.comments)}</div></div>
                     <div class="hud-card p-3"><div class="text-[9px] font-mono-hud text-emerald-300/80">AVG WATCH</div><div class="font-hud text-lg text-emerald-300">${fmtSec(res.avg_watch_seconds)}</div></div>
                     <div class="hud-card p-3"><div class="text-[9px] font-mono-hud text-pink-300/80">DURATION / COMPLETE</div><div class="font-hud text-lg text-pink-300">${fmtSec(res.duration_seconds)} ${res.completion_rate ? `(${res.completion_rate}%)` : ''}</div></div>
                 </div>

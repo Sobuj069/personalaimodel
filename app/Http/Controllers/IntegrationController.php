@@ -676,7 +676,8 @@ class IntegrationController extends Controller
         if (! empty($res['ok'])) {
             try {
                 $store->persistDeepMetrics($platform, $videoId, $res);
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                $res['warnings'] = array_merge($res['warnings'] ?? [], ['History save error: '.$e->getMessage()]);
             }
         }
 
@@ -744,6 +745,8 @@ class IntegrationController extends Controller
             'page_insights_engagements' => ["{$base}/{$pageId}/insights", ['metric' => 'page_post_engagements', 'period' => 'day']],
             'page_insights_follows' => ["{$base}/{$pageId}/insights", ['metric' => 'page_daily_follows', 'period' => 'day']],
             'published_posts' => ["{$base}/{$pageId}/published_posts", ['fields' => 'id', 'limit' => 1]],
+            'video_insights_test' => ["{$base}/1843012786792149/video_insights", ['metric' => 'total_video_views']],
+            'reel_insights_test' => ["{$base}/1843012786792149/video_insights", ['metric' => 'fb_reels_total_plays']],
             'token_permissions' => ["{$base}/me/permissions", []],
         ];
 

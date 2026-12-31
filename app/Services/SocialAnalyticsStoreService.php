@@ -14,6 +14,35 @@ class SocialAnalyticsStoreService
     ) {}
 
     /**
+     * SQLite- and MySQL-safe upsert keyed by (platform, record_type, media_id, date).
+     * Avoids Laravel date-cast string mismatches ('2026-12-31' vs '2026-12-31 00:00:00').
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function upsertSnapshot(string $platform, string $recordType, string $mediaId, string $date, array $attributes): void
+    {
+        $existing = SocialMetricSnapshot::query()
+            ->where('platform', $platform)
+            ->where('record_type', $recordType)
+            ->where('media_id', $mediaId)
+            ->whereDate('recorded_date', $date)
+            ->first();
+
+        if ($existing) {
+            $existing->fill($attributes);
+            $existing->save();
+        } else {
+            SocialMetricSnapshot::create([
+                'platform' => $platform,
+                'record_type' => $recordType,
+                'media_id' => $mediaId,
+                'recorded_date' => $date,
+                ...$attributes,
+            ]);
+        }
+    }
+
+    /**
      * Take a permanent daily snapshot of YouTube + Facebook channel & video metrics.
      *
      * @return array<string, mixed>
@@ -28,20 +57,12 @@ class SocialAnalyticsStoreService
         if (! empty($yt['ok'])) {
             $ch = $yt['channel'] ?? [];
             if (! empty($ch['id'])) {
-                SocialMetricSnapshot::updateOrCreate(
-                    [
-                        'platform' => 'youtube',
-                        'record_type' => 'channel',
-                        'media_id' => (string) $ch['id'],
-                        'recorded_date' => $today,
-                    ],
-                    [
-                        'title' => mb_substr((string) ($ch['title'] ?? ''), 0, 290),
-                        'views' => (int) ($ch['total_views'] ?? 0),
-                        'subscribers' => (int) ($ch['subscribers'] ?? 0),
-                        'raw_json' => $ch,
-                    ]
-                );
+                $this->upsertSnapshot('youtube', 'channel', (string) $ch['id'], $today, [
+                    'title' => mb_substr((string) ($ch['title'] ?? ''), 0, 290),
+                    'views' => (int) ($ch['total_views'] ?? 0),
+                    'subscribers' => (int) ($ch['subscribers'] ?? 0),
+                    'raw_json' => $ch,
+                ]);
                 $saved['youtube']++;
             }
 
@@ -49,25 +70,17 @@ class SocialAnalyticsStoreService
                 if (empty($v['id'])) {
                     continue;
                 }
-                SocialMetricSnapshot::updateOrCreate(
-                    [
-                        'platform' => 'youtube',
-                        'record_type' => 'video',
-                        'media_id' => (string) $v['id'],
-                        'recorded_date' => $today,
-                    ],
-                    [
-                        'title' => mb_substr((string) ($v['title'] ?? ''), 0, 290),
-                        'url' => $v['url'] ?? null,
-                        'published_at' => ! empty($v['published_at']) ? Carbon::parse($v['published_at']) : null,
-                        'views' => (int) ($v['views'] ?? 0),
-                        'likes' => (int) ($v['likes'] ?? 0),
-                        'reactions' => (int) ($v['likes'] ?? 0),
-                        'comments' => (int) ($v['comments'] ?? 0),
-                        'duration_seconds' => $v['duration_seconds'] ?? null,
-                        'raw_json' => $v,
-                    ]
-                );
+                $this->upsertSnapshot('youtube', 'video', (string) $v['id'], $today, [
+                    'title' => mb_substr((string) ($v['title'] ?? ''), 0, 290),
+                    'url' => $v['url'] ?? null,
+                    'published_at' => ! empty($v['published_at']) ? Carbon::parse($v['published_at']) : null,
+                    'views' => (int) ($v['views'] ?? 0),
+                    'likes' => (int) ($v['likes'] ?? 0),
+                    'reactions' => (int) ($v['likes'] ?? 0),
+                    'comments' => (int) ($v['comments'] ?? 0),
+                    'duration_seconds' => $v['duration_seconds'] ?? null,
+                    'raw_json' => $v,
+                ]);
                 $saved['youtube']++;
             }
         } else {
@@ -78,20 +91,12 @@ class SocialAnalyticsStoreService
         if (! empty($fb['ok'])) {
             $pg = $fb['page'] ?? [];
             if (! empty($pg['id'])) {
-                SocialMetricSnapshot::updateOrCreate(
-                    [
-                        'platform' => 'facebook',
-                        'record_type' => 'channel',
-                        'media_id' => (string) $pg['id'],
-                        'recorded_date' => $today,
-                    ],
-                    [
-                        'title' => mb_substr((string) ($pg['name'] ?? ''), 0, 290),
-                        'subscribers' => (int) ($pg['followers'] ?? 0),
-                        'likes' => (int) ($pg['likes'] ?? 0),
-                        'raw_json' => $pg,
-                    ]
-                );
+                $this->upsertSnapshot('facebook', 'channel', (string) $pg['id'], $today, [
+                    'title' => mb_substr((string) ($pg['name'] ?? ''), 0, 290),
+                    'subscribers' => (int) ($pg['followers'] ?? 0),
+                    'likes' => (int) ($pg['likes'] ?? 0),
+                    'raw_json' => $pg,
+                ]);
                 $saved['facebook']++;
             }
 
@@ -99,25 +104,17 @@ class SocialAnalyticsStoreService
                 if (empty($v['id'])) {
                     continue;
                 }
-                SocialMetricSnapshot::updateOrCreate(
-                    [
-                        'platform' => 'facebook',
-                        'record_type' => 'video',
-                        'media_id' => (string) $v['id'],
-                        'recorded_date' => $today,
-                    ],
-                    [
-                        'title' => mb_substr((string) ($v['title'] ?: $v['caption'] ?? 'Facebook Video'), 0, 290),
-                        'url' => $v['url'] ?? null,
-                        'published_at' => ! empty($v['created_at']) ? Carbon::parse($v['created_at']) : null,
-                        'views' => (int) ($v['views'] ?? 0),
-                        'likes' => (int) ($v['likes'] ?? 0),
-                        'reactions' => (int) ($v['likes'] ?? 0),
-                        'comments' => (int) ($v['comments'] ?? 0),
-                        'duration_seconds' => $v['duration_seconds'] ?? null,
-                        'raw_json' => $v,
-                    ]
-                );
+                $this->upsertSnapshot('facebook', 'video', (string) $v['id'], $today, [
+                    'title' => mb_substr((string) ($v['title'] ?: $v['caption'] ?? 'Facebook Video'), 0, 290),
+                    'url' => $v['url'] ?? null,
+                    'published_at' => ! empty($v['created_at']) ? Carbon::parse($v['created_at']) : null,
+                    'views' => (int) ($v['views'] ?? 0),
+                    'likes' => (int) ($v['likes'] ?? 0),
+                    'reactions' => (int) ($v['likes'] ?? 0),
+                    'comments' => (int) ($v['comments'] ?? 0),
+                    'duration_seconds' => $v['duration_seconds'] ?? null,
+                    'raw_json' => $v,
+                ]);
                 $saved['facebook']++;
             }
 
@@ -125,24 +122,16 @@ class SocialAnalyticsStoreService
                 if (empty($p['id'])) {
                     continue;
                 }
-                SocialMetricSnapshot::updateOrCreate(
-                    [
-                        'platform' => 'facebook',
-                        'record_type' => 'post',
-                        'media_id' => (string) $p['id'],
-                        'recorded_date' => $today,
-                    ],
-                    [
-                        'title' => mb_substr((string) ($p['message'] ?? 'Facebook Post'), 0, 290),
-                        'url' => $p['url'] ?? null,
-                        'published_at' => ! empty($p['created_at']) ? Carbon::parse($p['created_at']) : null,
-                        'reactions' => (int) ($p['reactions'] ?? 0),
-                        'likes' => (int) ($p['reactions'] ?? 0),
-                        'comments' => (int) ($p['comments'] ?? 0),
-                        'shares' => (int) ($p['shares'] ?? 0),
-                        'raw_json' => $p,
-                    ]
-                );
+                $this->upsertSnapshot('facebook', 'post', (string) $p['id'], $today, [
+                    'title' => mb_substr((string) ($p['message'] ?? 'Facebook Post'), 0, 290),
+                    'url' => $p['url'] ?? null,
+                    'published_at' => ! empty($p['created_at']) ? Carbon::parse($p['created_at']) : null,
+                    'reactions' => (int) ($p['reactions'] ?? 0),
+                    'likes' => (int) ($p['reactions'] ?? 0),
+                    'comments' => (int) ($p['comments'] ?? 0),
+                    'shares' => (int) ($p['shares'] ?? 0),
+                    'raw_json' => $p,
+                ]);
                 $saved['facebook']++;
             }
         } else {
@@ -169,28 +158,25 @@ class SocialAnalyticsStoreService
             return;
         }
 
-        SocialMetricSnapshot::updateOrCreate(
-            [
-                'platform' => $platform,
-                'record_type' => 'video',
-                'media_id' => $mediaId,
-                'recorded_date' => now()->toDateString(),
-            ],
-            [
-                'views' => (int) ($deep['views'] ?? 0),
-                'reach' => (int) ($deep['reach'] ?? 0),
-                'likes' => (int) ($deep['likes'] ?? 0),
-                'reactions' => (int) ($deep['likes'] ?? 0),
-                'comments' => (int) ($deep['comments'] ?? 0),
-                'avg_watch_seconds' => $deep['avg_watch_seconds'] ?? null,
-                'total_watch_seconds' => $deep['total_watch_seconds'] ?? null,
-                'duration_seconds' => $deep['duration_seconds'] ?? null,
-                'completion_rate' => $deep['completion_rate'] ?? null,
-                'drop_off_label' => $deep['drop_off']['label'] ?? null,
-                'retention_json' => $deep['retention_curve'] ?? null,
-                'reactions_breakdown' => $deep['reactions_breakdown'] ?? null,
-            ]
-        );
+        $attrs = [
+            'views' => (int) ($deep['views'] ?? 0),
+            'reach' => (int) ($deep['reach'] ?? 0),
+            'likes' => (int) ($deep['likes'] ?? 0),
+            'reactions' => (int) ($deep['likes'] ?? 0),
+            'comments' => (int) ($deep['comments'] ?? 0),
+            'avg_watch_seconds' => $deep['avg_watch_seconds'] ?? null,
+            'total_watch_seconds' => $deep['total_watch_seconds'] ?? null,
+            'duration_seconds' => $deep['duration_seconds'] ?? null,
+            'completion_rate' => $deep['completion_rate'] ?? null,
+            'drop_off_label' => $deep['drop_off']['label'] ?? null,
+            'retention_json' => $deep['retention_curve'] ?? null,
+            'reactions_breakdown' => $deep['reactions_breakdown'] ?? null,
+        ];
+        if (! empty($deep['title'])) {
+            $attrs['title'] = mb_substr((string) $deep['title'], 0, 290);
+        }
+
+        $this->upsertSnapshot($platform, 'video', $mediaId, now()->toDateString(), $attrs);
     }
 
     /**
@@ -248,7 +234,7 @@ class SocialAnalyticsStoreService
     {
         $query = SocialMetricSnapshot::query()->orderBy('recorded_date');
         if ($days > 0) {
-            $query->where('recorded_date', '>=', now()->subDays($days)->toDateString());
+            $query->whereDate('recorded_date', '>=', now()->subDays($days)->toDateString());
         }
         if ($platform && in_array($platform, ['youtube', 'facebook'], true)) {
             $query->where('platform', $platform);
