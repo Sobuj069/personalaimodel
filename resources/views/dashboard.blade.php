@@ -1951,6 +1951,10 @@
                 btn.classList.add('active');
                 document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
                 document.getElementById('tab-' + tab).classList.add('active');
+                const sidePanel = document.getElementById('qubit-side-panel');
+                if (sidePanel) {
+                    sidePanel.style.display = tab === 'analytics' ? 'none' : '';
+                }
                 if (tab === 'calendar' && !window._calendarLoaded) {
                     loadCalendarEvents();
                 }
