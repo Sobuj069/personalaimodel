@@ -1369,6 +1369,7 @@
                     #tab-analytics.app-social-light .bg-\[\#181818\],
                     #tab-analytics.app-social-light .bg-\[\#1c1c1c\],
                     #tab-analytics.app-social-light .bg-\[\#1c1e21\],
+                    #tab-analytics.app-social-light .bg-\[\#242424\],
                     #tab-analytics.app-social-light .bg-\[\#242526\],
                     #tab-analytics.app-social-light .bg-\[\#212121\] { background: #f8f9fa !important; border-color: #e4e6eb !important; }
                     #tab-analytics.app-social-light .bg-\[\#3a3b3c\] { background: #f0f2f5 !important; border-color: #ccd0d5 !important; color: #050505 !important; }
@@ -1377,7 +1378,10 @@
                     #tab-analytics.app-social-light .border-white\/5,
                     #tab-analytics.app-social-light .border-white\/10,
                     #tab-analytics.app-social-light .border-white\/15 { border-color: #e5e7eb !important; }
-                    #tab-analytics.app-social-light #deep-modal > div { background: #ffffff !important; border-color: #dadce0 !important; color: #111827 !important; }
+                    #tab-analytics.app-social-light #deep-modal > div { background: #ffffff !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
+                    body.native-shell.qubit-dark #tab-analytics.app-social-light #deep-modal > div { background: #111827 !important; border-color: #334155 !important; color: #f1f5f9 !important; }
+                    body.native-shell.qubit-dark #tab-analytics.app-social-light #deep-modal .bg-\[\#242424\],
+                    body.native-shell.qubit-dark #tab-analytics.app-social-light #deep-modal .bg-\[\#212121\] { background: #1e293b !important; border-color: #334155 !important; }
                     #tab-analytics.app-social-light .keep-white { color: #ffffff !important; }
                 </style>
 
@@ -1799,8 +1803,8 @@
                 </div>
 
                 <!-- Deep Video Research Modal (YouTube Studio / Meta Reel Insights styled) -->
-                <div id="deep-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
-                    <div class="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/15 bg-[#181818] p-5 sm:p-6 space-y-4 shadow-2xl">
+                <div id="deep-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm items-center justify-center p-4">
+                    <div class="fm-modal-box w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#cbd5e1] bg-white p-5 sm:p-6 space-y-4 shadow-2xl">
                         <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3.5">
                             <div class="min-w-0">
                                 <div id="deep-badge" class="text-[11px] font-semibold text-[#3ea6ff] uppercase tracking-wider">INSIGHTS</div>
@@ -4699,82 +4703,83 @@
             const content = document.getElementById('deep-content');
             const badge = document.getElementById('deep-badge');
             badge.textContent = platform === 'youtube' ? `▶ YOUTUBE STUDIO INSIGHTS // ${videoId}` : `f META REEL INSIGHTS // ${videoId}`;
-            badge.style.color = platform === 'youtube' ? '#ff8a84' : '#7bb8ff';
+            badge.style.color = platform === 'youtube' ? '#cc0000' : '#1877f2';
             document.getElementById('deep-title').textContent = decodeURIComponent(titleEnc || videoId);
-            content.innerHTML = `<div class="p-8 text-center text-white/60">⏳ Fetching watch seconds, reach &amp; retention curve...</div>`;
+            content.innerHTML = `<div class="p-8 text-center text-[#64748b]">⏳ Fetching watch seconds, reach &amp; retention curve...</div>`;
             modal.classList.remove('hidden');
             modal.classList.add('flex');
 
             const res = await api(`/api/social/analytics/video-deep/${encodeURIComponent(platform)}/${encodeURIComponent(videoId)}`);
             if (!res.ok) {
-                content.innerHTML = `<div class="p-4 rounded-lg text-rose-300 border border-rose-500/40 bg-rose-950/30">${esc(res.error || 'Could not load deep insights.')}</div>`;
+                content.innerHTML = `<div class="p-4 rounded-lg text-rose-700 border border-rose-300 bg-rose-50">${esc(res.error || 'Could not load deep insights.')}</div>`;
                 return;
             }
 
+            const isDarkModal = document.body.classList.contains('qubit-dark');
             const reactHtml = res.reactions_breakdown ? `
                 <div class="space-y-1.5">
-                    <div class="text-[11px] font-medium text-white/70">Reactions breakdown</div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">Reactions breakdown</div>
                     <div class="flex flex-wrap gap-2 text-xs">
                         ${Object.entries(res.reactions_breakdown).map(([k, v]) => {
                             const ico = { LIKE: '👍', LOVE: '❤️', HAHA: '😂', WOW: '😮', SAD: '😢', ANGRY: '😡' }[k.toUpperCase()] || '✨';
-                            return `<span class="px-3 py-1 rounded-full border border-white/15 bg-white/5 text-white">${ico} ${esc(k)}: ${fmtNum(v)}</span>`;
+                            return `<span class="q-pill ${isDarkModal ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-slate-100 border-slate-300 text-slate-800'}">${ico} ${esc(k)}: ${fmtNum(v)}</span>`;
                         }).join('')}
                     </div>
                 </div>` : '';
 
             const dropHtml = res.drop_off
-                ? `<div class="p-3 rounded-lg border border-rose-500/50 bg-rose-950/35 text-rose-200 text-xs">⚠️ ${esc(res.drop_off.label)}</div>`
+                ? `<div class="p-3.5 rounded-xl border ${isDarkModal ? 'border-rose-500/50 bg-rose-950/45 text-rose-200' : 'border-rose-300 bg-rose-50 text-rose-800'} text-xs font-semibold">⚠️ ${esc(res.drop_off.label)}</div>`
                 : '';
 
             const warnHtml = (res.warnings && res.warnings.length)
-                ? `<div class="p-3 rounded-lg text-xs text-amber-200/90 border border-amber-400/35 bg-amber-950/25">${esc(res.warnings.join(' | '))}</div>`
+                ? `<div class="p-3 rounded-xl text-xs font-medium border ${isDarkModal ? 'text-amber-200 border-amber-500/40 bg-amber-950/40' : 'text-amber-800 border-amber-300 bg-amber-50'}">${esc(res.warnings.join(' | '))}</div>`
                 : '';
 
-            const histRows = (res.history || []).map(h => `
-                <tr class="border-t border-white/10">
-                    <td class="py-2 px-3 text-white/80">${esc((h.recorded_date || '').slice(0, 10))}</td>
-                    <td class="py-2 px-3 text-right font-semibold text-white">${fmtNum(h.views)}</td>
-                    <td class="py-2 px-3 text-right text-[#7bb8ff]">${h.reach ? fmtNum(h.reach) : '—'}</td>
-                    <td class="py-2 px-3 text-right text-emerald-300">${fmtNum(h.likes)}</td>
-                    <td class="py-2 px-3 text-right text-white/80">${fmtNum(h.comments)}</td>
-                    <td class="py-2 px-3 text-right text-white/70">${fmtSec(h.avg_watch_seconds)}</td>
+            const histRows = (res.history || []).map((h, i) => `
+                <tr class="q-row-data fm-row" style="--row-i:${i};">
+                    <td class="font-mono text-[11px]">${esc((h.recorded_date || '').slice(0, 10))}</td>
+                    <td class="text-right font-bold">${fmtNum(h.views)}</td>
+                    <td class="text-right font-semibold text-[#1877f2]">${h.reach ? fmtNum(h.reach) : '—'}</td>
+                    <td class="text-right font-semibold text-emerald-600">${fmtNum(h.likes)}</td>
+                    <td class="text-right">${fmtNum(h.comments)}</td>
+                    <td class="text-right font-mono">${fmtSec(h.avg_watch_seconds)}</td>
                 </tr>`).join('');
 
             const extraPills = [];
-            if (res.replays) extraPills.push(`<span class="px-2.5 py-1 rounded-full bg-[#2e89ff]/15 border border-[#2e89ff]/35 text-[#7bb8ff]">🔁 Replays: ${fmtNum(res.replays)}</span>`);
-            if (res.total_watch_seconds) extraPills.push(`<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300">⏱ Watch time: ${(res.total_watch_seconds / 3600).toFixed(1)}h</span>`);
-            if (res.followers_gained !== null && res.followers_gained !== undefined) extraPills.push(`<span class="px-2.5 py-1 rounded-full bg-purple-500/15 border border-purple-500/35 text-purple-300">➕ Followers: +${fmtNum(res.followers_gained)}</span>`);
+            if (res.replays) extraPills.push(`<span class="q-pill ${isDarkModal ? 'bg-blue-950/70 border-blue-700 text-blue-200' : 'bg-blue-50 border-blue-200 text-blue-700'}">🔁 Replays: ${fmtNum(res.replays)}</span>`);
+            if (res.total_watch_seconds) extraPills.push(`<span class="q-pill ${isDarkModal ? 'bg-emerald-950/70 border-emerald-700 text-emerald-200' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}">⏱ Watch time: ${(res.total_watch_seconds / 3600).toFixed(1)}h</span>`);
+            if (res.followers_gained !== null && res.followers_gained !== undefined) extraPills.push(`<span class="q-pill ${isDarkModal ? 'bg-purple-950/70 border-purple-700 text-purple-200' : 'bg-purple-50 border-purple-200 text-purple-700'}">➕ Followers: +${fmtNum(res.followers_gained)}</span>`);
             if (res.social_actions && typeof res.social_actions === 'object') {
-                if (res.social_actions.SHARE) extraPills.push(`<span class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-white/90">↗ Shares: ${fmtNum(res.social_actions.SHARE)}</span>`);
-                if (res.social_actions.COMMENT) extraPills.push(`<span class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-white/90">💬 Comments: ${fmtNum(res.social_actions.COMMENT)}</span>`);
+                if (res.social_actions.SHARE) extraPills.push(`<span class="q-pill ${isDarkModal ? 'bg-slate-800 border-slate-600 text-slate-100' : 'bg-slate-100 border-slate-300 text-slate-700'}">↗ Shares: ${fmtNum(res.social_actions.SHARE)}</span>`);
+                if (res.social_actions.COMMENT) extraPills.push(`<span class="q-pill ${isDarkModal ? 'bg-slate-800 border-slate-600 text-slate-100' : 'bg-slate-100 border-slate-300 text-slate-700'}">💬 Comments: ${fmtNum(res.social_actions.COMMENT)}</span>`);
             }
-            const extraHtml = extraPills.length ? `<div class="flex flex-wrap gap-2 text-[11px] font-medium">${extraPills.join('')}</div>` : '';
+            const extraHtml = extraPills.length ? `<div class="flex flex-wrap gap-2">${extraPills.join('')}</div>` : '';
 
             content.innerHTML = `
                 ${warnHtml}
                 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                    <div class="rounded-xl bg-[#242424] border border-white/10 p-3.5"><div class="text-[11px] text-[#aaa]">Views</div><div class="text-xl font-bold text-white mt-0.5">${fmtNum(res.views)}</div></div>
-                    <div class="rounded-xl bg-[#242424] border border-white/10 p-3.5"><div class="text-[11px] text-[#aaa]">Reach</div><div class="text-xl font-bold text-[#7bb8ff] mt-0.5">${res.reach ? fmtNum(res.reach) : '—'}</div></div>
-                    <div class="rounded-xl bg-[#242424] border border-white/10 p-3.5"><div class="text-[11px] text-[#aaa]">Likes</div><div class="text-xl font-bold text-rose-300 mt-0.5">${fmtNum(res.likes)}</div></div>
-                    <div class="rounded-xl bg-[#242424] border border-white/10 p-3.5"><div class="text-[11px] text-[#aaa]">Comments</div><div class="text-xl font-bold text-cyan-300 mt-0.5">${fmtNum(res.comments)}</div></div>
-                    <div class="rounded-xl bg-[#242424] border border-white/10 p-3.5"><div class="text-[11px] text-[#aaa]">Avg watch</div><div class="text-xl font-bold text-emerald-300 mt-0.5">${fmtSec(res.avg_watch_seconds)}</div></div>
-                    <div class="rounded-xl bg-[#242424] border border-white/10 p-3.5"><div class="text-[11px] text-[#aaa]">Duration</div><div class="text-xl font-bold text-white mt-0.5">${fmtSec(res.duration_seconds)} ${res.completion_rate ? `<span class="text-xs text-emerald-300">(${res.completion_rate}%)</span>` : ''}</div></div>
+                    <div class="q-kpi-card fm-card" style="--kpi-accent:#1877f2;"><div class="text-[10.5px] font-semibold uppercase text-[#64748b]">Views</div><div class="text-xl font-bold text-[#0f172a] mt-0.5">${fmtNum(res.views)}</div></div>
+                    <div class="q-kpi-card fm-card" style="--kpi-accent:#2563eb;"><div class="text-[10.5px] font-semibold uppercase text-[#64748b]">Reach</div><div class="text-xl font-bold text-[#1877f2] mt-0.5">${res.reach ? fmtNum(res.reach) : '—'}</div></div>
+                    <div class="q-kpi-card fm-card" style="--kpi-accent:#e11d48;"><div class="text-[10.5px] font-semibold uppercase text-[#64748b]">Likes</div><div class="text-xl font-bold text-rose-600 mt-0.5">${fmtNum(res.likes)}</div></div>
+                    <div class="q-kpi-card fm-card" style="--kpi-accent:#0891b2;"><div class="text-[10.5px] font-semibold uppercase text-[#64748b]">Comments</div><div class="text-xl font-bold text-cyan-600 mt-0.5">${fmtNum(res.comments)}</div></div>
+                    <div class="q-kpi-card fm-card" style="--kpi-accent:#059669;"><div class="text-[10.5px] font-semibold uppercase text-[#64748b]">Avg watch</div><div class="text-xl font-bold text-emerald-600 mt-0.5">${fmtSec(res.avg_watch_seconds)}</div></div>
+                    <div class="q-kpi-card fm-card" style="--kpi-accent:#6366f1;"><div class="text-[10.5px] font-semibold uppercase text-[#64748b]">Duration</div><div class="text-xl font-bold text-[#0f172a] mt-0.5">${fmtSec(res.duration_seconds)} ${res.completion_rate ? `<span class="text-xs text-emerald-600">(${res.completion_rate}%)</span>` : ''}</div></div>
                 </div>
                 ${extraHtml}
                 ${dropHtml}
-                <div class="rounded-xl bg-[#212121] border border-white/10 p-4 space-y-2">
-                    <div class="text-xs font-semibold text-white">Audience retention curve</div>
+                <div class="q-chart-card fm-card space-y-2">
+                    <div class="text-xs font-bold uppercase tracking-wider text-[#334155]">Audience retention curve</div>
                     ${renderRetentionSvg(res.retention_curve || [], res.drop_off)}
                 </div>
                 ${reactHtml}
                 <div class="space-y-2">
-                    <div class="text-xs font-semibold text-white/80">Saved daily history (${(res.history || []).length} snapshot(s))</div>
-                    <div class="overflow-x-auto rounded-xl border border-white/10 bg-[#212121]">
-                        <table class="w-full text-xs">
-                            <thead class="bg-[#181818] text-[#aaa]">
-                                <tr><th class="py-2 px-3 text-left">Date</th><th class="py-2 px-3 text-right">Views</th><th class="py-2 px-3 text-right">Reach</th><th class="py-2 px-3 text-right">Likes</th><th class="py-2 px-3 text-right">Comments</th><th class="py-2 px-3 text-right">Avg Watch</th></tr>
+                    <div class="text-xs font-bold uppercase tracking-wider text-[#334155]">Saved daily history (${(res.history || []).length} snapshot(s))</div>
+                    <div class="q-table-wrap">
+                        <table class="q-table">
+                            <thead>
+                                <tr><th class="text-left">Date</th><th class="text-right">Views</th><th class="text-right">Reach</th><th class="text-right">Likes</th><th class="text-right">Comments</th><th class="text-right">Avg Watch</th></tr>
                             </thead>
-                            <tbody>${histRows || '<tr><td colspan="6" class="p-4 text-center text-white/45">No daily rows yet</td></tr>'}</tbody>
+                            <tbody>${histRows || '<tr><td colspan="6" class="p-4 text-center text-[#64748b]">No daily rows yet</td></tr>'}</tbody>
                         </table>
                     </div>
                 </div>
