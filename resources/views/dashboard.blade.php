@@ -396,94 +396,98 @@
             display: none !important;
         }
 
-        /* Clean Light Top Header */
+        /* Executive Midnight Slate Top Header (Classy non-white chrome in both Light & Dark modes) */
         body.native-shell #qubit-top-header {
-            background: #ffffff !important;
+            background: linear-gradient(90deg, #0b1120 0%, #111827 55%, #0f172a 100%) !important;
             backdrop-filter: none !important;
             -webkit-backdrop-filter: none !important;
-            border-bottom: 1px solid #e5e7eb !important;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+            border-bottom: 1px solid #1e293b !important;
+            box-shadow: 0 2px 14px rgba(2, 6, 23, 0.28) !important;
         }
         body.native-shell #qubit-top-header .gold-text-grad {
-            background: none !important;
-            -webkit-text-fill-color: #111827 !important;
-            color: #111827 !important;
+            background: linear-gradient(90deg, #fff1bd 0%, #f5d061 55%, #d4af37 100%) !important;
+            -webkit-background-clip: text !important;
+            -webkit-text-fill-color: transparent !important;
+            color: #f8fafc !important;
             font-family: 'Inter', system-ui, sans-serif !important;
-            letter-spacing: 0.04em !important;
+            letter-spacing: 0.06em !important;
         }
         body.native-shell #qubit-top-header .header-subline {
-            color: #6b7280 !important;
+            color: #94a3b8 !important;
             font-family: 'Inter', system-ui, sans-serif !important;
         }
         body.native-shell #qubit-top-header #sidebar-model {
-            color: #1a73e8 !important;
+            color: #60a5fa !important;
             font-weight: 600;
         }
         body.native-shell #qubit-top-header .header-status-pill {
-            background: #f8f9fa !important;
-            border: 1px solid #e5e7eb !important;
+            background: rgba(30, 41, 59, 0.72) !important;
+            border: 1px solid rgba(71, 85, 105, 0.55) !important;
             border-radius: 9999px !important;
-            color: #4b5563 !important;
+            color: #e2e8f0 !important;
         }
         body.native-shell #qubit-top-header .header-status-pill .pill-label {
-            color: #6b7280 !important;
+            color: #94a3b8 !important;
         }
         body.native-shell #qubit-top-header .header-status-pill .pill-ok {
-            color: #059669 !important;
+            color: #34d399 !important;
             font-weight: 600;
         }
         body.native-shell #qubit-top-header .header-status-pill .pill-warn {
-            color: #d97706 !important;
+            color: #fbbf24 !important;
             font-weight: 600;
         }
         body.native-shell #qubit-top-header .header-ctrl-btn {
-            background: #f3f4f6 !important;
-            border: 1px solid #d1d5db !important;
+            background: rgba(30, 41, 59, 0.85) !important;
+            border: 1px solid rgba(71, 85, 105, 0.7) !important;
             border-radius: 8px !important;
-            color: #1f2937 !important;
+            color: #e2e8f0 !important;
             font-family: 'Inter', system-ui, sans-serif !important;
             font-weight: 500;
         }
         body.native-shell #qubit-top-header .header-ctrl-btn:hover {
-            background: #e5e7eb !important;
-            color: #111827 !important;
+            background: #334155 !important;
+            border-color: #64748b !important;
+            color: #ffffff !important;
         }
         body.native-shell #qubit-top-header .header-exit-btn {
-            background: #fef2f2 !important;
-            border: 1px solid #fecaca !important;
+            background: rgba(159, 18, 57, 0.28) !important;
+            border: 1px solid rgba(251, 113, 133, 0.45) !important;
             border-radius: 8px !important;
-            color: #dc2626 !important;
+            color: #fda4af !important;
             font-family: 'Inter', system-ui, sans-serif !important;
             font-weight: 600;
         }
         body.native-shell #qubit-top-header .header-exit-btn:hover {
-            background: #fee2e2 !important;
+            background: rgba(225, 29, 72, 0.42) !important;
+            color: #ffffff !important;
         }
         body.native-shell #qubit-top-header .header-clock-wrap {
-            border-left-color: #e5e7eb !important;
+            border-left-color: #334155 !important;
         }
         body.native-shell #qubit-top-header #hud-time {
-            color: #111827 !important;
+            color: #f8fafc !important;
         }
         body.native-shell #qubit-top-header #hud-date {
-            color: #6b7280 !important;
+            color: #94a3b8 !important;
         }
 
-        /* Clean Light Left Sidebar */
+        /* Executive Midnight Slate Left Sidebar (Classy non-white chrome) */
         body.native-shell #qubit-left-sidebar {
-            background: #ffffff !important;
+            background: linear-gradient(180deg, #0b1120 0%, #0f172a 60%, #111827 100%) !important;
             backdrop-filter: none !important;
             -webkit-backdrop-filter: none !important;
-            border-color: #e5e7eb !important;
+            border-color: #1e293b !important;
+            box-shadow: 2px 0 12px rgba(2, 6, 23, 0.18);
         }
         body.native-shell #qubit-left-sidebar .sidebar-section-title {
-            color: #6b7280 !important;
+            color: #64748b !important;
             font-family: 'Inter', system-ui, sans-serif !important;
             font-weight: 600;
-            letter-spacing: 0.08em !important;
+            letter-spacing: 0.1em !important;
         }
         body.native-shell #qubit-left-sidebar .nav-btn {
-            color: #374151 !important;
+            color: #cbd5e1 !important;
             border-radius: 10px !important;
             border-left: none !important;
             font-family: 'Inter', system-ui, sans-serif !important;
@@ -493,53 +497,54 @@
             text-shadow: none !important;
         }
         body.native-shell #qubit-left-sidebar .nav-btn:hover {
-            background: #f3f4f6 !important;
-            color: #111827 !important;
+            background: rgba(51, 65, 85, 0.55) !important;
+            color: #ffffff !important;
         }
         body.native-shell #qubit-left-sidebar .nav-btn[data-tab="chat"] {
-            background: linear-gradient(135deg, #1c1507, #2c2009) !important;
+            background: linear-gradient(135deg, #1c1507, #2e2108) !important;
             color: #fde68a !important;
             border: 1px solid rgba(212, 175, 55, 0.55) !important;
             margin-bottom: 6px;
         }
         body.native-shell #qubit-left-sidebar .nav-btn[data-tab="chat"]:hover {
-            filter: brightness(1.12);
+            filter: brightness(1.15);
         }
         body.native-shell #qubit-left-sidebar .nav-btn.active {
-            background: #e8f0fe !important;
-            color: #1a73e8 !important;
+            background: rgba(59, 130, 246, 0.2) !important;
+            color: #93c5fd !important;
+            border: 1px solid rgba(96, 165, 250, 0.35) !important;
             font-weight: 600 !important;
             text-shadow: none !important;
             border-left: none !important;
         }
-        /* Per-App Brand Active Sidebar Pill Colors */
-        body.native-shell[data-active-tab="emails"] #qubit-left-sidebar .nav-btn.active { background: #fce8e6 !important; color: #c5221f !important; }
-        body.native-shell[data-active-tab="calendar"] #qubit-left-sidebar .nav-btn.active { background: #e8f0fe !important; color: #1a73e8 !important; }
-        body.native-shell[data-active-tab="youtube"] #qubit-left-sidebar .nav-btn.active { background: #fee2e2 !important; color: #cc0000 !important; }
-        body.native-shell[data-active-tab="yt-analytics"] #qubit-left-sidebar .nav-btn.active { background: #fee2e2 !important; color: #cc0000 !important; }
-        body.native-shell[data-active-tab="fb-analytics"] #qubit-left-sidebar .nav-btn.active { background: #e7f3ff !important; color: #1877f2 !important; }
-        body.native-shell[data-active-tab="analytics"] #qubit-left-sidebar .nav-btn.active { background: #e7f3ff !important; color: #1877f2 !important; }
-        body.native-shell[data-active-tab="devtasks"] #qubit-left-sidebar .nav-btn.active { background: #deebff !important; color: #0052cc !important; }
-        body.native-shell[data-active-tab="tasks"] #qubit-left-sidebar .nav-btn.active { background: #fee2e2 !important; color: #dc4c3e !important; }
-        body.native-shell[data-active-tab="memory"] #qubit-left-sidebar .nav-btn.active { background: #f1f1ef !important; color: #37352f !important; }
-        body.native-shell[data-active-tab="vision"] #qubit-left-sidebar .nav-btn.active { background: #e5e7eb !important; color: #111827 !important; }
-        body.native-shell[data-active-tab="notifications"] #qubit-left-sidebar .nav-btn.active { background: #fee2e2 !important; color: #dc2626 !important; }
-        body.native-shell[data-active-tab="settings"] #qubit-left-sidebar .nav-btn.active { background: #e8f0fe !important; color: #0071e3 !important; }
+        /* Per-App Brand Active Sidebar Pill Colors (Rich translucent accents on Midnight Slate) */
+        body.native-shell[data-active-tab="emails"] #qubit-left-sidebar .nav-btn.active { background: rgba(234, 67, 53, 0.2) !important; color: #fca5a5 !important; border-color: rgba(248, 113, 113, 0.4) !important; }
+        body.native-shell[data-active-tab="calendar"] #qubit-left-sidebar .nav-btn.active { background: rgba(26, 115, 232, 0.24) !important; color: #93c5fd !important; border-color: rgba(96, 165, 250, 0.42) !important; }
+        body.native-shell[data-active-tab="youtube"] #qubit-left-sidebar .nav-btn.active { background: rgba(220, 38, 38, 0.24) !important; color: #fca5a5 !important; border-color: rgba(248, 113, 113, 0.45) !important; }
+        body.native-shell[data-active-tab="yt-analytics"] #qubit-left-sidebar .nav-btn.active { background: rgba(220, 38, 38, 0.24) !important; color: #fca5a5 !important; border-color: rgba(248, 113, 113, 0.45) !important; }
+        body.native-shell[data-active-tab="fb-analytics"] #qubit-left-sidebar .nav-btn.active { background: rgba(24, 119, 242, 0.26) !important; color: #93c5fd !important; border-color: rgba(96, 165, 250, 0.45) !important; }
+        body.native-shell[data-active-tab="analytics"] #qubit-left-sidebar .nav-btn.active { background: rgba(24, 119, 242, 0.26) !important; color: #93c5fd !important; border-color: rgba(96, 165, 250, 0.45) !important; }
+        body.native-shell[data-active-tab="devtasks"] #qubit-left-sidebar .nav-btn.active { background: rgba(0, 82, 204, 0.28) !important; color: #93c5fd !important; border-color: rgba(96, 165, 250, 0.45) !important; }
+        body.native-shell[data-active-tab="tasks"] #qubit-left-sidebar .nav-btn.active { background: rgba(220, 76, 62, 0.24) !important; color: #fdba74 !important; border-color: rgba(251, 146, 60, 0.42) !important; }
+        body.native-shell[data-active-tab="memory"] #qubit-left-sidebar .nav-btn.active { background: rgba(212, 175, 55, 0.18) !important; color: #fde68a !important; border-color: rgba(245, 208, 97, 0.42) !important; }
+        body.native-shell[data-active-tab="vision"] #qubit-left-sidebar .nav-btn.active { background: rgba(99, 102, 241, 0.24) !important; color: #c7d2fe !important; border-color: rgba(129, 140, 248, 0.45) !important; }
+        body.native-shell[data-active-tab="notifications"] #qubit-left-sidebar .nav-btn.active { background: rgba(239, 68, 68, 0.22) !important; color: #fca5a5 !important; border-color: rgba(248, 113, 113, 0.42) !important; }
+        body.native-shell[data-active-tab="settings"] #qubit-left-sidebar .nav-btn.active { background: rgba(14, 165, 233, 0.22) !important; color: #7dd3fc !important; border-color: rgba(56, 189, 248, 0.42) !important; }
 
         body.native-shell #qubit-left-sidebar .nav-badge {
-            background: #e5e7eb !important;
-            border-color: #d1d5db !important;
-            color: #1f2937 !important;
+            background: rgba(51, 65, 85, 0.9) !important;
+            border-color: rgba(100, 116, 139, 0.55) !important;
+            color: #f1f5f9 !important;
             border-radius: 9999px !important;
         }
         body.native-shell #qubit-left-sidebar .sidebar-footer {
-            background: #f9fafb !important;
-            border-top-color: #e5e7eb !important;
-            color: #6b7280 !important;
+            background: #070b14 !important;
+            border-top-color: #1e293b !important;
+            color: #94a3b8 !important;
         }
         body.native-shell #qubit-left-sidebar .sidebar-footer #stat-approvals,
         body.native-shell #qubit-left-sidebar .sidebar-footer #stat-completed {
-            color: #111827 !important;
+            color: #f8fafc !important;
             font-weight: 600;
         }
 
