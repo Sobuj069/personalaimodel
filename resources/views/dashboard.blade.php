@@ -257,14 +257,176 @@
         .settings-card { background: #ffffff; border: 1px solid #e5e5ea; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
         .settings-btn-primary { background: #0071e3; color: #ffffff; border-radius: 8px; font-weight: 600; transition: background 0.15s; }
         .settings-btn-primary:hover { background: #005bb5; }
+
+        /* =====================================================================
+           NATIVE SHELL MODE (Active on ALL tabs except Neural Command)
+           - Hides right AI Robot panel (#qubit-side-panel) & dark HUD background
+           - Transforms Top Header & Left Sidebar into crisp Light Mode Native Chrome
+           ===================================================================== */
+        body.native-shell {
+            background: #f8f9fa !important;
+            background-image: none !important;
+            color: #1f2937 !important;
+            font-family: 'Inter', 'Roboto', system-ui, -apple-system, sans-serif;
+        }
+        body.native-shell #qubit-ironman-bg,
+        body.native-shell .scanlines,
+        body.native-shell #qubit-side-panel {
+            display: none !important;
+        }
+
+        /* Clean Light Top Header */
+        body.native-shell #qubit-top-header {
+            background: #ffffff !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border-bottom: 1px solid #e5e7eb !important;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+        }
+        body.native-shell #qubit-top-header .gold-text-grad {
+            background: none !important;
+            -webkit-text-fill-color: #111827 !important;
+            color: #111827 !important;
+            font-family: 'Inter', system-ui, sans-serif !important;
+            letter-spacing: 0.04em !important;
+        }
+        body.native-shell #qubit-top-header .header-subline {
+            color: #6b7280 !important;
+            font-family: 'Inter', system-ui, sans-serif !important;
+        }
+        body.native-shell #qubit-top-header #sidebar-model {
+            color: #1a73e8 !important;
+            font-weight: 600;
+        }
+        body.native-shell #qubit-top-header .header-status-pill {
+            background: #f8f9fa !important;
+            border: 1px solid #e5e7eb !important;
+            border-radius: 9999px !important;
+            color: #4b5563 !important;
+        }
+        body.native-shell #qubit-top-header .header-status-pill .pill-label {
+            color: #6b7280 !important;
+        }
+        body.native-shell #qubit-top-header .header-status-pill .pill-ok {
+            color: #059669 !important;
+            font-weight: 600;
+        }
+        body.native-shell #qubit-top-header .header-status-pill .pill-warn {
+            color: #d97706 !important;
+            font-weight: 600;
+        }
+        body.native-shell #qubit-top-header .header-ctrl-btn {
+            background: #f3f4f6 !important;
+            border: 1px solid #d1d5db !important;
+            border-radius: 8px !important;
+            color: #1f2937 !important;
+            font-family: 'Inter', system-ui, sans-serif !important;
+            font-weight: 500;
+        }
+        body.native-shell #qubit-top-header .header-ctrl-btn:hover {
+            background: #e5e7eb !important;
+            color: #111827 !important;
+        }
+        body.native-shell #qubit-top-header .header-exit-btn {
+            background: #fef2f2 !important;
+            border: 1px solid #fecaca !important;
+            border-radius: 8px !important;
+            color: #dc2626 !important;
+            font-family: 'Inter', system-ui, sans-serif !important;
+            font-weight: 600;
+        }
+        body.native-shell #qubit-top-header .header-exit-btn:hover {
+            background: #fee2e2 !important;
+        }
+        body.native-shell #qubit-top-header .header-clock-wrap {
+            border-left-color: #e5e7eb !important;
+        }
+        body.native-shell #qubit-top-header #hud-time {
+            color: #111827 !important;
+        }
+        body.native-shell #qubit-top-header #hud-date {
+            color: #6b7280 !important;
+        }
+
+        /* Clean Light Left Sidebar */
+        body.native-shell #qubit-left-sidebar {
+            background: #ffffff !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border-color: #e5e7eb !important;
+        }
+        body.native-shell #qubit-left-sidebar .sidebar-section-title {
+            color: #6b7280 !important;
+            font-family: 'Inter', system-ui, sans-serif !important;
+            font-weight: 600;
+            letter-spacing: 0.08em !important;
+        }
+        body.native-shell #qubit-left-sidebar .nav-btn {
+            color: #374151 !important;
+            border-radius: 10px !important;
+            border-left: none !important;
+            font-family: 'Inter', system-ui, sans-serif !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            letter-spacing: 0 !important;
+            text-shadow: none !important;
+        }
+        body.native-shell #qubit-left-sidebar .nav-btn:hover {
+            background: #f3f4f6 !important;
+            color: #111827 !important;
+        }
+        body.native-shell #qubit-left-sidebar .nav-btn[data-tab="chat"] {
+            background: linear-gradient(135deg, #1c1507, #2c2009) !important;
+            color: #fde68a !important;
+            border: 1px solid rgba(212, 175, 55, 0.55) !important;
+            margin-bottom: 6px;
+        }
+        body.native-shell #qubit-left-sidebar .nav-btn[data-tab="chat"]:hover {
+            filter: brightness(1.12);
+        }
+        body.native-shell #qubit-left-sidebar .nav-btn.active {
+            background: #e8f0fe !important;
+            color: #1a73e8 !important;
+            font-weight: 600 !important;
+            text-shadow: none !important;
+            border-left: none !important;
+        }
+        /* Per-App Brand Active Sidebar Pill Colors */
+        body.native-shell[data-active-tab="emails"] #qubit-left-sidebar .nav-btn.active { background: #fce8e6 !important; color: #c5221f !important; }
+        body.native-shell[data-active-tab="calendar"] #qubit-left-sidebar .nav-btn.active { background: #e8f0fe !important; color: #1a73e8 !important; }
+        body.native-shell[data-active-tab="youtube"] #qubit-left-sidebar .nav-btn.active { background: #fee2e2 !important; color: #cc0000 !important; }
+        body.native-shell[data-active-tab="analytics"] #qubit-left-sidebar .nav-btn.active { background: #e7f3ff !important; color: #1877f2 !important; }
+        body.native-shell[data-active-tab="devtasks"] #qubit-left-sidebar .nav-btn.active { background: #deebff !important; color: #0052cc !important; }
+        body.native-shell[data-active-tab="tasks"] #qubit-left-sidebar .nav-btn.active { background: #fee2e2 !important; color: #dc4c3e !important; }
+        body.native-shell[data-active-tab="memory"] #qubit-left-sidebar .nav-btn.active { background: #f1f1ef !important; color: #37352f !important; }
+        body.native-shell[data-active-tab="vision"] #qubit-left-sidebar .nav-btn.active { background: #e5e7eb !important; color: #111827 !important; }
+        body.native-shell[data-active-tab="notifications"] #qubit-left-sidebar .nav-btn.active { background: #fee2e2 !important; color: #dc2626 !important; }
+        body.native-shell[data-active-tab="settings"] #qubit-left-sidebar .nav-btn.active { background: #e8f0fe !important; color: #0071e3 !important; }
+
+        body.native-shell #qubit-left-sidebar .nav-badge {
+            background: #e5e7eb !important;
+            border-color: #d1d5db !important;
+            color: #1f2937 !important;
+            border-radius: 9999px !important;
+        }
+        body.native-shell #qubit-left-sidebar .sidebar-footer {
+            background: #f9fafb !important;
+            border-top-color: #e5e7eb !important;
+            color: #6b7280 !important;
+        }
+        body.native-shell #qubit-left-sidebar .sidebar-footer #stat-approvals,
+        body.native-shell #qubit-left-sidebar .sidebar-footer #stat-completed {
+            color: #111827 !important;
+            font-weight: 600;
+        }
     </style>
 </head>
 <body class="h-dvh-app overflow-hidden flex flex-col select-none md:select-auto relative">
     @include('partials.qubit-hud-bg')
     <div class="scanlines"></div>
 
-    <!-- TOP LUXURY GOLD TELEMETRY HUD BAR -->
-    <header class="h-14 px-4 bg-[#0b0804]/75 backdrop-blur-md border-b border-[#d4af37]/40 flex items-center justify-between gap-3 shrink-0 z-20 shadow-[0_0_28px_rgba(212,175,55,0.14)]">
+    <!-- TOP LUXURY GOLD TELEMETRY HUD BAR (Transforms into Native Light Bar on App Tabs) -->
+    <header id="qubit-top-header" class="h-14 px-4 bg-[#0b0804]/75 backdrop-blur-md border-b border-[#d4af37]/40 flex items-center justify-between gap-3 shrink-0 z-20 shadow-[0_0_28px_rgba(212,175,55,0.14)] transition-colors duration-200">
         <div class="flex items-center gap-3 min-w-0">
             <div class="relative w-8 h-8 flex items-center justify-center shrink-0">
                 <div class="qubit-ring-1 absolute inset-0 rounded-full border border-dashed border-[#f5d061]"></div>
@@ -272,35 +434,35 @@
             </div>
             <div class="truncate">
                 <div class="font-hud text-sm md:text-base font-bold tracking-[0.26em] gold-text-grad">
-                    Q.U.B.I.T. <span class="hidden sm:inline text-[10px] font-mono-hud text-amber-300/70 tracking-widest">// QUANTUM HUD</span>
+                    Q.U.B.I.T. <span id="header-active-app-label" class="hidden sm:inline text-[10px] font-mono-hud text-amber-300/70 tracking-widest">// QUANTUM HUD</span>
                 </div>
-                <div class="text-[10px] font-mono-hud text-amber-200/65 tracking-wider uppercase truncate">
+                <div class="header-subline text-[10px] font-mono-hud text-amber-200/65 tracking-wider uppercase truncate">
                     OPERATOR: {{ strtoupper($ownerName) }} • CORE: <span id="sidebar-model" class="text-[#f5d061]">{{ $currentModelLabel }}</span>
                 </div>
             </div>
         </div>
 
         <!-- Center Telemetry Status Pills -->
-        <div class="talk-hide hidden xl:flex items-center gap-3 text-[11px] font-mono-hud">
-            <div class="flex items-center gap-1.5 px-2.5 py-1 border border-[#d4af37]/30 bg-[#d4af37]/5">
-                <span class="w-2 h-2 rounded-full {{ $geminiConfigured ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-rose-500' }}"></span>
-                <span class="text-amber-200/75">NEURAL</span>
-                <span class="{{ $geminiConfigured ? 'text-emerald-300' : 'text-rose-400' }}">{{ $geminiConfigured ? 'ONLINE' : 'OFFLINE' }}</span>
+        <div class="talk-hide hidden xl:flex items-center gap-2.5 text-[11px] font-mono-hud">
+            <div class="header-status-pill flex items-center gap-1.5 px-2.5 py-1 border border-[#d4af37]/30 bg-[#d4af37]/5">
+                <span class="w-2 h-2 rounded-full {{ $geminiConfigured ? 'bg-emerald-500 shadow-[0_0_8px_#34d399]' : 'bg-rose-500' }}"></span>
+                <span class="pill-label text-amber-200/75">NEURAL</span>
+                <span class="{{ $geminiConfigured ? 'pill-ok text-emerald-300' : 'text-rose-400' }}">{{ $geminiConfigured ? 'ONLINE' : 'OFFLINE' }}</span>
             </div>
-            <div class="flex items-center gap-1.5 px-2.5 py-1 border border-[#d4af37]/30 bg-[#d4af37]/5">
-                <span class="w-2 h-2 rounded-full {{ $googleConnected ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-[#f5d061] animate-pulse' }}"></span>
-                <span class="text-amber-200/75">GMAIL/YT</span>
-                <span class="{{ $googleConnected ? 'text-emerald-300' : 'text-[#ffe28a]' }}">{{ $googleConnected ? 'LINKED' : 'STANDBY' }}</span>
+            <div class="header-status-pill flex items-center gap-1.5 px-2.5 py-1 border border-[#d4af37]/30 bg-[#d4af37]/5">
+                <span class="w-2 h-2 rounded-full {{ $googleConnected ? 'bg-emerald-500 shadow-[0_0_8px_#34d399]' : 'bg-[#f5d061] animate-pulse' }}"></span>
+                <span class="pill-label text-amber-200/75">GMAIL/YT</span>
+                <span class="{{ $googleConnected ? 'pill-ok text-emerald-300' : 'pill-warn text-[#ffe28a]' }}">{{ $googleConnected ? 'LINKED' : 'STANDBY' }}</span>
             </div>
-            <div class="flex items-center gap-1.5 px-2.5 py-1 border border-[#d4af37]/30 bg-[#d4af37]/5">
-                <span class="w-2 h-2 rounded-full {{ $telegramConfigured ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-stone-500' }}"></span>
-                <span class="text-amber-200/75">TELEGRAM</span>
-                <span class="{{ $telegramConfigured ? 'text-emerald-300' : 'text-stone-400' }}">{{ $telegramConfigured ? 'ACTIVE' : 'IDLE' }}</span>
+            <div class="header-status-pill flex items-center gap-1.5 px-2.5 py-1 border border-[#d4af37]/30 bg-[#d4af37]/5">
+                <span class="w-2 h-2 rounded-full {{ $telegramConfigured ? 'bg-emerald-500 shadow-[0_0_8px_#34d399]' : 'bg-stone-500' }}"></span>
+                <span class="pill-label text-amber-200/75">TELEGRAM</span>
+                <span class="{{ $telegramConfigured ? 'pill-ok text-emerald-300' : 'text-stone-400' }}">{{ $telegramConfigured ? 'ACTIVE' : 'IDLE' }}</span>
             </div>
-            <div class="flex items-center gap-1.5 px-2.5 py-1 border border-[#d4af37]/30 bg-[#d4af37]/5">
-                <span class="w-2 h-2 rounded-full {{ $devtaskConfigured ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-stone-500' }}"></span>
-                <span class="text-amber-200/75">DEVTASK</span>
-                <span class="{{ $devtaskConfigured ? 'text-emerald-300' : 'text-stone-400' }}">{{ $devtaskConfigured ? 'LINKED' : 'IDLE' }}</span>
+            <div class="header-status-pill flex items-center gap-1.5 px-2.5 py-1 border border-[#d4af37]/30 bg-[#d4af37]/5">
+                <span class="w-2 h-2 rounded-full {{ $devtaskConfigured ? 'bg-emerald-500 shadow-[0_0_8px_#34d399]' : 'bg-stone-500' }}"></span>
+                <span class="pill-label text-amber-200/75">DEVTASK</span>
+                <span class="{{ $devtaskConfigured ? 'pill-ok text-emerald-300' : 'text-stone-400' }}">{{ $devtaskConfigured ? 'LINKED' : 'IDLE' }}</span>
             </div>
         </div>
 
@@ -311,31 +473,31 @@
                 ✕ <span class="hidden sm:inline">EXIT TALK</span>
             </button>
             <button id="agy-runner-btn" type="button" onclick="toggleAgyRunner()" title="Enable/Disable 5-min Antigravity Plan Runner (saves AI credits when OFF)"
-                class="talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border transition flex items-center gap-1.5 {{ $antigravityRunnerEnabled ? 'border-emerald-400/60 bg-emerald-950/50 text-emerald-300 hover:bg-emerald-900/50' : 'border-[#d4af37]/30 bg-[#0c0904]/80 text-amber-200/60 hover:border-[#f5d061]/60 hover:text-[#ffe28a]' }}">
+                class="header-ctrl-btn talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border transition flex items-center gap-1.5 {{ $antigravityRunnerEnabled ? 'border-emerald-400/60 bg-emerald-950/50 text-emerald-300 hover:bg-emerald-900/50' : 'border-[#d4af37]/30 bg-[#0c0904]/80 text-amber-200/60 hover:border-[#f5d061]/60 hover:text-[#ffe28a]' }}">
                 <span>🚀</span>
                 <span id="agy-runner-label">{{ $antigravityRunnerEnabled ? 'AGY: ON' : 'AGY: OFF' }}</span>
             </button>
             <button id="talk-mode-btn" type="button" onclick="setTalkMode(true)" title="Talk Mode — only robot & chat"
-                class="talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#d4af37]/40 bg-[#d4af37]/10 text-[#ffe28a] hover:bg-[#d4af37]/25 transition flex items-center gap-1.5">
+                class="header-ctrl-btn talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#d4af37]/40 bg-[#d4af37]/10 text-[#ffe28a] hover:bg-[#d4af37]/25 transition flex items-center gap-1.5">
                 🤖 <span class="hidden sm:inline">TALK MODE</span>
             </button>
             <button id="pwa-install-btn" type="button" onclick="installQubitApp()" title="Download & Install Q.U.B.I.T. on Phone"
-                class="talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#f5d061]/60 bg-[#f5d061]/15 text-[#ffe594] hover:bg-[#f5d061]/30 transition flex items-center gap-1.5">
+                class="header-ctrl-btn talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#f5d061]/60 bg-[#f5d061]/15 text-[#ffe594] hover:bg-[#f5d061]/30 transition flex items-center gap-1.5">
                 <span>📱</span>
                 <span class="hidden sm:inline">INSTALL APP</span>
             </button>
             <button id="voice-toggle-btn" onclick="toggleVoiceReply()" title="Toggle QUBIT Voice Reply"
-                class="text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#d4af37]/40 bg-[#d4af37]/10 text-[#ffe28a] hover:bg-[#d4af37]/25 transition flex items-center gap-1.5">
+                class="header-ctrl-btn text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#d4af37]/40 bg-[#d4af37]/10 text-[#ffe28a] hover:bg-[#d4af37]/25 transition flex items-center gap-1.5">
                 <span id="voice-toggle-icon">🔇</span>
                 <span class="hidden sm:inline" id="voice-toggle-label">VOICE OFF</span>
             </button>
-            <div class="talk-hide hidden md:block text-right font-mono-hud px-2.5 border-l border-[#d4af37]/25">
+            <div class="header-clock-wrap talk-hide hidden md:block text-right font-mono-hud px-2.5 border-l border-[#d4af37]/25">
                 <div id="hud-time" class="text-xs text-[#f5d061] font-semibold leading-tight">00:00:00</div>
                 <div id="hud-date" class="text-[10px] text-amber-200/60 leading-tight">---</div>
             </div>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                <button title="Terminate Session" class="text-[11px] font-mono-hud px-2.5 py-1.5 border border-rose-500/40 bg-rose-950/40 hover:bg-rose-500/25 text-rose-300 transition">
+                <button title="Terminate Session" class="header-exit-btn text-[11px] font-mono-hud px-2.5 py-1.5 border border-rose-500/40 bg-rose-950/40 hover:bg-rose-500/25 text-rose-300 transition">
                     EXIT
                 </button>
             </form>
@@ -346,8 +508,8 @@
     <div class="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden relative z-10">
 
         <!-- Left Navigation Rail -->
-        <aside class="talk-hide w-full md:w-56 bg-[#0a0804]/65 backdrop-blur-md border-b md:border-b-0 md:border-r border-[#d4af37]/30 flex md:flex-col shrink-0 z-10">
-            <div class="hidden md:block px-4 pt-4 pb-2 text-[10px] font-mono-hud tracking-[0.22em] text-[#d4af37]/75 uppercase">
+        <aside id="qubit-left-sidebar" class="talk-hide w-full md:w-56 bg-[#0a0804]/65 backdrop-blur-md border-b md:border-b-0 md:border-r border-[#d4af37]/30 flex md:flex-col shrink-0 z-10 transition-colors duration-200">
+            <div class="sidebar-section-title hidden md:block px-4 pt-4 pb-2 text-[10px] font-mono-hud tracking-[0.22em] text-[#d4af37]/75 uppercase">
                 // QUANTUM MODULES
             </div>
 
@@ -357,37 +519,37 @@
                 </button>
                 <button data-tab="devtasks" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span>⌘ DEV TASKS</span>
-                    <span id="badge-devtasks" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#f5d061]/25 border border-[#f5d061]/60 text-[#ffe594]">0</span>
+                    <span id="badge-devtasks" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#f5d061]/25 border border-[#f5d061]/60 text-[#ffe594]">0</span>
                 </button>
                 <button data-tab="tasks" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span>⚡ TASK PROTOCOLS</span>
-                    <span id="badge-tasks" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#f5d061]/60 text-[#ffe28a]">0</span>
+                    <span id="badge-tasks" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#f5d061]/60 text-[#ffe28a]">0</span>
                 </button>
                 <button data-tab="emails" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span>✉ COMMS / GMAIL</span>
-                    <span id="badge-emails" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#d4af37]/60 text-amber-200">0</span>
+                    <span id="badge-emails" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#d4af37]/60 text-amber-200">0</span>
                 </button>
                 <button data-tab="calendar" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span>📅 CALENDAR &amp; BRIEF</span>
                 </button>
                 <button data-tab="memory" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span>🧠 MEMORY VAULT</span>
-                    <span id="badge-memories" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#d4af37]/60 text-[#ffe28a]">0</span>
+                    <span id="badge-memories" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#d4af37]/60 text-[#ffe28a]">0</span>
                 </button>
                 <button data-tab="vision" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span>👁️ QUBIT VISION</span>
-                    <span id="badge-vision" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#f5d061]/60 text-[#ffe28a]">0</span>
+                    <span id="badge-vision" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#f5d061]/60 text-[#ffe28a]">0</span>
                 </button>
                 <button data-tab="youtube" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span>▶ YOUTUBE UPLINK</span>
-                    <span id="badge-youtube" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-rose-500/20 border border-rose-400/50 text-rose-300">0</span>
+                    <span id="badge-youtube" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-rose-500/20 border border-rose-400/50 text-rose-300">0</span>
                 </button>
                 <button data-tab="analytics" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span>📊 SOCIAL ANALYTICS</span>
                 </button>
                 <button data-tab="notifications" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span>◎ ALERT FEED</span>
-                    <span id="badge-notifs" class="hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#f5d061] text-[#0b0803] font-bold">0</span>
+                    <span id="badge-notifs" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#f5d061] text-[#0b0803] font-bold">0</span>
                 </button>
                 <button data-tab="settings" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span>⚙ SYSTEM CONFIG</span>
@@ -395,7 +557,7 @@
             </nav>
 
             <!-- Compact Diagnostics Footer (Desktop) -->
-            <div class="hidden md:block p-3 border-t border-[#d4af37]/20 font-mono-hud text-[10px] text-amber-200/70 space-y-1.5 bg-[#060503]/80">
+            <div class="sidebar-footer hidden md:block p-3 border-t border-[#d4af37]/20 font-mono-hud text-[10px] text-amber-200/70 space-y-1.5 bg-[#060503]/80">
                 <div class="flex justify-between"><span>24/7 DAEMON</span><span class="text-emerald-400">ARMED</span></div>
                 <div class="flex justify-between"><span>APPROVALS</span><span id="stat-approvals" class="text-[#ffe28a]">0</span></div>
                 <div class="flex justify-between"><span>COMPLETED</span><span id="stat-completed" class="text-[#d4af37]">0</span></div>
@@ -2166,17 +2328,39 @@
             }
         }
 
-        // Navigation Tabs
+        // Navigation Tabs (Neural Command = Gold HUD + Right AI Panel | All Other Tabs = Full-Width Native Light Shell)
+        const HEADER_TAB_LABELS = {
+            chat: '// QUANTUM HUD',
+            devtasks: '· DevTasks Board',
+            tasks: '· Tasks & Automations',
+            emails: '· Gmail',
+            calendar: '· Google Calendar',
+            memory: '· Notes & Memory',
+            vision: '· QUBIT Vision',
+            youtube: '· YouTube Studio',
+            analytics: '· Social Analytics',
+            notifications: '· Notifications',
+            settings: '· System Settings',
+        };
+
         document.querySelectorAll('.nav-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const tab = btn.dataset.tab;
+                const isChat = (tab === 'chat');
                 document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
                 document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
                 document.getElementById('tab-' + tab).classList.add('active');
+
+                // Switch Header, Sidebar & Right AI Panel cleanly between Gold HUD and Full-Width Native App Shell
+                document.body.classList.toggle('native-shell', !isChat);
+                document.body.setAttribute('data-active-tab', tab);
+                const hdrLbl = document.getElementById('header-active-app-label');
+                if (hdrLbl) hdrLbl.textContent = HEADER_TAB_LABELS[tab] || '// QUANTUM HUD';
+
                 const sidePanel = document.getElementById('qubit-side-panel');
                 if (sidePanel) {
-                    sidePanel.style.display = tab === 'analytics' ? 'none' : '';
+                    sidePanel.style.display = isChat ? '' : 'none';
                 }
                 if (tab === 'calendar' && !window._calendarLoaded) {
                     loadCalendarEvents();
@@ -3948,7 +4132,7 @@
             const lbl = document.getElementById('agy-runner-label');
             if (!btn || !lbl) return;
             lbl.textContent = enabled ? 'AGY: ON' : 'AGY: OFF';
-            btn.className = 'talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border transition flex items-center gap-1.5 ' + (enabled
+            btn.className = 'header-ctrl-btn talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border transition flex items-center gap-1.5 ' + (enabled
                 ? 'border-emerald-400/60 bg-emerald-950/50 text-emerald-300 hover:bg-emerald-900/50'
                 : 'border-[#d4af37]/30 bg-[#0c0904]/80 text-amber-200/60 hover:border-[#f5d061]/60 hover:text-[#ffe28a]');
         }
