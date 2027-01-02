@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BiometricCredential;
+use App\Models\KnownFace;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,16 +54,26 @@ class AuthController extends Controller
         }
 
         $defaultCreated = $this->ensureDefaultOwnerExists();
+        $hasPasskey = BiometricCredential::exists();
+        $hasOwnerFace = KnownFace::where('is_owner_login', true)->exists();
+        $biometricOnly = BiometricAuthController::isBiometricOnlyActive();
 
         return view('auth.login', [
             'defaultCreated' => $defaultCreated,
             'defaultEmail' => env('OWNER_EMAIL', 'owner@myai.local'),
+            'hasPasskey' => $hasPasskey,
+            'hasOwnerFace' => $hasOwnerFace,
+            'biometricOnly' => $biometricOnly,
         ]);
     }
 
     public function login(Request $request): RedirectResponse
     {
         $this->ensureDefaultOwnerExists();
+
+        if (BiometricAuthController::isBiometricOnlyActive()) {
+            abort(403, 'Password login is disabled. Unlock Q.U.B.I.T. using your Fingerprint or Face ID.');
+        }
 
         $credentials = $request->validate([
             'email' => ['required', 'email'],

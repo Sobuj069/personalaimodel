@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BiometricAuthController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
@@ -20,6 +21,11 @@ Route::view('/terms', 'legal', ['page' => 'terms'])->name('legal.terms');
 Route::view('/data-deletion', 'legal', ['page' => 'data-deletion'])->name('legal.dataDeletion');
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::middleware('throttle:12,1')->group(function () {
+    Route::post('/auth/biometric/passkey/options', [BiometricAuthController::class, 'loginPasskeyOptions'])->name('biometric.login.passkey.options');
+    Route::post('/auth/biometric/passkey/verify', [BiometricAuthController::class, 'loginPasskeyVerify'])->name('biometric.login.passkey.verify');
+    Route::post('/auth/biometric/face/verify', [BiometricAuthController::class, 'loginFaceVerify'])->name('biometric.login.face.verify');
+});
 Route::post('/telegram/webhook', [TelegramWebhookController::class, 'handle'])->name('telegram.webhook');
 Route::get('/cron/run', [IntegrationController::class, 'cronRun'])->name('cron.run');
 Route::get('/api/antigravity/plans', [IntegrationController::class, 'antigravityPlans'])->name('api.antigravity.plans');
@@ -107,6 +113,15 @@ Route::middleware('auth')->group(function () {
     // Settings & Integrations
     Route::post('/api/settings', [IntegrationController::class, 'saveSettings'])->name('api.settings.save');
     Route::post('/api/antigravity/toggle', [IntegrationController::class, 'toggleAntigravityRunner'])->name('api.antigravity.toggle');
+
+    // Biometric-Only Lock (Fingerprint / Device Face ID / Camera Face ID Enrollment)
+    Route::get('/api/biometric/status', [BiometricAuthController::class, 'status'])->name('api.biometric.status');
+    Route::post('/api/biometric/passkey/register/options', [BiometricAuthController::class, 'registerPasskeyOptions'])->name('api.biometric.passkey.options');
+    Route::post('/api/biometric/passkey/register/verify', [BiometricAuthController::class, 'registerPasskeyVerify'])->name('api.biometric.passkey.verify');
+    Route::delete('/api/biometric/passkey/{credential}', [BiometricAuthController::class, 'deletePasskey'])->name('api.biometric.passkey.delete');
+    Route::post('/api/biometric/face/enroll', [BiometricAuthController::class, 'enrollOwnerFace'])->name('api.biometric.face.enroll');
+    Route::delete('/api/biometric/face/{face}', [BiometricAuthController::class, 'deleteOwnerFace'])->name('api.biometric.face.delete');
+    Route::post('/api/biometric/toggle-only', [BiometricAuthController::class, 'toggleBiometricOnly'])->name('api.biometric.toggleOnly');
     Route::post('/api/integrations/telegram/test', [IntegrationController::class, 'testTelegram'])->name('api.telegram.test');
     Route::post('/api/integrations/telegram/detect-chat', [IntegrationController::class, 'detectTelegramChatId'])->name('api.telegram.detect');
     Route::get('/integrations/google/connect', [IntegrationController::class, 'googleRedirect'])->name('google.connect');

@@ -1535,6 +1535,83 @@
                 </div>
 
                 <div class="flex-1 overflow-y-auto p-5 space-y-5 max-w-4xl">
+                    <!-- Biometric-Only Lock (Fingerprint & Face ID) -->
+                    <div class="settings-card p-5 space-y-4 border-indigo-200 bg-gradient-to-br from-white to-indigo-50/40">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#ececf2] pb-3">
+                            <div>
+                                <div class="text-sm font-bold text-[#1d1d1f]">🔐 Biometric-Only Lock (Fingerprint &amp; Face ID)</div>
+                                <p class="text-[11px] text-[#5f6368] mt-0.5">একবার Fingerprint / Face ID এনরোল করলেই Password Login অটোমেটিক বন্ধ হয়ে যাবে — শুধু আপনার ফিঙ্গারপ্রিন্ট বা ফেস দিয়েই আনলক হবে।</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span id="bio-lock-badge" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                                    CHECKING...
+                                </span>
+                                <button type="button" id="bio-toggle-btn" onclick="toggleBiometricOnlyMode()" class="hidden text-xs px-3 py-1.5 rounded-lg border border-[#dadce0] bg-white hover:bg-[#f2f4f7] text-[#1d1d1f] font-semibold">
+                                    Toggle Lock
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                            <!-- Hardware Fingerprint / iPhone Face ID / Windows Hello -->
+                            <div class="p-3.5 rounded-xl bg-white border border-[#e5e5ea] space-y-2.5">
+                                <div class="text-xs font-bold text-[#1d1d1f]">👆 Device Fingerprint / Face ID (WebAuthn)</div>
+                                <p class="text-[11px] text-[#6e6e73] leading-relaxed">
+                                    Android Fingerprint, iPhone Face ID / Touch ID অথবা PC Windows Hello দিয়ে ১-ট্যাপ সিকিউর আনলক।
+                                </p>
+                                <input id="bio-device-name" type="text" placeholder="Device name (optional, e.g. My Phone)" class="w-full px-3 py-1.5 native-input text-xs">
+                                <button type="button" id="bio-reg-passkey-btn" onclick="registerThisDevicePasskey()" class="w-full px-3.5 py-2 settings-btn-primary text-xs">
+                                    👆 Register This Device Fingerprint / Face ID
+                                </button>
+                            </div>
+
+                            <!-- Camera Face ID -->
+                            <div class="p-3.5 rounded-xl bg-white border border-[#e5e5ea] space-y-2.5">
+                                <div class="text-xs font-bold text-[#1d1d1f]">📸 Camera Face ID (Live Webcam / Photo)</div>
+                                <p class="text-[11px] text-[#6e6e73] leading-relaxed">
+                                    যেকোনো ক্যামেরা-যুক্ত ফোন বা ল্যাপটপ থেকে আপনার মুখ স্ক্যান করে আনলক করুন।
+                                </p>
+                                <div class="flex flex-wrap gap-2">
+                                    <button type="button" id="bio-start-cam-btn" onclick="startOwnerFaceWebcam()" class="flex-1 px-3 py-2 rounded-lg bg-[#1d1d1f] hover:bg-[#333336] text-white text-xs font-semibold">
+                                        📸 Live Webcam Enroll
+                                    </button>
+                                    <label class="px-3 py-2 rounded-lg border border-[#dadce0] bg-[#f8f9fa] hover:bg-[#eceef1] text-[#1d1d1f] text-xs font-semibold cursor-pointer text-center">
+                                        📁 From Photo
+                                        <input id="bio-face-file-input" type="file" accept="image/*" class="hidden" onchange="enrollOwnerFaceFromPhoto(this)">
+                                    </label>
+                                </div>
+                                <div id="bio-enroll-status" class="text-[11px] text-[#5f6368] min-h-[16px]"></div>
+                            </div>
+                        </div>
+
+                        <!-- Inline Live Webcam Capture Area -->
+                        <div id="bio-cam-wrap" class="hidden p-3.5 rounded-xl bg-[#111214] border border-[#2c2c2e] space-y-2.5">
+                            <div class="relative w-full max-w-sm mx-auto aspect-video rounded-lg overflow-hidden bg-black border border-indigo-400/40">
+                                <video id="bio-cam-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                            </div>
+                            <div class="flex items-center justify-center gap-2">
+                                <button type="button" id="bio-capture-btn" onclick="captureOwnerFaceWebcam()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+                                    ✓ Capture &amp; Save My Face ID
+                                </button>
+                                <button type="button" onclick="stopOwnerFaceWebcam()" class="px-3.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Enrolled Credentials Lists -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
+                            <div>
+                                <div class="text-[11px] font-bold text-[#6e6e73] uppercase tracking-wider mb-1.5">Registered Fingerprints / Devices</div>
+                                <div id="bio-passkeys-list" class="space-y-1.5 text-xs text-[#6e6e73]">Loading...</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] font-bold text-[#6e6e73] uppercase tracking-wider mb-1.5">Registered Owner Camera Face IDs</div>
+                                <div id="bio-faces-list" class="space-y-1.5 text-xs text-[#6e6e73]">Loading...</div>
+                            </div>
+                        </div>
+                    </div>
+
                     <form id="settings-form" class="space-y-5">
                         <div class="settings-card p-5 space-y-4">
                             <div class="text-sm font-bold text-[#1d1d1f] border-b border-[#f0f0f5] pb-2">🤖 Q.U.B.I.T. AI Core &amp; Persona</div>
@@ -2370,6 +2447,9 @@
                 }
                 if (tab === 'analytics' && !window._analyticsLoaded) {
                     loadSocialAnalytics();
+                }
+                if (tab === 'settings' && typeof loadBiometricStatus === 'function') {
+                    loadBiometricStatus();
                 }
             });
         });
@@ -4123,6 +4203,306 @@
             const res = await api('/account/update', { method: 'POST', body: Object.fromEntries(fd.entries()) });
             showToast(res.message || (res.ok ? 'Operator credentials updated!' : 'Update failed'), res.ok ? 'success' : 'error');
         });
+
+        // ============================================================
+        // BIOMETRIC-ONLY LOCK (WEBAUTHN FINGERPRINT + CAMERA FACE ID)
+        // ============================================================
+        let bioState = { biometric_only_login: false, has_biometrics: false, passkeys: [], owner_faces: [] };
+        let bioCamStream = null;
+
+        function bioBase64UrlToUint8Array(base64url) {
+            const pad = '='.repeat((4 - (base64url.length % 4)) % 4);
+            const base64 = (base64url + pad).replace(/-/g, '+').replace(/_/g, '/');
+            const raw = atob(base64);
+            const arr = new Uint8Array(raw.length);
+            for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+            return arr;
+        }
+
+        function bioArrayBufferToBase64Url(buf) {
+            const bytes = new Uint8Array(buf);
+            let bin = '';
+            for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+            return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        async function loadBiometricStatus() {
+            const res = await api('/api/biometric/status');
+            if (!res.ok) return;
+            bioState = res;
+            renderBiometricStatus();
+        }
+
+        function renderBiometricStatus() {
+            const badge = document.getElementById('bio-lock-badge');
+            const toggleBtn = document.getElementById('bio-toggle-btn');
+            const pkList = document.getElementById('bio-passkeys-list');
+            const faceList = document.getElementById('bio-faces-list');
+
+            if (badge) {
+                if (bioState.biometric_only_login) {
+                    badge.textContent = '🔒 BIOMETRIC-ONLY ACTIVE';
+                    badge.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+                } else if (bioState.has_biometrics) {
+                    badge.textContent = '🔓 PASSWORD FALLBACK ON';
+                    badge.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+                } else {
+                    badge.textContent = 'NOT ENROLLED YET';
+                    badge.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 border border-gray-200';
+                }
+            }
+
+            if (toggleBtn) {
+                if (bioState.has_biometrics) {
+                    toggleBtn.classList.remove('hidden');
+                    toggleBtn.textContent = bioState.biometric_only_login ? 'Allow Password Fallback' : 'Lock to Biometric-Only';
+                } else {
+                    toggleBtn.classList.add('hidden');
+                }
+            }
+
+            if (pkList) {
+                const pks = bioState.passkeys || [];
+                pkList.innerHTML = pks.length
+                    ? pks.map(p => `
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-[#e5e5ea]">
+                            <div class="min-w-0">
+                                <div class="font-semibold text-[#1d1d1f] truncate">👆 ${esc(p.device_name || 'Trusted Device')}</div>
+                                <div class="text-[10px] text-[#86868b]">${p.last_used_at ? 'Last used: ' + esc(String(p.last_used_at).slice(0, 16).replace('T', ' ')) : 'Ready to unlock'}</div>
+                            </div>
+                            <button type="button" onclick="deleteBiometricPasskey(${p.id})" class="text-[11px] px-2 py-1 rounded-md hover:bg-rose-50 text-gray-400 hover:text-rose-600 shrink-0" title="Remove">✕</button>
+                        </div>
+                    `).join('')
+                    : `<div class="px-3 py-2.5 rounded-lg border border-dashed border-[#d2d2d7] bg-white/60 text-[11px] text-[#86868b]">No device fingerprint registered yet.</div>`;
+            }
+
+            if (faceList) {
+                const faces = bioState.owner_faces || [];
+                faceList.innerHTML = faces.length
+                    ? faces.map(f => `
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-[#e5e5ea]">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                ${f.avatar_base64
+                                    ? `<img src="${esc(f.avatar_base64)}" alt="${esc(f.name)}" class="w-8 h-8 rounded-full object-cover border border-indigo-400 shrink-0">`
+                                    : `<span class="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center text-sm shrink-0">👤</span>`}
+                                <div class="min-w-0">
+                                    <div class="font-semibold text-[#1d1d1f] truncate">${esc(f.name || 'Owner')}</div>
+                                    <div class="text-[10px] text-[#86868b]">${f.last_seen_at ? 'Last unlocked: ' + esc(String(f.last_seen_at).slice(0, 16).replace('T', ' ')) : 'Owner Camera Face ID'}</div>
+                                </div>
+                            </div>
+                            <button type="button" onclick="deleteBiometricOwnerFace(${f.id})" class="text-[11px] px-2 py-1 rounded-md hover:bg-rose-50 text-gray-400 hover:text-rose-600 shrink-0" title="Remove">✕</button>
+                        </div>
+                    `).join('')
+                    : `<div class="px-3 py-2.5 rounded-lg border border-dashed border-[#d2d2d7] bg-white/60 text-[11px] text-[#86868b]">No Owner Camera Face ID enrolled yet.</div>`;
+            }
+        }
+
+        async function registerThisDevicePasskey() {
+            const btn = document.getElementById('bio-reg-passkey-btn');
+            if (!window.PublicKeyCredential || !navigator.credentials?.create) {
+                showToast('এই ব্রাউজারে WebAuthn সাপোর্ট নেই — HTTPS লিংকে (যেমন qubitai.smcloudit.top) Chrome/Safari ব্যবহার করুন।', 'error');
+                return;
+            }
+            if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                showToast('ফোন থেকে Fingerprint রেজিস্টার করতে অবশ্যই HTTPS লিংক (https://qubitai.smcloudit.top) দিয়ে ঢুকতে হবে।', 'error');
+                return;
+            }
+            const origText = btn?.textContent || '';
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ Waiting for Fingerprint / Face ID...'; }
+
+            try {
+                const optRes = await api('/api/biometric/passkey/register/options', { method: 'POST' });
+                if (!optRes.ok || !optRes.publicKey) {
+                    throw new Error(optRes.error || 'Could not start biometric registration');
+                }
+                const pk = optRes.publicKey;
+                pk.challenge = bioBase64UrlToUint8Array(pk.challenge);
+                pk.user.id = bioBase64UrlToUint8Array(pk.user.id);
+                if (Array.isArray(pk.excludeCredentials)) {
+                    pk.excludeCredentials = pk.excludeCredentials.map(c => ({ ...c, id: bioBase64UrlToUint8Array(c.id) }));
+                }
+
+                const cred = await navigator.credentials.create({ publicKey: pk });
+                if (!cred) throw new Error('Registration cancelled');
+
+                const spki = typeof cred.response.getPublicKey === 'function' ? cred.response.getPublicKey() : null;
+                const deviceName = document.getElementById('bio-device-name')?.value?.trim() || '';
+
+                const verifyRes = await api('/api/biometric/passkey/register/verify', {
+                    method: 'POST',
+                    body: {
+                        device_name: deviceName,
+                        credential_id: cred.id,
+                        client_data_json: bioArrayBufferToBase64Url(cred.response.clientDataJSON),
+                        attestation_object: bioArrayBufferToBase64Url(cred.response.attestationObject),
+                        public_key_spki: spki ? bioArrayBufferToBase64Url(spki) : null,
+                    },
+                });
+
+                if (!verifyRes.ok) {
+                    throw new Error(verifyRes.error || 'Server could not verify biometric credential');
+                }
+
+                if (document.getElementById('bio-device-name')) document.getElementById('bio-device-name').value = '';
+                showToast(verifyRes.message || 'Fingerprint / Face ID enrolled! Password login locked.', 'success');
+                await loadBiometricStatus();
+            } catch (err) {
+                const msg = err?.name === 'NotAllowedError'
+                    ? 'Biometric prompt cancelled or timed out.'
+                    : (err?.name === 'InvalidStateError'
+                        ? 'This device is already registered!'
+                        : (err?.message || 'Biometric registration failed'));
+                showToast(msg, 'error');
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = origText; }
+            }
+        }
+
+        async function deleteBiometricPasskey(id) {
+            const res = await api(`/api/biometric/passkey/${id}`, { method: 'DELETE' });
+            showToast(res.message || (res.ok ? 'Device removed' : res.error), res.ok ? 'info' : 'error');
+            if (res.ok) await loadBiometricStatus();
+        }
+
+        async function deleteBiometricOwnerFace(id) {
+            const res = await api(`/api/biometric/face/${id}`, { method: 'DELETE' });
+            showToast(res.message || (res.ok ? 'Camera Face ID removed' : res.error), res.ok ? 'info' : 'error');
+            if (res.ok) await loadBiometricStatus();
+        }
+
+        async function toggleBiometricOnlyMode() {
+            const nextEnabled = !bioState.biometric_only_login;
+            const res = await api('/api/biometric/toggle-only', {
+                method: 'POST',
+                body: { enabled: nextEnabled },
+            });
+            showToast(res.message || res.error || 'Updated', res.ok ? 'success' : 'error');
+            if (res.ok) await loadBiometricStatus();
+        }
+
+        function cropFaceAvatar(source, box) {
+            try {
+                const pad = Math.round(Math.max(box.width, box.height) * 0.25);
+                const sx = Math.max(0, Math.round(box.x - pad));
+                const sy = Math.max(0, Math.round(box.y - pad));
+                const srcW = source.videoWidth || source.naturalWidth || source.width;
+                const srcH = source.videoHeight || source.naturalHeight || source.height;
+                const sw = Math.min(srcW - sx, Math.round(box.width + pad * 2));
+                const sh = Math.min(srcH - sy, Math.round(box.height + pad * 2));
+                const c = document.createElement('canvas');
+                c.width = 160;
+                c.height = 160;
+                c.getContext('2d').drawImage(source, sx, sy, sw, sh, 0, 0, 160, 160);
+                return c.toDataURL('image/jpeg', 0.8);
+            } catch {
+                return null;
+            }
+        }
+
+        async function startOwnerFaceWebcam() {
+            const wrap = document.getElementById('bio-cam-wrap');
+            const video = document.getElementById('bio-cam-video');
+            const statusEl = document.getElementById('bio-enroll-status');
+            try {
+                if (statusEl) statusEl.textContent = 'Opening camera & loading Face ID model...';
+                bioCamStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+                    audio: false,
+                });
+                video.srcObject = bioCamStream;
+                await video.play();
+                wrap.classList.remove('hidden');
+                const ok = await ensureFaceApiModels();
+                if (statusEl) statusEl.textContent = ok ? 'Look straight at camera and click Capture & Save.' : 'Failed to load face models.';
+            } catch (err) {
+                if (statusEl) statusEl.textContent = 'Camera blocked or unavailable (HTTPS required on mobile).';
+                showToast('Camera access denied or unavailable.', 'error');
+            }
+        }
+
+        function stopOwnerFaceWebcam() {
+            if (bioCamStream) {
+                bioCamStream.getTracks().forEach(t => t.stop());
+                bioCamStream = null;
+            }
+            const video = document.getElementById('bio-cam-video');
+            if (video) video.srcObject = null;
+            document.getElementById('bio-cam-wrap')?.classList.add('hidden');
+        }
+
+        async function captureOwnerFaceWebcam() {
+            const video = document.getElementById('bio-cam-video');
+            const statusEl = document.getElementById('bio-enroll-status');
+            const btn = document.getElementById('bio-capture-btn');
+            if (!video || !bioCamStream) return;
+
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ Scanning face...'; }
+            try {
+                const ok = await ensureFaceApiModels();
+                if (!ok) throw new Error('Face recognition models could not load');
+                const det = await faceapi
+                    .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 }))
+                    .withFaceLandmarks(true)
+                    .withFaceDescriptor();
+                if (!det) {
+                    throw new Error('No clear face detected — look straight into good light and try again.');
+                }
+                const avatar = cropFaceAvatar(video, det.detection.box);
+                const res = await api('/api/biometric/face/enroll', {
+                    method: 'POST',
+                    body: {
+                        descriptor: Array.from(det.descriptor),
+                        avatar_base64: avatar,
+                    },
+                });
+                if (!res.ok) throw new Error(res.error || 'Could not save Face ID');
+                stopOwnerFaceWebcam();
+                if (statusEl) statusEl.textContent = '✓ Camera Face ID saved! Password login locked.';
+                showToast(res.message || 'Camera Face ID enrolled!', 'success');
+                await loadBiometricStatus();
+            } catch (err) {
+                if (statusEl) statusEl.textContent = err.message || 'Face capture failed';
+                showToast(err.message || 'Face capture failed', 'error');
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = '✓ Capture & Save My Face ID'; }
+            }
+        }
+
+        async function enrollOwnerFaceFromPhoto(input) {
+            const file = input?.files?.[0];
+            if (!file) return;
+            const statusEl = document.getElementById('bio-enroll-status');
+            try {
+                if (statusEl) statusEl.textContent = 'Loading Face ID engine & analyzing photo...';
+                const ok = await ensureFaceApiModels();
+                if (!ok) throw new Error('Face recognition models could not load');
+                const img = await faceapi.bufferToImage(file);
+                const det = await faceapi
+                    .detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.45 }))
+                    .withFaceLandmarks(true)
+                    .withFaceDescriptor();
+                if (!det) {
+                    throw new Error('No clear face found in that photo. Use a clear front-facing photo.');
+                }
+                const avatar = cropFaceAvatar(img, det.detection.box);
+                const res = await api('/api/biometric/face/enroll', {
+                    method: 'POST',
+                    body: {
+                        descriptor: Array.from(det.descriptor),
+                        avatar_base64: avatar,
+                    },
+                });
+                if (!res.ok) throw new Error(res.error || 'Could not save Face ID');
+                if (statusEl) statusEl.textContent = '✓ Photo Face ID saved! Password login locked.';
+                showToast(res.message || 'Owner Face ID enrolled from photo!', 'success');
+                await loadBiometricStatus();
+            } catch (err) {
+                if (statusEl) statusEl.textContent = err.message || 'Photo enrollment failed';
+                showToast(err.message || 'Photo enrollment failed', 'error');
+            } finally {
+                input.value = '';
+            }
+        }
 
         loadState();
         setInterval(loadState, 20000);

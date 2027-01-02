@@ -10,6 +10,7 @@ class KnownFace extends Model
         'name',
         'relation',
         'notes',
+        'is_owner_login',
         'descriptor',
         'avatar_base64',
         'last_seen_at',
@@ -18,6 +19,7 @@ class KnownFace extends Model
     protected function casts(): array
     {
         return [
+            'is_owner_login' => 'boolean',
             'descriptor' => 'array',
             'last_seen_at' => 'datetime',
         ];
