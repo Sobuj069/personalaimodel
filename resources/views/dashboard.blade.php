@@ -542,6 +542,266 @@
             color: #111827 !important;
             font-weight: 600;
         }
+
+        /* =====================================================================
+           CLASSY OBSIDIAN DARK MODE (Toggleable via 🌙 Dark / ☀️ Light button)
+           Works across ALL tabs, bordered tables, KPI cards, charts & modals!
+           ===================================================================== */
+        body.native-shell.qubit-dark {
+            background: #0b1120 !important;
+            color: #e2e8f0 !important;
+        }
+        body.native-shell.qubit-dark #qubit-top-header {
+            background: #0f172a !important;
+            border-bottom-color: #1e293b !important;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+        }
+        body.native-shell.qubit-dark #qubit-top-header .gold-text-grad {
+            -webkit-text-fill-color: #f8fafc !important;
+            color: #f8fafc !important;
+        }
+        body.native-shell.qubit-dark #qubit-top-header .header-subline { color: #94a3b8 !important; }
+        body.native-shell.qubit-dark #qubit-top-header #sidebar-model { color: #60a5fa !important; }
+        body.native-shell.qubit-dark #qubit-top-header .header-status-pill {
+            background: #1e293b !important;
+            border-color: #334155 !important;
+            color: #cbd5e1 !important;
+        }
+        body.native-shell.qubit-dark #qubit-top-header .header-status-pill .pill-label { color: #94a3b8 !important; }
+        body.native-shell.qubit-dark #qubit-top-header .header-ctrl-btn {
+            background: #1e293b !important;
+            border-color: #334155 !important;
+            color: #e2e8f0 !important;
+        }
+        body.native-shell.qubit-dark #qubit-top-header .header-ctrl-btn:hover {
+            background: #334155 !important;
+            color: #ffffff !important;
+        }
+        body.native-shell.qubit-dark #qubit-top-header .header-clock-wrap { border-left-color: #334155 !important; }
+        body.native-shell.qubit-dark #qubit-top-header #hud-time { color: #f8fafc !important; }
+        body.native-shell.qubit-dark #qubit-top-header #hud-date { color: #94a3b8 !important; }
+        body.native-shell.qubit-dark #qubit-top-header .header-exit-btn {
+            background: rgba(127, 29, 29, 0.35) !important;
+            border-color: rgba(248, 113, 113, 0.45) !important;
+            color: #fca5a5 !important;
+        }
+
+        body.native-shell.qubit-dark #qubit-left-sidebar {
+            background: #0f172a !important;
+            border-color: #1e293b !important;
+        }
+        body.native-shell.qubit-dark #qubit-left-sidebar .sidebar-section-title { color: #64748b !important; }
+        body.native-shell.qubit-dark #qubit-left-sidebar .nav-btn { color: #cbd5e1 !important; }
+        body.native-shell.qubit-dark #qubit-left-sidebar .nav-btn:hover {
+            background: #1e293b !important;
+            color: #ffffff !important;
+        }
+        body.native-shell.qubit-dark #qubit-left-sidebar .nav-btn.active {
+            background: rgba(59, 130, 246, 0.18) !important;
+            color: #93c5fd !important;
+        }
+        body.native-shell.qubit-dark #qubit-left-sidebar .nav-badge {
+            background: #1e293b !important;
+            border-color: #475569 !important;
+            color: #e2e8f0 !important;
+        }
+        body.native-shell.qubit-dark #qubit-left-sidebar .sidebar-footer {
+            background: #0b1120 !important;
+            border-top-color: #1e293b !important;
+            color: #94a3b8 !important;
+        }
+        body.native-shell.qubit-dark #qubit-left-sidebar .sidebar-footer #stat-approvals,
+        body.native-shell.qubit-dark #qubit-left-sidebar .sidebar-footer #stat-completed {
+            color: #f8fafc !important;
+        }
+
+        /* Dark Mode Surfaces across all Native App Tabs */
+        body.native-shell.qubit-dark .native-app,
+        body.native-shell.qubit-dark .native-app ::-webkit-scrollbar-track {
+            background: #0b1120 !important;
+            color: #e2e8f0 !important;
+        }
+        body.native-shell.qubit-dark .native-app ::-webkit-scrollbar-thumb {
+            background: #334155 !important;
+        }
+        body.native-shell.qubit-dark .native-app .bg-white,
+        body.native-shell.qubit-dark .settings-card,
+        body.native-shell.qubit-dark .jira-card,
+        body.native-shell.qubit-dark .yt-light-card,
+        body.native-shell.qubit-dark .notion-card,
+        body.native-shell.qubit-dark .q-kpi-card,
+        body.native-shell.qubit-dark .q-chart-card,
+        body.native-shell.qubit-dark #tab-analytics .yt-card,
+        body.native-shell.qubit-dark #tab-analytics .fb-card,
+        body.native-shell.qubit-dark #tab-analytics .fb-kpi,
+        body.native-shell.qubit-dark #tab-analytics .studio-bar,
+        body.native-shell.qubit-dark #morning-briefing-modal > div {
+            background: #111827 !important;
+            background-image: none !important;
+            border-color: #283548 !important;
+            color: #e2e8f0 !important;
+        }
+        body.native-shell.qubit-dark .native-app .bg-\[\#f4f5f7\],
+        body.native-shell.qubit-dark .native-app .bg-\[\#f5f5f7\],
+        body.native-shell.qubit-dark .native-app .bg-\[\#f6f8fc\],
+        body.native-shell.qubit-dark .native-app .bg-\[\#f8f9fa\],
+        body.native-shell.qubit-dark .native-app .bg-\[\#f9f9f9\],
+        body.native-shell.qubit-dark .native-app .bg-\[\#f0f2f5\],
+        body.native-shell.qubit-dark .native-app .bg-\[\#fafafa\],
+        body.native-shell.qubit-dark .native-app .bg-\[\#fbfbfa\],
+        body.native-shell.qubit-dark .native-app .bg-\[\#fafbfc\],
+        body.native-shell.qubit-dark #tab-analytics.app-social-light .analytics-scroll-body,
+        body.native-shell.qubit-dark #tab-analytics .yt-surface,
+        body.native-shell.qubit-dark #tab-analytics .fb-surface {
+            background: #0b1120 !important;
+        }
+        body.native-shell.qubit-dark .native-app .gmail-search,
+        body.native-shell.qubit-dark .native-app .bg-\[\#f1f1ef\],
+        body.native-shell.qubit-dark .native-app .bg-\[\#f2f2f7\],
+        body.native-shell.qubit-dark .native-app .bg-\[\#f2f4f7\],
+        body.native-shell.qubit-dark .native-app .bg-\[\#f3f4f6\],
+        body.native-shell.qubit-dark .native-app .bg-\[\#f7f6f3\] {
+            background: #1e293b !important;
+            border-color: #334155 !important;
+            color: #e2e8f0 !important;
+        }
+        body.native-shell.qubit-dark .native-app .gmail-btn-ghost,
+        body.native-shell.qubit-dark .native-app .gcal-create-btn,
+        body.native-shell.qubit-dark #tab-analytics .studio-pill {
+            background: #1e293b !important;
+            border-color: #334155 !important;
+            color: #e2e8f0 !important;
+        }
+        body.native-shell.qubit-dark .native-app .border-\[\#e5e5ea\],
+        body.native-shell.qubit-dark .native-app .border-\[\#e5e7eb\],
+        body.native-shell.qubit-dark .native-app .border-\[\#dfe1e6\],
+        body.native-shell.qubit-dark .native-app .border-\[\#dadce0\],
+        body.native-shell.qubit-dark .native-app .border-\[\#cbd5e1\],
+        body.native-shell.qubit-dark .native-app .border-\[\#e1e3e1\],
+        body.native-shell.qubit-dark .native-app .border-\[\#e9e9e7\],
+        body.native-shell.qubit-dark .native-app .border-\[\#eeeeee\],
+        body.native-shell.qubit-dark .native-app .border-\[\#e5e5e5\],
+        body.native-shell.qubit-dark .native-app .border-\[\#eceff1\],
+        body.native-shell.qubit-dark .native-app .border-\[\#ececf2\],
+        body.native-shell.qubit-dark .native-app .border-\[\#f0f0f5\] {
+            border-color: #283548 !important;
+        }
+
+        /* Dark Mode Text High Contrast */
+        body.native-shell.qubit-dark .native-app .text-\[\#0f172a\],
+        body.native-shell.qubit-dark .native-app .text-\[\#111827\],
+        body.native-shell.qubit-dark .native-app .text-\[\#1d1d1f\],
+        body.native-shell.qubit-dark .native-app .text-\[\#172b4d\],
+        body.native-shell.qubit-dark .native-app .text-\[\#202124\],
+        body.native-shell.qubit-dark .native-app .text-\[\#202020\],
+        body.native-shell.qubit-dark .native-app .text-\[\#37352f\],
+        body.native-shell.qubit-dark .native-app .text-\[\#0f0f0f\],
+        body.native-shell.qubit-dark #morning-briefing-modal .text-\[\#111827\],
+        body.native-shell.qubit-dark #morning-briefing-modal .text-\[\#1d1d1f\],
+        body.native-shell.qubit-dark #tab-analytics.app-social-light .text-white {
+            color: #f1f5f9 !important;
+        }
+        body.native-shell.qubit-dark .native-app .text-\[\#334155\],
+        body.native-shell.qubit-dark .native-app .text-\[\#3c4043\],
+        body.native-shell.qubit-dark .native-app .text-\[\#42526e\],
+        body.native-shell.qubit-dark .native-app .text-\[\#444746\],
+        body.native-shell.qubit-dark .native-app .text-\[\#475569\],
+        body.native-shell.qubit-dark .native-app .text-\[\#515154\],
+        body.native-shell.qubit-dark .native-app .text-\[\#55534e\],
+        body.native-shell.qubit-dark .native-app .text-\[\#5e6c84\],
+        body.native-shell.qubit-dark .native-app .text-\[\#5f6368\],
+        body.native-shell.qubit-dark .native-app .text-\[\#606060\],
+        body.native-shell.qubit-dark .native-app .text-\[\#64748b\],
+        body.native-shell.qubit-dark .native-app .text-\[\#666666\],
+        body.native-shell.qubit-dark .native-app .text-\[\#6e6e73\],
+        body.native-shell.qubit-dark .native-app .text-\[\#787774\],
+        body.native-shell.qubit-dark #tab-analytics.app-social-light .text-white\/90,
+        body.native-shell.qubit-dark #tab-analytics.app-social-light .text-white\/85,
+        body.native-shell.qubit-dark #tab-analytics.app-social-light .text-white\/80,
+        body.native-shell.qubit-dark #tab-analytics.app-social-light .text-white\/70,
+        body.native-shell.qubit-dark #tab-analytics.app-social-light .text-white\/60 {
+            color: #94a3b8 !important;
+        }
+        body.native-shell.qubit-dark #tab-analytics.app-social-light .bg-\[\#161616\],
+        body.native-shell.qubit-dark #tab-analytics.app-social-light .bg-\[\#181818\],
+        body.native-shell.qubit-dark #tab-analytics.app-social-light .bg-\[\#1c1c1c\],
+        body.native-shell.qubit-dark #tab-analytics.app-social-light .bg-\[\#1c1e21\],
+        body.native-shell.qubit-dark #tab-analytics.app-social-light .bg-\[\#242526\],
+        body.native-shell.qubit-dark #tab-analytics.app-social-light .bg-\[\#212121\] {
+            background: #1e293b !important;
+            border-color: #334155 !important;
+        }
+        body.native-shell.qubit-dark #tab-analytics.app-social-light .yt-metric-card {
+            background: #1e293b !important;
+            border-color: #334155 !important;
+        }
+        body.native-shell.qubit-dark #tab-analytics.app-social-light .yt-metric-card.active {
+            background: #0f172a !important;
+        }
+
+        /* Dark Mode Crisp Bordered Tables */
+        body.native-shell.qubit-dark .q-table-wrap,
+        body.qubit-dark #morning-briefing-modal .q-table-wrap {
+            background: #111827 !important;
+            border-color: #334155 !important;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35) !important;
+        }
+        body.native-shell.qubit-dark .q-table,
+        body.qubit-dark #morning-briefing-modal .q-table {
+            color: #e2e8f0 !important;
+        }
+        body.native-shell.qubit-dark .q-table thead th,
+        body.qubit-dark #morning-briefing-modal .q-table thead th {
+            background: linear-gradient(180deg, #1e293b 0%, #172033 100%) !important;
+            color: #cbd5e1 !important;
+            border-bottom-color: #334155 !important;
+            border-right-color: #283548 !important;
+        }
+        body.native-shell.qubit-dark .q-table tbody td,
+        body.qubit-dark #morning-briefing-modal .q-table tbody td {
+            border-bottom-color: #1e293b !important;
+            border-right-color: #1e293b !important;
+        }
+        body.native-shell.qubit-dark .q-table tbody tr:nth-child(even) { background-color: #0f172a !important; }
+        body.native-shell.qubit-dark .q-table tbody tr.q-row-data:hover { background-color: #1e293b !important; }
+        body.native-shell.qubit-dark .q-table tbody tr.q-row-expand td { background-color: #0b1120 !important; }
+        body.qubit-dark #morning-briefing-modal .bg-\[\#f8f9fa\] {
+            background: #0f172a !important;
+            border-color: #334155 !important;
+        }
+        body.qubit-dark #morning-briefing-modal #mb-summary-text { color: #cbd5e1 !important; }
+
+        /* Dark Mode Inputs & Selects */
+        body.native-shell.qubit-dark .native-input,
+        body.native-shell.qubit-dark .native-app select,
+        body.native-shell.qubit-dark .native-app input:not([type="checkbox"]):not([type="file"]),
+        body.native-shell.qubit-dark .native-app textarea {
+            background: #0b1120 !important;
+            border-color: #334155 !important;
+            color: #f8fafc !important;
+        }
+        body.native-shell.qubit-dark .native-input::placeholder,
+        body.native-shell.qubit-dark .native-app input::placeholder,
+        body.native-shell.qubit-dark .native-app textarea::placeholder {
+            color: #64748b !important;
+        }
+        body.native-shell.qubit-dark .native-app .bg-emerald-50\/40 {
+            background: rgba(6, 78, 59, 0.25) !important;
+            border-color: rgba(16, 185, 129, 0.4) !important;
+        }
+        body.native-shell.qubit-dark .native-app .text-emerald-800,
+        body.native-shell.qubit-dark .native-app .text-emerald-900\/75 {
+            color: #6ee7b7 !important;
+        }
+        body.native-shell.qubit-dark .native-app code {
+            background: #0b1120 !important;
+            border-color: #334155 !important;
+            color: #93c5fd !important;
+        }
+        body.native-shell.qubit-dark .native-app .bg-blue-50\/30,
+        body.native-shell.qubit-dark .native-app .bg-amber-50\/40 {
+            background: rgba(30, 58, 138, 0.22) !important;
+        }
     </style>
 </head>
 <body class="h-dvh-app overflow-hidden flex flex-col select-none md:select-auto relative">
@@ -608,6 +868,11 @@
                 class="header-ctrl-btn talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#f5d061]/60 bg-[#f5d061]/15 text-[#ffe594] hover:bg-[#f5d061]/30 transition flex items-center gap-1.5">
                 <span>📱</span>
                 <span class="hidden sm:inline">INSTALL APP</span>
+            </button>
+            <button id="theme-toggle-btn" type="button" onclick="toggleUiTheme()" title="Switch between Dark Mode and Light Mode"
+                class="header-ctrl-btn talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#d4af37]/40 bg-[#d4af37]/10 text-[#ffe28a] hover:bg-[#d4af37]/25 transition flex items-center gap-1.5">
+                <span id="theme-toggle-icon">🌙</span>
+                <span class="hidden sm:inline" id="theme-toggle-label">DARK</span>
             </button>
             <button id="voice-toggle-btn" onclick="toggleVoiceReply()" title="Toggle QUBIT Voice Reply"
                 class="header-ctrl-btn text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#d4af37]/40 bg-[#d4af37]/10 text-[#ffe28a] hover:bg-[#d4af37]/25 transition flex items-center gap-1.5">
@@ -2839,6 +3104,28 @@
             if (!window.Chart) return;
             const canvas = document.getElementById(canvasId);
             if (!canvas) return;
+            const isDark = document.body.classList.contains('qubit-dark');
+            Chart.defaults.color = isDark ? '#94a3b8' : '#475569';
+            Chart.defaults.borderColor = isDark ? '#1e293b' : '#e2e8f0';
+            if (config?.data?.datasets && config.type === 'doughnut') {
+                config.data.datasets.forEach(ds => {
+                    ds.borderColor = isDark ? '#111827' : '#ffffff';
+                });
+            }
+            if (config?.options?.scales) {
+                Object.values(config.options.scales).forEach(s => {
+                    if (s.grid && s.grid.display !== false) {
+                        s.grid.color = isDark ? '#1e293b' : '#e2e8f0';
+                    }
+                    s.ticks = { ...(s.ticks || {}), color: isDark ? '#94a3b8' : '#475569' };
+                });
+            }
+            if (config?.options?.plugins?.legend) {
+                config.options.plugins.legend.labels = {
+                    ...(config.options.plugins.legend.labels || {}),
+                    color: isDark ? '#cbd5e1' : '#334155',
+                };
+            }
             if (window._qubitCharts[canvasId]) {
                 try { window._qubitCharts[canvasId].destroy(); } catch (_) {}
             }
@@ -5256,6 +5543,34 @@
         if (AUTO_BRIEFING_DUE) {
             setTimeout(() => triggerAutoMorningBriefing(false), 1200);
         }
+
+        // ============================================================
+        // DARK / LIGHT THEME TOGGLE (Persisted in localStorage)
+        // ============================================================
+        function setUiTheme(mode, notify = false) {
+            const isDark = mode === 'dark';
+            document.body.classList.toggle('qubit-dark', isDark);
+            localStorage.setItem('qubit_ui_theme', isDark ? 'dark' : 'light');
+            const ic = document.getElementById('theme-toggle-icon');
+            const lb = document.getElementById('theme-toggle-label');
+            if (ic) ic.textContent = isDark ? '☀️' : '🌙';
+            if (lb) lb.textContent = isDark ? 'LIGHT' : 'DARK';
+            if (state) {
+                safeRender('devtasks', renderDevTasks);
+                safeRender('tasks', renderTasks);
+                safeRender('memories', renderMemories);
+            }
+            if (notify) {
+                showToast(isDark ? 'Dark Mode ON — eye-friendly workspace active!' : 'Light Mode ON!', 'info');
+            }
+        }
+
+        function toggleUiTheme() {
+            setUiTheme(document.body.classList.contains('qubit-dark') ? 'light' : 'dark', true);
+        }
+
+        // Apply saved theme immediately on load
+        setUiTheme(localStorage.getItem('qubit_ui_theme') || 'light', false);
 
         function updateAgyRunnerButton(enabled) {
             const btn = document.getElementById('agy-runner-btn');
