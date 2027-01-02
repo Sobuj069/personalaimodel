@@ -72,6 +72,7 @@ Route::middleware('auth')->group(function () {
 
     // Daily Morning Briefing
     Route::get('/api/briefing/preview', [IntegrationController::class, 'previewBriefing'])->name('api.briefing.preview');
+    Route::post('/api/briefing/daily-auto', [IntegrationController::class, 'dailyAutoBriefing'])->name('api.briefing.dailyAuto');
     Route::post('/api/briefing/send', [IntegrationController::class, 'sendBriefing'])->name('api.briefing.send');
 
     // Tasks & Notifications

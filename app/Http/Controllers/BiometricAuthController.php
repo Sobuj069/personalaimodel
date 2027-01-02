@@ -328,6 +328,7 @@ class BiometricAuthController extends Controller
 
         Auth::login($credential->user, true);
         $request->session()->regenerate();
+        $request->session()->flash('trigger_morning_briefing', true);
 
         return response()->json([
             'ok' => true,
@@ -382,6 +383,7 @@ class BiometricAuthController extends Controller
 
         Auth::login($owner, true);
         $request->session()->regenerate();
+        $request->session()->flash('trigger_morning_briefing', true);
 
         return response()->json([
             'ok' => true,

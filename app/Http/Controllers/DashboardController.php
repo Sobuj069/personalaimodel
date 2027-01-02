@@ -64,6 +64,8 @@ class DashboardController extends Controller
             'ollamaUrl' => $gemini->getOllamaUrl(),
             'googleMapsConfigured' => $maps->isConfigured(),
             'antigravityRunnerEnabled' => AssistantSetting::getValue('antigravity_runner_enabled', '0') === '1',
+            'autoBriefingOnLogin' => (bool) session('trigger_morning_briefing', false)
+                || (AssistantSetting::getValue('briefing_last_web_shown_date') !== now()->toDateString()),
         ]);
     }
 
@@ -74,41 +76,53 @@ class DashboardController extends Controller
         TelegramService $telegram,
         DevTaskService $devTasks,
     ): JsonResponse {
-        $devCounts = json_decode((string) AssistantSetting::getValue('devtask_tab_counts', '{}'), true) ?: [];
+        try {
+            $devCounts = json_decode((string) AssistantSetting::getValue('devtask_tab_counts', '{}'), true) ?: [];
 
-        return response()->json([
-            'ok' => true,
-            'status' => [
-                'gemini' => $gemini->isConfigured(),
-                'model' => $gemini->getModel(),
-                'model_label' => $gemini->getModelDisplayName(),
-                'google' => $google->isConnected(),
-                'facebook' => $facebook->isConfigured(),
-                'telegram' => $telegram->isConfigured(),
-                'devtask' => $devTasks->isConfigured(),
-                'briefing_enabled' => AssistantSetting::getValue('briefing_enabled', '0') === '1',
-                'briefing_time' => AssistantSetting::getValue('briefing_time', '09:00'),
-                'briefing_last_sent_date' => AssistantSetting::getValue('briefing_last_sent_date'),
-                'antigravity_runner_enabled' => AssistantSetting::getValue('antigravity_runner_enabled', '0') === '1',
-            ],
-            'stats' => [
-                'pending_tasks' => AssistantTask::whereIn('status', ['pending', 'scheduled'])->count(),
-                'awaiting_approval' => AssistantTask::where('status', 'awaiting_approval')->count(),
-                'completed_tasks' => AssistantTask::where('status', 'completed')->count(),
-                'unread_emails' => EmailItem::whereIn('status', ['unread', 'summarized', 'draft_ready'])->count(),
-                'youtube_queue' => YoutubeUpload::whereIn('status', ['draft', 'scheduled'])->count(),
-                'unread_notifications' => AssistantNotification::where('is_read', false)->count(),
-                'devtask_active' => DevTaskItem::whereIn('status', ['pending', 'in_progress', 'on_hold', 'under_review'])->count(),
-                'memories_count' => AssistantMemory::count(),
-            ],
-            'messages' => ChatMessage::where('session_id', 'default')->latest('id')->limit(40)->get()->reverse()->values(),
-            'tasks' => AssistantTask::latest('id')->limit(40)->get(),
-            'emails' => EmailItem::orderByDesc('received_at')->latest('id')->limit(30)->get(),
-            'youtube_uploads' => YoutubeUpload::latest('id')->limit(25)->get(),
-            'dev_tasks' => DevTaskItem::orderByDesc('external_id')->limit(50)->get(),
-            'devtask_counts' => $devCounts,
-            'memories' => AssistantMemory::orderByDesc('is_pinned')->latest('id')->limit(50)->get(),
-            'notifications' => AssistantNotification::latest('id')->limit(30)->get(),
-        ]);
+            $payload = [
+                'ok' => true,
+                'status' => [
+                    'gemini' => $gemini->isConfigured(),
+                    'model' => $gemini->getModel(),
+                    'model_label' => $gemini->getModelDisplayName(),
+                    'google' => $google->isConnected(),
+                    'facebook' => $facebook->isConfigured(),
+                    'telegram' => $telegram->isConfigured(),
+                    'devtask' => $devTasks->isConfigured(),
+                    'briefing_enabled' => AssistantSetting::getValue('briefing_enabled', '0') === '1',
+                    'briefing_time' => AssistantSetting::getValue('briefing_time', '09:00'),
+                    'briefing_last_sent_date' => AssistantSetting::getValue('briefing_last_sent_date'),
+                    'briefing_last_web_shown_date' => AssistantSetting::getValue('briefing_last_web_shown_date'),
+                    'antigravity_runner_enabled' => AssistantSetting::getValue('antigravity_runner_enabled', '0') === '1',
+                ],
+                'stats' => [
+                    'pending_tasks' => AssistantTask::whereIn('status', ['pending', 'scheduled'])->count(),
+                    'awaiting_approval' => AssistantTask::where('status', 'awaiting_approval')->count(),
+                    'completed_tasks' => AssistantTask::where('status', 'completed')->count(),
+                    'unread_emails' => EmailItem::whereIn('status', ['unread', 'summarized', 'draft_ready'])->count(),
+                    'youtube_queue' => YoutubeUpload::whereIn('status', ['draft', 'scheduled'])->count(),
+                    'unread_notifications' => AssistantNotification::where('is_read', false)->count(),
+                    'devtask_active' => DevTaskItem::whereIn('status', ['pending', 'in_progress', 'on_hold', 'under_review'])->count(),
+                    'memories_count' => AssistantMemory::count(),
+                ],
+                'messages' => ChatMessage::where('session_id', 'default')->latest('id')->limit(40)->get()->reverse()->values(),
+                'tasks' => AssistantTask::latest('id')->limit(40)->get(),
+                'emails' => EmailItem::orderByDesc('received_at')->latest('id')->limit(30)->get(),
+                'youtube_uploads' => YoutubeUpload::latest('id')->limit(25)->get(),
+                'dev_tasks' => DevTaskItem::orderByDesc('external_id')->limit(50)->get(),
+                'devtask_counts' => $devCounts,
+                'memories' => AssistantMemory::orderByDesc('is_pinned')->latest('id')->limit(50)->get(),
+                'notifications' => AssistantNotification::latest('id')->limit(30)->get(),
+            ];
+
+            return response()->json($payload, 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'ok' => false,
+                'error' => 'Could not load dashboard state: '.$e->getMessage(),
+            ], 500, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
+        }
     }
 }

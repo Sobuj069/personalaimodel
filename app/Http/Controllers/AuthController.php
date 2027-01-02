@@ -85,6 +85,7 @@ class AuthController extends Controller
 
         if (Auth::attempt(['email' => $email, 'password' => $password], $request->boolean('remember', true))) {
             $request->session()->regenerate();
+            $request->session()->flash('trigger_morning_briefing', true);
 
             return redirect()->intended(route('dashboard'));
         }

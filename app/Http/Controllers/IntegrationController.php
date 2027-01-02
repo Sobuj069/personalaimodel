@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AssistantNotification;
 use App\Models\AssistantSetting;
 use App\Models\AssistantTask;
 use App\Models\SocialMetricSnapshot;
@@ -13,12 +14,13 @@ use App\Services\SocialAnalyticsStoreService;
 use App\Services\TaskRunnerService;
 use App\Services\TelegramService;
 use Carbon\Carbon;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class IntegrationController extends Controller
 {
@@ -114,12 +116,77 @@ class IntegrationController extends Controller
 
     public function previewBriefing(BriefingService $briefing): JsonResponse
     {
-        return response()->json($briefing->build(true));
+        return response()->json($briefing->build(true), 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
+    }
+
+    public function dailyAutoBriefing(Request $request, BriefingService $briefing): JsonResponse
+    {
+        $force = $request->boolean('force', false);
+        $today = now()->toDateString();
+        $lastWebShown = AssistantSetting::getValue('briefing_last_web_shown_date');
+
+        if (! $force && $lastWebShown === $today) {
+            return response()->json([
+                'ok' => true,
+                'should_show' => false,
+                'date' => $today,
+            ]);
+        }
+
+        $data = $briefing->build(false);
+        AssistantSetting::setValue('briefing_last_web_shown_date', $today);
+
+        // Save one Alert Feed entry per day so it's always accessible in Notification Center
+        $alreadyLogged = AssistantNotification::query()
+            ->where('title', 'Q.U.B.I.T. Daily Morning Briefing')
+            ->whereDate('created_at', $today)
+            ->exists();
+
+        if (! $alreadyLogged) {
+            AssistantNotification::create([
+                'title' => 'Q.U.B.I.T. Daily Morning Briefing',
+                'message' => $data['summary_text'],
+                'level' => 'info',
+                'is_read' => false,
+            ]);
+        }
+
+        $events = $data['calendar_events'] ?? [];
+        $counts = $data['counts'] ?? [];
+        $rawOwner = trim((string) AssistantSetting::getValue('owner_name', 'সবুজ'));
+        $owner = ($rawOwner === '' || in_array(strtolower($rawOwner), ['boss', 'owner'], true)) ? 'সবুজ' : $rawOwner;
+
+        $spokenParts = ["আসসালামু আলাইকুম {$owner}! আজকের মর্নিং ব্রিফিং শুরু করছি।"];
+        if (count($events) > 0) {
+            $eventTitles = collect($events)->take(3)->map(function (array $ev): string {
+                $t = trim((string) ($ev['summary'] ?? 'ইভেন্ট'));
+                $when = trim((string) ($ev['start_formatted'] ?? ''));
+
+                return $when !== '' ? "{$t} ({$when})" : $t;
+            })->implode(', ');
+            $spokenParts[] = 'তোমার ক্যালেন্ডারে '.count($events)."টি ইভেন্ট আছে: {$eventTitles}।";
+        } else {
+            $spokenParts[] = 'আজকের ক্যালেন্ডারে নতুন কোনো ইভেন্ট সেট করা নেই।';
+        }
+        $spokenParts[] = sprintf(
+            'অ্যাকটিভ ডেভটাস্ক %dটা, আনরিড ইমেইল %dটা, আর পেন্ডিং টাস্ক %dটা।',
+            (int) ($counts['active_devtasks'] ?? 0),
+            (int) ($counts['unread_emails'] ?? 0),
+            (int) ($counts['pending_tasks'] ?? 0),
+        );
+
+        return response()->json([
+            'ok' => true,
+            'should_show' => true,
+            'date' => $today,
+            'briefing' => $data,
+            'spoken_text' => implode(' ', $spokenParts),
+        ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
     }
 
     public function sendBriefing(BriefingService $briefing): JsonResponse
     {
-        return response()->json($briefing->sendBriefing(true));
+        return response()->json($briefing->sendBriefing(true), 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
     }
 
     public function testTelegram(TelegramService $telegram): JsonResponse
@@ -753,7 +820,7 @@ class IntegrationController extends Controller
         $out = [];
         foreach ($probes as $key => [$url, $params]) {
             try {
-                $r = \Illuminate\Support\Facades\Http::withOptions(['force_ip_resolve' => 'v4'])
+                $r = Http::withOptions(['force_ip_resolve' => 'v4'])
                     ->timeout(12)
                     ->get($url, [...$params, 'access_token' => $token]);
                 $json = $r->json() ?? [];
@@ -773,7 +840,7 @@ class IntegrationController extends Controller
 
         $tokenMeta = null;
         try {
-            $dbg = \Illuminate\Support\Facades\Http::withOptions(['force_ip_resolve' => 'v4'])
+            $dbg = Http::withOptions(['force_ip_resolve' => 'v4'])
                 ->timeout(10)
                 ->get("{$base}/debug_token", [
                     'input_token' => $token,

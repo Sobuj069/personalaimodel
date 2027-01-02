@@ -395,6 +395,8 @@
         body.native-shell[data-active-tab="emails"] #qubit-left-sidebar .nav-btn.active { background: #fce8e6 !important; color: #c5221f !important; }
         body.native-shell[data-active-tab="calendar"] #qubit-left-sidebar .nav-btn.active { background: #e8f0fe !important; color: #1a73e8 !important; }
         body.native-shell[data-active-tab="youtube"] #qubit-left-sidebar .nav-btn.active { background: #fee2e2 !important; color: #cc0000 !important; }
+        body.native-shell[data-active-tab="yt-analytics"] #qubit-left-sidebar .nav-btn.active { background: #fee2e2 !important; color: #cc0000 !important; }
+        body.native-shell[data-active-tab="fb-analytics"] #qubit-left-sidebar .nav-btn.active { background: #e7f3ff !important; color: #1877f2 !important; }
         body.native-shell[data-active-tab="analytics"] #qubit-left-sidebar .nav-btn.active { background: #e7f3ff !important; color: #1877f2 !important; }
         body.native-shell[data-active-tab="devtasks"] #qubit-left-sidebar .nav-btn.active { background: #deebff !important; color: #0052cc !important; }
         body.native-shell[data-active-tab="tasks"] #qubit-left-sidebar .nav-btn.active { background: #fee2e2 !important; color: #dc4c3e !important; }
@@ -540,12 +542,15 @@
                     <span>👁️ QUBIT VISION</span>
                     <span id="badge-vision" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#f5d061]/60 text-[#ffe28a]">0</span>
                 </button>
-                <button data-tab="youtube" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
-                    <span>▶ YOUTUBE UPLINK</span>
-                    <span id="badge-youtube" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-rose-500/20 border border-rose-400/50 text-rose-300">0</span>
+                <button data-tab="yt-analytics" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span>▶ YOUTUBE STUDIO</span>
                 </button>
-                <button data-tab="analytics" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
-                    <span>📊 SOCIAL ANALYTICS</span>
+                <button data-tab="fb-analytics" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span>📘 FACEBOOK META</span>
+                </button>
+                <button data-tab="youtube" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span>⬆ UPLOAD STUDIO</span>
+                    <span id="badge-youtube" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-rose-500/20 border border-rose-400/50 text-rose-300">0</span>
                 </button>
                 <button data-tab="notifications" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span>◎ ALERT FEED</span>
@@ -891,9 +896,13 @@
                     </div>
 
                     <div class="lg:col-span-7 space-y-3">
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="text-sm font-bold text-[#0f0f0f]">Channel Content Queue</div>
-                            <span class="text-xs text-[#606060]">YouTube &amp; Facebook Reels</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="setUploadQueueFilter('all')" data-uq-filter="all" class="uq-filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold border border-[#0f0f0f] bg-[#0f0f0f] text-white">All</button>
+                                <button type="button" onclick="setUploadQueueFilter('youtube')" data-uq-filter="youtube" class="uq-filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold border border-[#e5e5e5] bg-white text-[#cc0000] hover:bg-red-50">▶ YouTube</button>
+                                <button type="button" onclick="setUploadQueueFilter('facebook')" data-uq-filter="facebook" class="uq-filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold border border-[#e5e5e5] bg-white text-[#1877f2] hover:bg-blue-50">f Facebook</button>
+                            </div>
                         </div>
                         <div id="youtube-list" class="space-y-3"></div>
                     </div>
@@ -1841,6 +1850,59 @@
                     </form>
                 </div>
             </section>
+
+            <!-- DAILY AUTO MORNING BRIEFING MODAL (Auto-starts once per day / on every login) -->
+            <div id="morning-briefing-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm items-center justify-center p-4">
+                <div class="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl bg-white border border-[#e5e7eb] shadow-2xl p-5 sm:p-6 space-y-4 text-[#1d1d1f]">
+                    <div class="flex items-start justify-between gap-3 border-b border-[#eceff1] pb-3.5">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 inline-flex items-center justify-center text-xl shrink-0">☀️</span>
+                            <div class="min-w-0">
+                                <h3 class="text-base font-bold text-[#111827] leading-tight">Good Morning — Daily Q.U.B.I.T. Briefing</h3>
+                                <p id="mb-date-label" class="text-xs text-[#6b7280] mt-0.5">{{ now()->format('l, d M Y') }}</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="closeMorningBriefingModal()" class="px-2.5 py-1 rounded-lg bg-[#f3f4f6] hover:bg-[#e5e7eb] text-[#374151] text-xs font-semibold shrink-0">✕</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
+                            <div class="text-[10px] font-semibold uppercase text-blue-700">Calendar</div>
+                            <div id="mb-cnt-cal" class="text-xl font-bold text-blue-900 mt-0.5">0</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
+                            <div class="text-[10px] font-semibold uppercase text-indigo-700">DevTasks</div>
+                            <div id="mb-cnt-dev" class="text-xl font-bold text-indigo-900 mt-0.5">0</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+                            <div class="text-[10px] font-semibold uppercase text-rose-700">Unread Mail</div>
+                            <div id="mb-cnt-mail" class="text-xl font-bold text-rose-900 mt-0.5">0</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                            <div class="text-[10px] font-semibold uppercase text-amber-700">Pending Tasks</div>
+                            <div id="mb-cnt-task" class="text-xl font-bold text-amber-900 mt-0.5">0</div>
+                        </div>
+                    </div>
+
+                    <div id="mb-calendar-wrap" class="space-y-2">
+                        <div class="text-xs font-bold text-[#1a73e8] uppercase tracking-wider">📅 Today &amp; Upcoming Calendar Events</div>
+                        <div id="mb-calendar-events" class="space-y-1.5 text-xs"></div>
+                    </div>
+
+                    <div class="rounded-xl bg-[#f8f9fa] border border-[#e5e7eb] p-3.5">
+                        <pre id="mb-summary-text" class="text-xs text-[#374151] whitespace-pre-wrap font-sans leading-relaxed"></pre>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="speakMorningBriefingNow()" class="px-4 py-2 rounded-lg bg-[#0071e3] hover:bg-[#005bb5] text-white text-xs font-semibold">🔊 Listen Briefing</button>
+                            <button type="button" onclick="closeMorningBriefingModal(); document.querySelector('.nav-btn[data-tab=calendar]')?.click();" class="px-3.5 py-2 rounded-lg border border-[#dadce0] bg-white hover:bg-[#f3f4f6] text-[#1f2937] text-xs font-semibold">📅 Open Calendar</button>
+                            <button type="button" onclick="triggerAutoMorningBriefing(true)" class="px-3 py-2 rounded-lg border border-[#dadce0] bg-white hover:bg-[#f3f4f6] text-[#4b5563] text-xs font-medium">↻ Refresh</button>
+                        </div>
+                        <button type="button" onclick="closeMorningBriefingModal()" class="px-4 py-2 rounded-lg bg-[#111827] hover:bg-[#1f2937] text-white text-xs font-semibold">Start My Day</button>
+                    </div>
+                </div>
+            </div>
         </main>
 
         <!-- RIGHT QUANTUM QUBIT GOLD CORE TELEMETRY PANEL -->
@@ -2149,7 +2211,7 @@
         }
 
         function formatBubbleText(raw) {
-            let safe = esc(raw);
+            let safe = esc(raw ?? '');
             // Remove ugly markdown horizontal rules & ### heading hashes
             safe = safe.replace(/^#{1,6}\s*/gm, '');
             safe = safe.replace(/^[-*_]{3,}\s*$/gm, '');
@@ -2414,7 +2476,9 @@
             calendar: '· Google Calendar',
             memory: '· Notes & Memory',
             vision: '· QUBIT Vision',
-            youtube: '· YouTube Studio',
+            'yt-analytics': '· YouTube Studio',
+            'fb-analytics': '· Facebook Meta',
+            youtube: '· Upload Studio',
             analytics: '· Social Analytics',
             notifications: '· Notifications',
             settings: '· System Settings',
@@ -2424,10 +2488,13 @@
             btn.addEventListener('click', () => {
                 const tab = btn.dataset.tab;
                 const isChat = (tab === 'chat');
+                const targetPanelId = (tab === 'yt-analytics' || tab === 'fb-analytics') ? 'tab-analytics' : ('tab-' + tab);
+                const targetPanel = document.getElementById(targetPanelId);
+
                 document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
                 document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-                document.getElementById('tab-' + tab).classList.add('active');
+                if (targetPanel) targetPanel.classList.add('active');
 
                 // Switch Header, Sidebar & Right AI Panel cleanly between Gold HUD and Full-Width Native App Shell
                 document.body.classList.toggle('native-shell', !isChat);
@@ -2439,11 +2506,27 @@
                 if (sidePanel) {
                     sidePanel.style.display = isChat ? '' : 'none';
                 }
+
+                // Always make sure data-backed tabs load/refresh smoothly if empty or stale
+                if (['devtasks', 'tasks', 'emails', 'memory', 'notifications', 'youtube'].includes(tab)) {
+                    const isStale = !window._lastStateLoadedAt || (Date.now() - window._lastStateLoadedAt > 15000);
+                    if (!state || isStale) {
+                        loadState();
+                    }
+                }
                 if (tab === 'calendar' && !window._calendarLoaded) {
                     loadCalendarEvents();
                 }
                 if (tab === 'vision' && typeof loadKnownFaces === 'function') {
                     loadKnownFaces();
+                }
+                if (tab === 'yt-analytics') {
+                    if (typeof switchAnalyticsMode === 'function') switchAnalyticsMode('youtube');
+                    if (!window._analyticsLoaded) loadSocialAnalytics();
+                }
+                if (tab === 'fb-analytics') {
+                    if (typeof switchAnalyticsMode === 'function') switchAnalyticsMode('facebook');
+                    if (!window._analyticsLoaded) loadSocialAnalytics();
                 }
                 if (tab === 'analytics' && !window._analyticsLoaded) {
                     loadSocialAnalytics();
@@ -2454,9 +2537,33 @@
             });
         });
 
+        function renderStateErrorBanner(msg) {
+            const safeMsg = esc(msg || 'Could not load data from server.');
+            const html = `<div class="p-6 text-center text-xs text-rose-700 bg-rose-50 rounded-xl border border-rose-200 space-y-2">
+                <div class="font-semibold">⚠ ${safeMsg}</div>
+                <button type="button" onclick="loadState()" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold">↻ Retry Loading</button>
+            </div>`;
+            ['devtasks-list', 'tasks-list', 'emails-list', 'memories-list', 'notifications-list', 'youtube-list'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && !el.innerHTML.trim()) el.innerHTML = html;
+            });
+        }
+
+        function safeRender(name, fn) {
+            try {
+                fn();
+            } catch (err) {
+                console.error(`[QUBIT render error] ${name}:`, err);
+            }
+        }
+
         async function loadState() {
             const data = await api('/api/state');
-            if (!data.ok) return;
+            if (!data || !data.ok) {
+                renderStateErrorBanner(data?.error || 'Server error while loading Q.U.B.I.T. data.');
+                return;
+            }
+            window._lastStateLoadedAt = Date.now();
             state = data;
             renderAll();
         }
@@ -2474,30 +2581,33 @@
 
         function renderAll() {
             if (!state) return;
-            document.getElementById('sidebar-model').textContent = state.status.model_label || 'QUBIT-v3.5 TURBO';
-            if (typeof updateAgyRunnerButton === 'function') updateAgyRunnerButton(!!state.status?.antigravity_runner_enabled);
-            setBadge('badge-devtasks', state.stats.devtask_active || 0);
-            setBadge('badge-tasks', state.stats.pending_tasks + state.stats.awaiting_approval);
-            setBadge('badge-emails', state.stats.unread_emails);
-            setBadge('badge-memories', state.stats.memories_count || 0);
-            setBadge('badge-youtube', state.stats.youtube_queue);
-            setBadge('badge-notifs', state.stats.unread_notifications);
+            const st = state.status || {};
+            const stats = state.stats || {};
+            const sbModel = document.getElementById('sidebar-model');
+            if (sbModel) sbModel.textContent = st.model_label || 'QUBIT-v3.5 TURBO';
+            if (typeof updateAgyRunnerButton === 'function') updateAgyRunnerButton(!!st.antigravity_runner_enabled);
+            setBadge('badge-devtasks', stats.devtask_active || 0);
+            setBadge('badge-tasks', (stats.pending_tasks || 0) + (stats.awaiting_approval || 0));
+            setBadge('badge-emails', stats.unread_emails || 0);
+            setBadge('badge-memories', stats.memories_count || 0);
+            setBadge('badge-youtube', stats.youtube_queue || 0);
+            setBadge('badge-notifs', stats.unread_notifications || 0);
 
             const setTxt = (id, val) => { const e = document.getElementById(id); if (e) e.textContent = val; };
-            setTxt('stat-approvals', state.stats.awaiting_approval);
-            setTxt('stat-completed', state.stats.completed_tasks);
-            setTxt('hud-stat-pending', state.stats.pending_tasks);
-            setTxt('hud-stat-approval', state.stats.awaiting_approval);
-            setTxt('hud-stat-emails', state.stats.unread_emails);
-            setTxt('hud-stat-yt', state.stats.youtube_queue);
+            setTxt('stat-approvals', stats.awaiting_approval || 0);
+            setTxt('stat-completed', stats.completed_tasks || 0);
+            setTxt('hud-stat-pending', stats.pending_tasks || 0);
+            setTxt('hud-stat-approval', stats.awaiting_approval || 0);
+            setTxt('hud-stat-emails', stats.unread_emails || 0);
+            setTxt('hud-stat-yt', stats.youtube_queue || 0);
 
-            renderChat();
-            renderDevTasks();
-            renderTasks();
-            renderEmails();
-            renderMemories();
-            renderYoutube();
-            renderNotifications();
+            safeRender('chat', renderChat);
+            safeRender('devtasks', renderDevTasks);
+            safeRender('tasks', renderTasks);
+            safeRender('emails', renderEmails);
+            safeRender('memories', renderMemories);
+            safeRender('youtube', renderYoutube);
+            safeRender('notifications', renderNotifications);
         }
 
         function renderChat() {
@@ -2576,7 +2686,11 @@
             });
 
             if (!filtered.length) {
-                el.innerHTML = `<div class="p-10 text-center text-xs text-[#5e6c84] bg-white rounded-xl border border-dashed border-[#dfe1e6]">No tasks in this view — click <strong>↻ Sync Active Tasks</strong> above.</div>`;
+                const completedCount = all.filter(t => t.status === 'completed').length;
+                const hint = (devTaskFilter === 'active' && completedCount > 0)
+                    ? `No active DevTasks — <button type="button" onclick="setDevTaskFilter('completed')" class="text-[#0052cc] font-semibold underline">View ${completedCount} Completed</button>`
+                    : `No tasks in this view — click <strong>↻ Sync Active Tasks</strong> above.`;
+                el.innerHTML = `<div class="p-10 text-center text-xs text-[#5e6c84] bg-white rounded-xl border border-dashed border-[#dfe1e6]">${hint}</div>`;
                 return;
             }
 
@@ -2801,13 +2915,44 @@
             }).join('');
         }
 
+        let uploadQueueFilter = 'all';
+
+        function setUploadQueueFilter(filter) {
+            uploadQueueFilter = filter;
+            document.querySelectorAll('.uq-filter-btn').forEach(btn => {
+                const f = btn.dataset.uqFilter;
+                const active = f === filter;
+                if (active) {
+                    btn.className = 'uq-filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold border ' + (
+                        f === 'youtube' ? 'border-[#cc0000] bg-[#cc0000] text-white' :
+                        f === 'facebook' ? 'border-[#1877f2] bg-[#1877f2] text-white' :
+                        'border-[#0f0f0f] bg-[#0f0f0f] text-white'
+                    );
+                } else {
+                    btn.className = 'uq-filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold border border-[#e5e5e5] bg-white hover:bg-gray-50 ' + (
+                        f === 'youtube' ? 'text-[#cc0000]' :
+                        f === 'facebook' ? 'text-[#1877f2]' :
+                        'text-[#0f0f0f]'
+                    );
+                }
+            });
+            renderYoutube();
+        }
+
         function renderYoutube() {
             const el = document.getElementById('youtube-list');
-            if (!state.youtube_uploads.length) {
-                el.innerHTML = `<div class="p-10 text-center text-xs text-[#606060] bg-white rounded-xl border border-dashed border-[#e5e5e5]">No videos queued yet. Use the Studio form on the left to queue your next upload!</div>`;
+            if (!el || !state) return;
+            const list = (state.youtube_uploads || []).filter(u => {
+                if (uploadQueueFilter === 'all') return true;
+                const plats = Array.isArray(u.platforms) && u.platforms.length ? u.platforms : ['youtube'];
+                return plats.includes(uploadQueueFilter);
+            });
+            if (!list.length) {
+                const lbl = uploadQueueFilter === 'all' ? 'videos' : (uploadQueueFilter === 'youtube' ? 'YouTube videos' : 'Facebook videos');
+                el.innerHTML = `<div class="p-10 text-center text-xs text-[#606060] bg-white rounded-xl border border-dashed border-[#e5e5e5]">No ${lbl} queued yet. Use the Studio form on the left to queue your next upload!</div>`;
                 return;
             }
-            el.innerHTML = state.youtube_uploads.map(u => {
+            el.innerHTML = list.map(u => {
                 const plats = Array.isArray(u.platforms) && u.platforms.length ? u.platforms : ['youtube'];
                 const needsLaunch = (plats.includes('youtube') && u.status !== 'uploaded') || (plats.includes('facebook') && u.facebook_status !== 'uploaded');
                 return `
@@ -4506,6 +4651,93 @@
 
         loadState();
         setInterval(loadState, 20000);
+
+        // ============================================================
+        // DAILY AUTO MORNING BRIEFING (Runs on login & once every day)
+        // ============================================================
+        window._morningBriefingSpokenText = '';
+        const AUTO_BRIEFING_DUE = @json($autoBriefingOnLogin ?? false);
+
+        function closeMorningBriefingModal() {
+            const m = document.getElementById('morning-briefing-modal');
+            if (m) {
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            }
+        }
+
+        function speakMorningBriefingNow() {
+            const txt = window._morningBriefingSpokenText || document.getElementById('mb-summary-text')?.textContent || '';
+            if (txt) {
+                speakText(txt, true);
+            }
+        }
+
+        async function triggerAutoMorningBriefing(force = false) {
+            try {
+                const res = await api('/api/briefing/daily-auto', {
+                    method: 'POST',
+                    body: { force: !!force },
+                });
+                if (!res || !res.ok || !res.should_show || !res.briefing) return;
+
+                const b = res.briefing;
+                const counts = b.counts || {};
+                const events = b.calendar_events || [];
+                window._morningBriefingSpokenText = res.spoken_text || b.summary_text || '';
+
+                const setT = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+                setT('mb-cnt-cal', counts.calendar_events || 0);
+                setT('mb-cnt-dev', counts.active_devtasks || 0);
+                setT('mb-cnt-mail', counts.unread_emails || 0);
+                setT('mb-cnt-task', counts.pending_tasks || 0);
+                setT('mb-summary-text', b.summary_text || '');
+
+                // Also populate the Calendar tab briefing box so it's always synced there
+                const calPre = document.getElementById('briefing-preview-text');
+                const calBox = document.getElementById('briefing-preview-box');
+                if (calPre && calBox) {
+                    calPre.textContent = b.summary_text || '';
+                    calBox.classList.remove('hidden');
+                }
+
+                const evWrap = document.getElementById('mb-calendar-events');
+                if (evWrap) {
+                    if (events.length) {
+                        evWrap.innerHTML = events.map(ev => `
+                            <div class="px-3 py-2 rounded-lg bg-blue-50/70 border border-blue-200 flex items-center justify-between gap-2">
+                                <span class="font-semibold text-[#1e3a8a]">${esc(ev.summary || 'Event')}</span>
+                                <span class="text-[11px] font-mono text-blue-700 shrink-0">${esc(ev.start_formatted || '')}</span>
+                            </div>
+                        `).join('');
+                    } else {
+                        evWrap.innerHTML = `<div class="px-3 py-2 rounded-lg bg-gray-50 border border-dashed border-gray-200 text-[#6b7280]">No calendar events scheduled for the next 48 hours.</div>`;
+                    }
+                }
+
+                const modal = document.getElementById('morning-briefing-modal');
+                if (modal) {
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                }
+
+                pushTelemetry('Morning Briefing auto-started!');
+                loadState();
+
+                // Speak automatically when voice is enabled (browser may require 1st tap on strict mobile autoplay)
+                if (voiceReplyEnabled && window._morningBriefingSpokenText) {
+                    setTimeout(() => {
+                        speakText(window._morningBriefingSpokenText, true);
+                    }, 900);
+                }
+            } catch (err) {
+                console.warn('Auto morning briefing skipped:', err);
+            }
+        }
+
+        if (AUTO_BRIEFING_DUE) {
+            setTimeout(() => triggerAutoMorningBriefing(false), 1200);
+        }
 
         function updateAgyRunnerButton(enabled) {
             const btn = document.getElementById('agy-runner-btn');
