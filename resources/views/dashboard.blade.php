@@ -16,6 +16,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
     <style>
         :root {
             --gold-bright: #ffe594;
@@ -257,6 +258,126 @@
         .settings-card { background: #ffffff; border: 1px solid #e5e5ea; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
         .settings-btn-primary { background: #0071e3; color: #ffffff; border-radius: 8px; font-weight: 600; transition: background 0.15s; }
         .settings-btn-primary:hover { background: #005bb5; }
+
+        /* =====================================================================
+           ELEGANT BORDERED DATA TABLES + FRAMER-MOTION SPRING SYSTEM
+           ===================================================================== */
+        :root {
+            --fm-spring: cubic-bezier(0.22, 1, 0.36, 1);
+            --fm-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes fmFadeUp {
+            from { opacity: 0; transform: translateY(14px) scale(0.99); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes fmSlideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes fmPopIn {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .tab-panel.active { animation: fmFadeUp 0.38s var(--fm-spring) both; }
+        .fm-card {
+            animation: fmFadeUp 0.42s var(--fm-spring) both;
+            transition: transform 0.28s var(--fm-spring), box-shadow 0.28s var(--fm-spring), border-color 0.22s ease;
+        }
+        .fm-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 26px -10px rgba(15, 23, 42, 0.14), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
+        }
+        .fm-row {
+            animation: fmSlideIn 0.32s var(--fm-spring) both;
+            animation-delay: calc(var(--row-i, 0) * 26ms);
+        }
+        .fm-modal-box {
+            animation: fmPopIn 0.36s var(--fm-bounce) both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .tab-panel.active, .fm-card, .fm-row, .fm-modal-box { animation: none !important; transition: none !important; }
+        }
+
+        /* Crisp Classy Bordered Data Table System */
+        .q-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 14px -6px rgba(15, 23, 42, 0.06);
+        }
+        .q-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+            line-height: 1.45;
+            font-variant-numeric: tabular-nums;
+            color: #1e293b;
+        }
+        .q-table thead th {
+            background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+            color: #334155;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            text-align: left;
+            padding: 11px 13px;
+            border-bottom: 1.5px solid #cbd5e1;
+            border-right: 1px solid #e2e8f0;
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+        .q-table thead th:last-child { border-right: none; }
+        .q-table tbody td {
+            padding: 11px 13px;
+            border-bottom: 1px solid #e2e8f0;
+            border-right: 1px solid #e2e8f0;
+            vertical-align: top;
+        }
+        .q-table tbody td:last-child { border-right: none; }
+        .q-table tbody tr:last-child td { border-bottom: none; }
+        .q-table tbody tr:nth-child(even) { background-color: #fafbfc; }
+        .q-table tbody tr.q-row-data { transition: background-color 0.16s ease; }
+        .q-table tbody tr.q-row-data:hover { background-color: #eff6ff !important; }
+        .q-table tbody tr.q-row-expand td { background-color: #f8fafc; padding: 14px 16px; }
+        .q-kpi-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 16px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            position: relative;
+            overflow: hidden;
+        }
+        .q-kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: var(--kpi-accent, #2563eb);
+        }
+        .q-chart-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 16px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        }
+        .q-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 9px;
+            border-radius: 9999px;
+            font-size: 10.5px;
+            font-weight: 600;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
 
         /* =====================================================================
            NATIVE SHELL MODE (Active on ALL tabs except Neural Command)
@@ -700,7 +821,27 @@
                     <button onclick="setDevTaskFilter('completed')" data-dt-filter="completed" class="dt-filter-btn px-3 py-1 rounded-full border border-[#dfe1e6] bg-white text-[#42526e] hover:bg-[#f4f5f7]">Completed <span id="dt-cnt-completed"></span></button>
                 </div>
 
-                <div id="devtasks-list" class="flex-1 w-full min-w-0 overflow-y-auto p-5 space-y-3.5 bg-[#f4f5f7]"></div>
+                <div class="flex-1 w-full min-w-0 overflow-y-auto p-5 space-y-5 bg-[#f4f5f7]">
+                    <!-- DevTasks KPI & Interactive Charts -->
+                    <div id="devtasks-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <div class="lg:col-span-5 q-chart-card fm-card">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-xs font-bold text-[#172b4d] uppercase tracking-wider">Status Breakdown</h3>
+                                <span class="text-[10px] text-[#64748b]">Live Chart</span>
+                            </div>
+                            <div class="relative h-48"><canvas id="chart-devtasks-status"></canvas></div>
+                        </div>
+                        <div class="lg:col-span-7 q-chart-card fm-card">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-xs font-bold text-[#172b4d] uppercase tracking-wider">Tasks by Type / Category</h3>
+                                <span class="text-[10px] text-[#64748b]">Interactive Bar</span>
+                            </div>
+                            <div class="relative h-48"><canvas id="chart-devtasks-type"></canvas></div>
+                        </div>
+                    </div>
+                    <div id="devtasks-list" class="w-full min-w-0"></div>
+                </div>
             </section>
 
             <!-- TAB 2: AUTHENTIC TODOIST LIGHT UI (TASK PROTOCOLS & APPROVALS) -->
@@ -719,7 +860,19 @@
                 </div>
 
                 <div class="flex-1 w-full min-w-0 overflow-y-auto p-5 space-y-5 bg-[#fafafa]">
-                    <form id="task-form" class="bg-white rounded-xl border border-[#e5e5e5] shadow-sm p-4 grid grid-cols-1 md:grid-cols-12 gap-2.5">
+                    <!-- Tasks KPI & Status Chart -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <div id="tasks-kpis" class="lg:col-span-7 grid grid-cols-2 gap-3.5"></div>
+                        <div class="lg:col-span-5 q-chart-card fm-card">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-xs font-bold text-[#202020] uppercase tracking-wider">Task Status Chart</h3>
+                                <span class="text-[10px] text-[#6b7280]">Live Graph</span>
+                            </div>
+                            <div class="relative h-36"><canvas id="chart-tasks-status"></canvas></div>
+                        </div>
+                    </div>
+
+                    <form id="task-form" class="fm-card bg-white rounded-xl border border-[#cbd5e1] shadow-sm p-4 grid grid-cols-1 md:grid-cols-12 gap-2.5">
                         <input name="title" required placeholder="Add a task or reminder..." class="md:col-span-4 px-3 py-2 native-input text-sm">
                         <select name="type" class="md:col-span-2 px-3 py-2 native-input text-xs">
                             <option value="antigravity_plan">🤖 Antigravity Plan</option>
@@ -733,7 +886,7 @@
                         <button type="submit" class="md:col-span-1 px-3 py-2 todoist-btn text-xs">+ Add</button>
                     </form>
 
-                    <div id="tasks-list" class="space-y-2.5"></div>
+                    <div id="tasks-list" class="w-full min-w-0"></div>
                 </div>
             </section>
 
@@ -778,17 +931,9 @@
                             <span>📨</span> <span>Replied</span>
                         </div>
                     </div>
-                    <div class="flex-1 overflow-y-auto p-3 sm:p-4 bg-[#f6f8fc]">
-                        <div class="bg-white rounded-2xl border border-[#e1e3e1] shadow-sm overflow-hidden">
-                            <div class="px-4 py-2.5 border-b border-[#eceff1] flex items-center justify-between text-xs text-[#5f6368] bg-white">
-                                <div class="flex items-center gap-4">
-                                    <span class="font-semibold text-[#0b57d0] border-b-2 border-[#0b57d0] pb-2 -mb-2.5">Primary</span>
-                                    <span class="text-[#5f6368]">AI Assistant Active</span>
-                                </div>
-                                <span class="text-[11px] text-[#5f6368]">1-click AI Summary &amp; Reply</span>
-                            </div>
-                            <div id="emails-list" class="divide-y divide-[#eceff1]"></div>
-                        </div>
+                    <div class="flex-1 w-full min-w-0 overflow-y-auto p-4 space-y-4 bg-[#f6f8fc]">
+                        <div id="emails-kpis" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+                        <div id="emails-list" class="w-full min-w-0"></div>
                     </div>
                 </div>
             </section>
@@ -1491,28 +1636,39 @@
                 </div>
 
                 <div class="flex-1 w-full min-w-0 overflow-y-auto p-5 space-y-5 bg-[#fbfbfa]">
-                    <form id="memory-form" class="bg-white rounded-xl border border-[#e9e9e7] shadow-sm p-4 space-y-3">
-                        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-                            <input name="title" required placeholder="Untitled note (e.g. Fast IT Deploy Server)" class="md:col-span-2 px-3 py-2 native-input text-sm font-medium">
-                            <select name="category" class="px-3 py-2 native-input text-sm">
-                                <option value="general">General Note</option>
-                                <option value="preference">Personal Preference</option>
-                                <option value="project">Project Info</option>
-                                <option value="client">Client Detail</option>
-                                <option value="credential_note">Non-Secret Config Note</option>
-                            </select>
-                            <label class="flex items-center gap-2 text-xs font-medium text-[#37352f] px-2 cursor-pointer">
-                                <input type="checkbox" name="is_pinned" value="1" class="accent-[#d97706]">
-                                📌 Pin to top
-                            </label>
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <div class="lg:col-span-8">
+                            <form id="memory-form" class="fm-card h-full bg-white rounded-xl border border-[#cbd5e1] shadow-sm p-4 space-y-3">
+                                <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                                    <input name="title" required placeholder="Untitled note (e.g. Fast IT Deploy Server)" class="md:col-span-2 px-3 py-2 native-input text-sm font-medium">
+                                    <select name="category" class="px-3 py-2 native-input text-sm">
+                                        <option value="general">General Note</option>
+                                        <option value="preference">Personal Preference</option>
+                                        <option value="project">Project Info</option>
+                                        <option value="client">Client Detail</option>
+                                        <option value="credential_note">Non-Secret Config Note</option>
+                                    </select>
+                                    <label class="flex items-center gap-2 text-xs font-medium text-[#37352f] px-2 cursor-pointer">
+                                        <input type="checkbox" name="is_pinned" value="1" class="accent-[#d97706]">
+                                        📌 Pin to top
+                                    </label>
+                                </div>
+                                <div class="flex flex-col md:flex-row gap-3">
+                                    <textarea name="content" rows="2" required placeholder="Write anything Q.U.B.I.T. should permanently remember..." class="flex-1 px-3 py-2 native-input text-sm"></textarea>
+                                    <button type="submit" class="px-5 py-2 rounded-lg bg-[#37352f] hover:bg-[#1f1e1b] text-white text-xs font-semibold shrink-0">+ Save Note</button>
+                                </div>
+                            </form>
                         </div>
-                        <div class="flex flex-col md:flex-row gap-3">
-                            <textarea name="content" rows="2" required placeholder="Write anything Q.U.B.I.T. should permanently remember..." class="flex-1 px-3 py-2 native-input text-sm"></textarea>
-                            <button type="submit" class="px-5 py-2 rounded-lg bg-[#37352f] hover:bg-[#1f1e1b] text-white text-xs font-semibold shrink-0">+ Save Note</button>
+                        <div class="lg:col-span-4 q-chart-card fm-card">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <h3 class="text-xs font-bold text-[#37352f] uppercase tracking-wider">Notes by Category</h3>
+                                <span id="memory-total-badge" class="text-[10px] font-semibold text-[#64748b]">0 notes</span>
+                            </div>
+                            <div class="relative h-32"><canvas id="chart-memory-cat"></canvas></div>
                         </div>
-                    </form>
+                    </div>
 
-                    <div id="memories-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+                    <div id="memories-list" class="w-full min-w-0"></div>
                 </div>
             </section>
 
@@ -1530,7 +1686,10 @@
                     </div>
                     <button onclick="markAllRead()" class="text-xs px-3.5 py-1.5 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#0071e3] font-semibold">Mark all as read</button>
                 </div>
-                <div id="notifications-list" class="flex-1 w-full min-w-0 overflow-y-auto p-5 space-y-2.5"></div>
+                <div class="flex-1 w-full min-w-0 overflow-y-auto p-5 space-y-4">
+                    <div id="notifications-kpis" class="grid grid-cols-3 gap-3.5"></div>
+                    <div id="notifications-list" class="w-full min-w-0"></div>
+                </div>
             </section>
 
             <!-- TAB 6: CLEAN MACOS / GOOGLE LIGHT SETTINGS UI (SYSTEM CONFIG) -->
@@ -1853,7 +2012,7 @@
 
             <!-- DAILY AUTO MORNING BRIEFING MODAL (Auto-starts once per day / on every login) -->
             <div id="morning-briefing-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm items-center justify-center p-4">
-                <div class="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl bg-white border border-[#e5e7eb] shadow-2xl p-5 sm:p-6 space-y-4 text-[#1d1d1f]">
+                <div class="fm-modal-box w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-2xl bg-white border border-[#cbd5e1] shadow-2xl p-5 sm:p-6 space-y-4 text-[#1d1d1f]">
                     <div class="flex items-start justify-between gap-3 border-b border-[#eceff1] pb-3.5">
                         <div class="flex items-center gap-3 min-w-0">
                             <span class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 inline-flex items-center justify-center text-xl shrink-0">☀️</span>
@@ -2669,8 +2828,40 @@
             renderDevTasks();
         }
 
+        // ============================================================
+        // CHART.JS HELPER + FRAMER-MOTION EXPANDABLE TABLE STATE
+        // ============================================================
+        window._qubitCharts = window._qubitCharts || {};
+        window._openDevTaskRows = window._openDevTaskRows || new Set();
+        window._openEmailRows = window._openEmailRows || new Set();
+
+        function renderQubitChart(canvasId, config) {
+            if (!window.Chart) return;
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            if (window._qubitCharts[canvasId]) {
+                try { window._qubitCharts[canvasId].destroy(); } catch (_) {}
+            }
+            window._qubitCharts[canvasId] = new Chart(canvas.getContext('2d'), config);
+        }
+
+        function toggleDevTaskRow(id) {
+            const key = String(id);
+            if (window._openDevTaskRows.has(key)) window._openDevTaskRows.delete(key);
+            else window._openDevTaskRows.add(key);
+            renderDevTasks();
+        }
+
+        function toggleEmailRow(id) {
+            const key = String(id);
+            if (window._openEmailRows.has(key)) window._openEmailRows.delete(key);
+            else window._openEmailRows.add(key);
+            renderEmails();
+        }
+
         function renderDevTasks() {
             const el = document.getElementById('devtasks-list');
+            const kpiEl = document.getElementById('devtasks-kpis');
             if (!el || !state) return;
 
             const counts = state.devtask_counts || {};
@@ -2680,6 +2871,83 @@
             });
 
             const all = state.dev_tasks || [];
+            const cPending = all.filter(t => t.status === 'pending').length;
+            const cProg = all.filter(t => t.status === 'in_progress').length;
+            const cHold = all.filter(t => t.status === 'on_hold').length;
+            const cRev = all.filter(t => t.status === 'under_review').length;
+            const cDone = all.filter(t => t.status === 'completed').length;
+            const cActive = cPending + cProg + cHold + cRev;
+
+            if (kpiEl) {
+                kpiEl.innerHTML = [
+                    ['Active Tasks', cActive, '#0052cc', 'In pipeline'],
+                    ['Pending', cPending, '#f59e0b', 'Waiting start'],
+                    ['In Progress / Review', cProg + cRev, '#6366f1', `${cProg} working • ${cRev} review`],
+                    ['Completed', cDone, '#10b981', 'Synced total'],
+                ].map(([label, val, color, sub], i) => `
+                    <div class="q-kpi-card fm-card" style="--kpi-accent:${color}; animation-delay:${i * 45}ms;">
+                        <div class="text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">${label}</div>
+                        <div class="text-2xl font-bold text-[#0f172a] mt-1">${val}</div>
+                        <div class="text-[11px] text-[#64748b] mt-0.5">${sub}</div>
+                    </div>
+                `).join('');
+            }
+
+            // Status Doughnut Chart
+            renderQubitChart('chart-devtasks-status', {
+                type: 'doughnut',
+                data: {
+                    labels: ['Pending', 'In Progress', 'On Hold', 'Under Review', 'Completed'],
+                    datasets: [{
+                        data: [cPending, cProg, cHold, cRev, cDone],
+                        backgroundColor: ['#f59e0b', '#3b82f6', '#94a3b8', '#8b5cf6', '#10b981'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                        hoverOffset: 6,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    animation: { duration: 750, easing: 'easeOutQuart' },
+                    plugins: {
+                        legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11 } } },
+                    },
+                },
+            });
+
+            // Type / Category Bar Chart
+            const typeMap = {};
+            all.forEach(t => {
+                const k = (t.task_type || t.priority || 'General').toString().trim() || 'General';
+                typeMap[k] = (typeMap[k] || 0) + 1;
+            });
+            const typeLabels = Object.keys(typeMap).slice(0, 8);
+            renderQubitChart('chart-devtasks-type', {
+                type: 'bar',
+                data: {
+                    labels: typeLabels.length ? typeLabels : ['No Data'],
+                    datasets: [{
+                        label: 'Tasks',
+                        data: typeLabels.length ? typeLabels.map(k => typeMap[k]) : [0],
+                        backgroundColor: 'rgba(0, 82, 204, 0.82)',
+                        borderRadius: 6,
+                        maxBarThickness: 38,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 750, easing: 'easeOutQuart' },
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0, font: { size: 11 } }, grid: { color: '#e2e8f0' } },
+                        x: { ticks: { font: { size: 11 } }, grid: { display: false } },
+                    },
+                },
+            });
+
             const filtered = all.filter(t => {
                 if (devTaskFilter === 'active') return ['pending', 'in_progress', 'on_hold', 'under_review'].includes(t.status);
                 return t.status === devTaskFilter;
@@ -2690,7 +2958,7 @@
                 const hint = (devTaskFilter === 'active' && completedCount > 0)
                     ? `No active DevTasks — <button type="button" onclick="setDevTaskFilter('completed')" class="text-[#0052cc] font-semibold underline">View ${completedCount} Completed</button>`
                     : `No tasks in this view — click <strong>↻ Sync Active Tasks</strong> above.`;
-                el.innerHTML = `<div class="p-10 text-center text-xs text-[#5e6c84] bg-white rounded-xl border border-dashed border-[#dfe1e6]">${hint}</div>`;
+                el.innerHTML = `<div class="q-table-wrap p-10 text-center text-xs text-[#5e6c84]">${hint}</div>`;
                 return;
             }
 
@@ -2702,47 +2970,79 @@
                 ['completed', 'Completed'],
             ];
 
-            el.innerHTML = filtered.map(t => `
-                <div class="jira-card p-4 space-y-3">
-                    <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div class="space-y-1.5 min-w-0">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-[#deebff] text-[#0052cc]">DEV-${esc(t.external_id)}</span>
-                                <a href="${esc(t.portal_url || '#')}" target="_blank" class="font-semibold text-[15px] text-[#172b4d] hover:text-[#0052cc] hover:underline">${esc(t.title)}</a>
-                                ${t.task_type ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-[#f4f5f7] text-[#42526e] border border-[#dfe1e6]">${esc(t.task_type)}</span>` : ''}
-                                ${t.priority ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">${esc(t.priority)}</span>` : ''}
-                            </div>
-                            <div class="text-xs text-[#5e6c84] flex flex-wrap gap-3">
-                                ${t.client_name ? `<span class="font-medium text-[#172b4d]">🏢 ${esc(t.client_name)}</span>` : ''}
-                                ${t.client_url ? `<a href="${esc(t.client_url)}" target="_blank" class="text-[#0052cc] hover:underline">${esc(t.client_url)} ↗</a>` : ''}
-                                ${t.deadline_text ? `<span class="text-rose-600 font-medium">⏱ ${esc(t.deadline_text)} ${t.deadline_relative ? '(' + esc(t.deadline_relative) + ')' : ''}</span>` : ''}
-                            </div>
-                        </div>
-
-                        <!-- Live Status Selector + Actions -->
-                        <div class="flex flex-wrap items-center gap-2 shrink-0">
-                            <select onchange="changeDevTaskStatus(${t.external_id}, this.value)" class="px-2.5 py-1.5 native-input text-xs font-semibold text-[#172b4d] bg-[#f4f5f7]">
-                                ${statusOpts.map(([val, lbl]) => `<option value="${val}" ${t.status === val ? 'selected' : ''}>${lbl}</option>`).join('')}
-                            </select>
-                            <button onclick="inspectDevTask(${t.external_id})" class="text-xs px-2.5 py-1.5 rounded-md border border-[#dfe1e6] bg-white hover:bg-[#f4f5f7] text-[#42526e] font-medium">🔍 Details</button>
-                            <button onclick="analyzeDevTask(${t.external_id})" class="text-xs px-3 py-1.5 jira-btn-primary">✨ AI Fix Plan</button>
-                        </div>
-                    </div>
-
-                    ${t.description ? `
-                        <div class="text-xs text-[#172b4d] bg-[#f4f5f7] border border-[#dfe1e6] rounded-lg p-3 whitespace-pre-wrap"><div class="text-[10px] font-bold text-[#5e6c84] uppercase tracking-wider mb-1">Description &amp; Problem Scope</div>${esc(t.description)}</div>
-                    ` : ''}
-
-                    ${t.ai_solution_plan ? `
-                        <div class="text-xs text-[#172b4d] bg-[#e9f2ff] border-l-4 border-[#0052cc] rounded-r-lg p-3 whitespace-pre-wrap"><div class="text-[10px] font-bold text-[#0052cc] uppercase tracking-wider mb-1">✨ Q.U.B.I.T. AI Execution Plan</div>${esc(t.ai_solution_plan)}</div>
-                    ` : ''}
-
-                    <div class="flex gap-2 pt-1">
-                        <input id="dt-comment-${t.external_id}" type="text" placeholder="Add a comment on #${esc(t.external_id)}..." class="flex-1 px-3 py-1.5 native-input text-xs">
-                        <button onclick="postDevTaskComment(${t.external_id})" class="text-xs px-3.5 py-1.5 rounded-md border border-[#dfe1e6] bg-[#f4f5f7] hover:bg-[#ebecf0] text-[#172b4d] font-semibold">💬 Post</button>
-                    </div>
-                </div>
-            `).join('');
+            el.innerHTML = `
+                <div class="q-table-wrap fm-card">
+                    <table class="q-table">
+                        <thead>
+                            <tr>
+                                <th class="w-24">ID</th>
+                                <th>Task &amp; Client</th>
+                                <th class="w-28">Type</th>
+                                <th class="w-24">Priority</th>
+                                <th class="w-36">Status</th>
+                                <th class="w-36">Deadline</th>
+                                <th class="w-52">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${filtered.map((t, idx) => {
+                                const isOpen = window._openDevTaskRows.has(String(t.external_id)) || !!t.ai_solution_plan;
+                                const pColor = /high|urgent|critical/i.test(t.priority || '')
+                                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                    : 'bg-amber-50 text-amber-700 border-amber-200';
+                                return `
+                                <tr class="q-row-data fm-row" style="--row-i:${idx};">
+                                    <td class="whitespace-nowrap">
+                                        <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#deebff] text-[#0052cc]">DEV-${esc(t.external_id)}</span>
+                                    </td>
+                                    <td class="min-w-[230px]">
+                                        <a href="${esc(t.portal_url || '#')}" target="_blank" class="font-semibold text-[13px] text-[#0f172a] hover:text-[#0052cc] hover:underline block leading-snug">${esc(t.title)}</a>
+                                        <div class="text-[11px] text-[#64748b] mt-0.5 flex flex-wrap gap-2">
+                                            ${t.client_name ? `<span class="font-medium text-[#334155]">🏢 ${esc(t.client_name)}</span>` : ''}
+                                            ${t.client_url ? `<a href="${esc(t.client_url)}" target="_blank" class="text-[#0052cc] hover:underline">Link ↗</a>` : ''}
+                                        </div>
+                                    </td>
+                                    <td class="whitespace-nowrap">
+                                        ${t.task_type ? `<span class="q-pill bg-slate-100 text-slate-700 border-slate-200">${esc(t.task_type)}</span>` : '<span class="text-[#94a3b8]">—</span>'}
+                                    </td>
+                                    <td class="whitespace-nowrap">
+                                        ${t.priority ? `<span class="q-pill ${pColor}">${esc(t.priority)}</span>` : '<span class="text-[#94a3b8]">Normal</span>'}
+                                    </td>
+                                    <td class="whitespace-nowrap">
+                                        <select onchange="changeDevTaskStatus(${t.external_id}, this.value)" class="px-2 py-1 native-input text-[11.5px] font-semibold text-[#172b4d] bg-[#f8fafc] w-full">
+                                            ${statusOpts.map(([val, lbl]) => `<option value="${val}" ${t.status === val ? 'selected' : ''}>${lbl}</option>`).join('')}
+                                        </select>
+                                    </td>
+                                    <td class="whitespace-nowrap text-[11.5px]">
+                                        ${t.deadline_text
+                                            ? `<div class="font-semibold text-rose-600">${esc(t.deadline_text)}</div>${t.deadline_relative ? `<div class="text-[10.5px] text-[#64748b]">${esc(t.deadline_relative)}</div>` : ''}`
+                                            : '<span class="text-[#94a3b8]">—</span>'}
+                                    </td>
+                                    <td class="whitespace-nowrap">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <button type="button" onclick="toggleDevTaskRow(${t.external_id})" class="text-[11px] px-2 py-1 rounded-md border border-[#cbd5e1] bg-white hover:bg-[#f1f5f9] text-[#334155] font-medium">${isOpen ? '▲ Hide' : '▼ Scope'}</button>
+                                            <button type="button" onclick="inspectDevTask(${t.external_id})" title="Fetch full details" class="text-[11px] px-2 py-1 rounded-md border border-[#cbd5e1] bg-white hover:bg-[#f1f5f9] text-[#334155] font-medium">🔍</button>
+                                            <button type="button" onclick="analyzeDevTask(${t.external_id})" class="text-[11px] px-2.5 py-1 jira-btn-primary">✨ AI Plan</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                ${isOpen ? `
+                                <tr class="q-row-expand">
+                                    <td colspan="7" class="space-y-2.5">
+                                        ${t.description ? `<div class="text-xs text-[#1e293b] bg-white border border-[#cbd5e1] rounded-lg p-3 whitespace-pre-wrap"><div class="text-[10px] font-bold text-[#64748b] uppercase tracking-wider mb-1">Description &amp; Problem Scope</div>${esc(t.description)}</div>` : ''}
+                                        ${t.ai_solution_plan ? `<div class="text-xs text-[#1e293b] bg-[#eff6ff] border border-[#bfdbfe] border-l-4 border-l-[#0052cc] rounded-lg p-3 whitespace-pre-wrap"><div class="text-[10px] font-bold text-[#0052cc] uppercase tracking-wider mb-1">✨ Q.U.B.I.T. AI Execution Plan</div>${esc(t.ai_solution_plan)}</div>` : ''}
+                                        <div class="flex gap-2">
+                                            <input id="dt-comment-${t.external_id}" type="text" placeholder="Add a comment on #${esc(t.external_id)}..." class="flex-1 px-3 py-1.5 native-input text-xs bg-white">
+                                            <button type="button" onclick="postDevTaskComment(${t.external_id})" class="text-xs px-3.5 py-1.5 rounded-md border border-[#cbd5e1] bg-white hover:bg-[#f1f5f9] text-[#0f172a] font-semibold">💬 Post</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                ` : ''}
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
         }
 
         async function syncDevTasks(includeCompleted = false) {
@@ -2817,8 +3117,56 @@
 
         function renderTasks() {
             const el = document.getElementById('tasks-list');
-            if (!state.tasks.length) {
-                el.innerHTML = `<div class="p-10 text-center text-xs text-[#666666] bg-white rounded-xl border border-dashed border-[#e5e5e5]">All caught up! Add a task or reminder above.</div>`;
+            const kpiEl = document.getElementById('tasks-kpis');
+            if (!el || !state) return;
+            const list = state.tasks || [];
+
+            const cPending = list.filter(t => ['pending', 'scheduled'].includes(t.status)).length;
+            const cAppr = list.filter(t => t.status === 'awaiting_approval').length;
+            const cDone = list.filter(t => t.status === 'completed').length;
+            const cFail = list.filter(t => t.status === 'failed').length;
+
+            if (kpiEl) {
+                kpiEl.innerHTML = [
+                    ['Total Protocols', list.length, '#475569', 'All tasks'],
+                    ['Pending / Scheduled', cPending, '#dc4c3e', 'Queued auto-run'],
+                    ['Awaiting Approval', cAppr, '#f59e0b', 'Needs review'],
+                    ['Completed', cDone, '#10b981', `${cFail} failed`],
+                ].map(([lbl, val, col, sub], i) => `
+                    <div class="q-kpi-card fm-card" style="--kpi-accent:${col}; animation-delay:${i * 45}ms;">
+                        <div class="text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">${lbl}</div>
+                        <div class="text-2xl font-bold text-[#0f172a] mt-1">${val}</div>
+                        <div class="text-[11px] text-[#64748b] mt-0.5">${sub}</div>
+                    </div>
+                `).join('');
+            }
+
+            renderQubitChart('chart-tasks-status', {
+                type: 'bar',
+                data: {
+                    labels: ['Pending', 'Approval', 'Completed', 'Failed'],
+                    datasets: [{
+                        label: 'Tasks',
+                        data: [cPending, cAppr, cDone, cFail],
+                        backgroundColor: ['#f97316', '#f59e0b', '#10b981', '#ef4444'],
+                        borderRadius: 6,
+                        maxBarThickness: 42,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 700, easing: 'easeOutQuart' },
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0, font: { size: 10 } }, grid: { color: '#e2e8f0' } },
+                        x: { ticks: { font: { size: 11 } }, grid: { display: false } },
+                    },
+                },
+            });
+
+            if (!list.length) {
+                el.innerHTML = `<div class="q-table-wrap p-10 text-center text-xs text-[#666666]">All caught up! Add a task or reminder above.</div>`;
                 return;
             }
             const colors = {
@@ -2827,45 +3175,75 @@
                 pending: 'bg-orange-50 text-orange-700 border-orange-200',
                 completed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
                 failed: 'bg-rose-50 text-rose-700 border-rose-200',
-                cancelled: 'bg-gray-100 text-gray-500 border-gray-200',
+                cancelled: 'bg-slate-100 text-slate-600 border-slate-200',
             };
-            el.innerHTML = state.tasks.map(t => `
-                <div class="bg-white rounded-xl border border-[#e5e5e5] hover:border-[#d4d4d4] shadow-2xs p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 transition">
-                    <div class="flex items-start gap-3 min-w-0">
-                        <span class="mt-0.5 w-5 h-5 rounded-full border-2 inline-flex items-center justify-center text-[10px] shrink-0 ${t.status === 'completed' ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-[#dc4c3e] text-[#dc4c3e]'}">${t.status === 'completed' ? '✓' : ''}</span>
-                        <div class="space-y-1 min-w-0">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-semibold text-sm text-[#202020] ${t.status === 'completed' ? 'line-through text-gray-400' : ''}">${esc(t.title)}</span>
-                                <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full border ${colors[t.status] || 'border-gray-200 text-gray-600'}">${esc(t.status)}</span>
-                                <span class="text-[10px] font-medium uppercase px-2 py-0.5 rounded bg-[#f5f5f5] text-[#666666]">${esc(t.type)}</span>
-                            </div>
-                            ${t.description ? `<p class="text-xs text-[#555555] whitespace-pre-wrap">${esc(t.description)}</p>` : ''}
-                            <div class="text-[11px] text-[#777777] flex flex-wrap gap-3">
-                                ${t.scheduled_at ? `<span class="text-[#dc4c3e] font-medium">📅 ${new Date(t.scheduled_at).toLocaleString()}</span>` : ''}
-                                ${t.result_log ? `<span class="text-emerald-700 font-medium">✓ ${esc(t.result_log)}</span>` : ''}
-                            </div>
-                        </div>
-                    </div>
-                    <div class="flex flex-wrap gap-2 shrink-0">
-                        ${t.status === 'awaiting_approval' ? `
-                            <button onclick="approveTask(${t.id})" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white">✓ Approve</button>
-                            <button onclick="rejectTask(${t.id})" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100">Decline</button>
-                        ` : ''}
-                        ${['pending','scheduled','failed'].includes(t.status) ? `
-                            <button onclick="runTaskNow(${t.id})" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-[#dadce0] bg-white hover:bg-[#f5f5f5] text-[#202020]">▶ Run</button>
-                        ` : ''}
-                        <button onclick="deleteTask(${t.id})" class="text-xs px-2.5 py-1.5 rounded-lg border border-transparent hover:bg-rose-50 text-gray-400 hover:text-rose-600">✕</button>
-                    </div>
-                </div>
-            `).join('');
+            el.innerHTML = `
+                <div class="q-table-wrap fm-card">
+                    <table class="q-table">
+                        <thead>
+                            <tr>
+                                <th class="w-12 text-center">#</th>
+                                <th>Task Title</th>
+                                <th class="w-32">Type</th>
+                                <th class="w-40">Scheduled</th>
+                                <th class="w-36">Status</th>
+                                <th>Notes / Log</th>
+                                <th class="w-40">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${list.map((t, idx) => `
+                            <tr class="q-row-data fm-row" style="--row-i:${idx};">
+                                <td class="text-center font-mono text-[11px] text-[#64748b]">${idx + 1}</td>
+                                <td class="min-w-[180px] font-semibold text-[#0f172a] ${t.status === 'completed' ? 'line-through text-slate-400' : ''}">${esc(t.title)}</td>
+                                <td class="whitespace-nowrap"><span class="q-pill bg-slate-100 text-slate-700 border-slate-200 uppercase">${esc(t.type)}</span></td>
+                                <td class="whitespace-nowrap text-[11.5px] text-[#475569]">${t.scheduled_at ? new Date(t.scheduled_at).toLocaleString() : '<span class="text-[#94a3b8]">—</span>'}</td>
+                                <td class="whitespace-nowrap"><span class="q-pill uppercase ${colors[t.status] || 'bg-slate-50 border-slate-200 text-slate-600'}">${esc(t.status)}</span></td>
+                                <td class="text-[11.5px] text-[#475569] min-w-[160px] whitespace-pre-wrap">${t.description ? esc(t.description) : ''}${t.result_log ? `<div class="text-emerald-700 font-medium mt-0.5">✓ ${esc(t.result_log)}</div>` : (!t.description ? '<span class="text-[#94a3b8]">—</span>' : '')}</td>
+                                <td class="whitespace-nowrap">
+                                    <div class="flex flex-wrap gap-1.5">
+                                        ${t.status === 'awaiting_approval' ? `
+                                            <button onclick="approveTask(${t.id})" class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white">✓ Approve</button>
+                                            <button onclick="rejectTask(${t.id})" class="text-[11px] font-medium px-2 py-1 rounded-md bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100">Decline</button>
+                                        ` : ''}
+                                        ${['pending','scheduled','failed'].includes(t.status) ? `
+                                            <button onclick="runTaskNow(${t.id})" class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[#cbd5e1] bg-white hover:bg-[#f1f5f9] text-[#0f172a]">▶ Run</button>
+                                        ` : ''}
+                                        <button onclick="deleteTask(${t.id})" class="text-[11px] px-2 py-1 rounded-md border border-transparent hover:bg-rose-50 text-slate-400 hover:text-rose-600">✕</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
         }
 
         function renderEmails() {
             const el = document.getElementById('emails-list');
+            const kpiEl = document.getElementById('emails-kpis');
             const cntEl = document.getElementById('gmail-inbox-count');
             const q = (document.getElementById('gmail-search-input')?.value || '').trim().toLowerCase();
             const all = state.emails || [];
             if (cntEl) cntEl.textContent = all.length;
+
+            const cUnread = all.filter(e => e.status === 'unread').length;
+            const cDraft = all.filter(e => e.status === 'draft_ready' || e.status === 'summarized').length;
+            const cReplied = all.filter(e => e.status === 'replied').length;
+
+            if (kpiEl) {
+                kpiEl.innerHTML = [
+                    ['Total Inbox', all.length, '#1a73e8'],
+                    ['Unread', cUnread, '#ea4335'],
+                    ['AI Drafts Ready', cDraft, '#f59e0b'],
+                    ['Replied', cReplied, '#10b981'],
+                ].map(([lbl, val, col], i) => `
+                    <div class="q-kpi-card fm-card" style="--kpi-accent:${col}; animation-delay:${i * 40}ms;">
+                        <div class="text-[10.5px] font-semibold text-[#64748b] uppercase tracking-wider">${lbl}</div>
+                        <div class="text-xl font-bold text-[#0f172a] mt-0.5">${val}</div>
+                    </div>
+                `).join('');
+            }
 
             const filtered = all.filter(e => {
                 if (!q) return true;
@@ -2876,43 +3254,74 @@
             });
 
             if (!filtered.length) {
-                el.innerHTML = `<div class="p-12 text-center text-xs text-[#5f6368]">Your Primary inbox is empty — click <strong>↻ Sync Inbox</strong> or <strong>+ Test Email</strong> above.</div>`;
+                el.innerHTML = `<div class="q-table-wrap p-12 text-center text-xs text-[#5f6368]">Your Primary inbox is empty — click <strong>↻ Sync Inbox</strong> or <strong>+ Test Email</strong> above.</div>`;
                 return;
             }
-            const avatarColors = ['#1a73e8', '#ea4335', '#34a853', '#fbbc04', '#9334e6', '#00897b'];
-            el.innerHTML = filtered.map((e, idx) => {
-                const senderLabel = (e.from_name || e.from_email || 'G').trim();
-                const initial = senderLabel.charAt(0).toUpperCase();
-                const bg = avatarColors[idx % avatarColors.length];
-                const isReplied = e.status === 'replied';
-                return `
-                <div class="gmail-row p-4 space-y-3">
-                    <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div class="flex items-start gap-3 min-w-0 flex-1">
-                            <div class="w-9 h-9 rounded-full text-white font-semibold text-sm flex items-center justify-center shrink-0 shadow-xs" style="background:${bg};">${esc(initial)}</div>
-                            <div class="min-w-0 flex-1">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="font-semibold text-[15px] text-[#202124]">${esc(e.subject)}</span>
-                                    <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full ${isReplied ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-[#e8f0fe] text-[#1967d2]'}">${esc(e.status)}</span>
-                                </div>
-                                <div class="text-xs text-[#5f6368] mt-0.5"><strong class="text-[#202124]">${esc(e.from_name || 'Sender')}</strong> &lt;${esc(e.from_email)}&gt;</div>
-                            </div>
-                        </div>
-                        <button onclick="analyzeEmail(${e.id})" class="text-xs px-3.5 py-1.5 gmail-btn-ghost flex items-center gap-1 shrink-0">✨ AI Summary &amp; Draft</button>
-                    </div>
-                    <p class="text-[13px] text-[#3c4043] bg-[#f8f9fa] border border-[#eceff1] rounded-xl p-3.5 whitespace-pre-wrap leading-relaxed">${esc(e.body || e.snippet)}</p>
-                    ${e.ai_summary ? `<div class="text-xs p-3 rounded-xl bg-[#e8f0fe] border border-[#d2e3fc] text-[#174ea6]"><strong class="font-semibold">✨ Q.U.B.I.T. Summary:</strong> ${esc(e.ai_summary)}</div>` : ''}
-                    ${!isReplied ? `
-                        <div class="space-y-2 pt-1">
-                            <textarea id="reply-box-${e.id}" rows="3" placeholder="Write a reply or click ✨ AI Summary & Draft..." class="w-full px-3.5 py-2.5 native-input text-xs">${esc(e.ai_draft_reply || '')}</textarea>
-                            <div class="flex items-center gap-2">
-                                <button onclick="sendEmailReply(${e.id})" class="text-xs px-5 py-2 gmail-btn-primary inline-flex items-center gap-1.5">📨 Send Reply</button>
-                            </div>
-                        </div>
-                    ` : `<div class="text-xs font-medium text-emerald-700 inline-flex items-center gap-1">✓ Replied via Gmail</div>`}
-                </div>
-            `;
-            }).join('');
+            const avatarColors = ['#1a73e8', '#ea4335', '#34a853', '#f59e0b', '#9334e6', '#00897b'];
+            el.innerHTML = `
+                <div class="q-table-wrap fm-card">
+                    <table class="q-table">
+                        <thead>
+                            <tr>
+                                <th class="w-12 text-center">#</th>
+                                <th class="w-56">Sender</th>
+                                <th>Subject &amp; Preview</th>
+                                <th class="w-28">Status</th>
+                                <th class="w-52">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${filtered.map((e, idx) => {
+                                const senderLabel = (e.from_name || e.from_email || 'G').trim();
+                                const initial = senderLabel.charAt(0).toUpperCase();
+                                const bg = avatarColors[idx % avatarColors.length];
+                                const isReplied = e.status === 'replied';
+                                const isOpen = window._openEmailRows.has(String(e.id));
+                                return `
+                                <tr class="q-row-data fm-row" style="--row-i:${idx};">
+                                    <td class="text-center font-mono text-[11px] text-[#64748b]">${idx + 1}</td>
+                                    <td>
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-8 h-8 rounded-full text-white font-semibold text-xs flex items-center justify-center shrink-0" style="background:${bg};">${esc(initial)}</div>
+                                            <div class="min-w-0">
+                                                <div class="font-semibold text-[12.5px] text-[#0f172a] truncate">${esc(e.from_name || 'Sender')}</div>
+                                                <div class="text-[11px] text-[#64748b] truncate">${esc(e.from_email)}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="min-w-[240px]">
+                                        <div class="font-semibold text-[13px] text-[#0f172a]">${esc(e.subject)}</div>
+                                        <div class="text-[11.5px] text-[#64748b] line-clamp-1 mt-0.5">${esc(e.ai_summary || e.snippet || e.body || '')}</div>
+                                    </td>
+                                    <td class="whitespace-nowrap">
+                                        <span class="q-pill uppercase ${isReplied ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-[#e8f0fe] text-[#1967d2] border-[#bfdbfe]'}">${esc(e.status)}</span>
+                                    </td>
+                                    <td class="whitespace-nowrap">
+                                        <div class="flex flex-wrap gap-1.5">
+                                            <button type="button" onclick="toggleEmailRow(${e.id})" class="text-[11px] px-2.5 py-1 rounded-full border border-[#cbd5e1] bg-white hover:bg-[#f1f5f9] text-[#334155] font-medium">${isOpen ? '▲ Close' : '▼ Read & Reply'}</button>
+                                            <button type="button" onclick="analyzeEmail(${e.id}); window._openEmailRows.add('${e.id}');" class="text-[11px] px-2.5 py-1 gmail-btn-ghost">✨ AI Draft</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                ${isOpen ? `
+                                <tr class="q-row-expand">
+                                    <td colspan="5" class="space-y-3">
+                                        <div class="text-[12.5px] text-[#1e293b] bg-white border border-[#cbd5e1] rounded-lg p-3.5 whitespace-pre-wrap leading-relaxed">${esc(e.body || e.snippet)}</div>
+                                        ${e.ai_summary ? `<div class="text-xs p-3 rounded-lg bg-[#e8f0fe] border border-[#bfdbfe] text-[#174ea6]"><strong>✨ Q.U.B.I.T. Summary:</strong> ${esc(e.ai_summary)}</div>` : ''}
+                                        ${!isReplied ? `
+                                            <div class="space-y-2">
+                                                <textarea id="reply-box-${e.id}" rows="3" placeholder="Write a reply or click ✨ AI Draft..." class="w-full px-3 py-2 native-input text-xs bg-white">${esc(e.ai_draft_reply || '')}</textarea>
+                                                <button type="button" onclick="sendEmailReply(${e.id})" class="text-xs px-5 py-2 gmail-btn-primary inline-flex items-center gap-1.5">📨 Send Reply</button>
+                                            </div>
+                                        ` : `<div class="text-xs font-semibold text-emerald-700">✓ Replied via Gmail</div>`}
+                                    </td>
+                                </tr>
+                                ` : ''}
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
         }
 
         let uploadQueueFilter = 'all';
@@ -2949,60 +3358,107 @@
             });
             if (!list.length) {
                 const lbl = uploadQueueFilter === 'all' ? 'videos' : (uploadQueueFilter === 'youtube' ? 'YouTube videos' : 'Facebook videos');
-                el.innerHTML = `<div class="p-10 text-center text-xs text-[#606060] bg-white rounded-xl border border-dashed border-[#e5e5e5]">No ${lbl} queued yet. Use the Studio form on the left to queue your next upload!</div>`;
+                el.innerHTML = `<div class="q-table-wrap p-10 text-center text-xs text-[#606060]">No ${lbl} queued yet. Use the Studio form on the left to queue your next upload!</div>`;
                 return;
             }
-            el.innerHTML = list.map(u => {
-                const plats = Array.isArray(u.platforms) && u.platforms.length ? u.platforms : ['youtube'];
-                const needsLaunch = (plats.includes('youtube') && u.status !== 'uploaded') || (plats.includes('facebook') && u.facebook_status !== 'uploaded');
-                return `
-                <div class="yt-light-card p-4 space-y-2.5 shadow-2xs">
-                    <div class="flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            <div class="font-semibold text-sm text-[#0f0f0f]">${esc(u.title)}</div>
-                            <div class="text-xs text-[#606060] flex flex-wrap items-center gap-2 mt-1">
-                                ${plats.includes('youtube') ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-50 text-[#cc0000] border border-red-200">▶ YT: ${esc((u.status || 'draft').toUpperCase())}</span>` : ''}
-                                ${plats.includes('facebook') ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-[#1877f2] border border-blue-200">f FB: ${esc((u.facebook_status || 'draft').toUpperCase())}</span>` : ''}
-                                ${u.thumbnail_path ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-700">🖼 Custom Thumb</span>` : ''}
-                            </div>
-                        </div>
-                        <div class="flex gap-2 shrink-0">
-                            ${needsLaunch ? `<button onclick="publishYoutube(${u.id})" class="text-xs px-3.5 py-1.5 yt-btn-red">⬆ Publish</button>` : ''}
-                            <button onclick="deleteYoutube(${u.id})" class="text-xs px-2.5 py-1.5 rounded-lg border border-[#e5e5e5] bg-white hover:bg-rose-50 text-gray-500 hover:text-rose-600">✕</button>
-                        </div>
-                    </div>
-                    ${u.description ? `<p class="text-xs text-[#606060] line-clamp-2">${esc(u.description)}</p>` : ''}
-                    ${u.tags && u.tags.length ? `<div class="flex flex-wrap gap-1">${u.tags.map(tag => `<span class="text-[11px] px-2 py-0.5 rounded-full bg-[#f2f2f2] text-[#065fd4]">#${esc(tag)}</span>`).join('')}</div>` : ''}
-                    ${u.scheduled_at ? `<div class="text-[11px] text-[#606060] font-medium">⏱ Scheduled: ${new Date(u.scheduled_at).toLocaleString()}</div>` : ''}
-                    <div class="flex flex-wrap gap-3">
-                        ${u.youtube_video_id ? `<a href="https://youtu.be/${esc(u.youtube_video_id)}" target="_blank" class="inline-block text-xs font-semibold text-[#cc0000] hover:underline">▶ Watch on YouTube ↗</a>` : ''}
-                        ${u.facebook_video_id ? `<a href="https://www.facebook.com/watch/?v=${esc(u.facebook_video_id)}" target="_blank" class="inline-block text-xs font-semibold text-[#1877f2] hover:underline">📘 Watch on Facebook ↗</a>` : ''}
-                    </div>
-                    ${u.error_message ? `<div class="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded px-2.5 py-1.5">[YouTube Error] ${esc(u.error_message)}</div>` : ''}
-                    ${u.facebook_error_message ? `<div class="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded px-2.5 py-1.5">[Facebook Error] ${esc(u.facebook_error_message)}</div>` : ''}
-                </div>
-            `;
-            }).join('');
+            el.innerHTML = `
+                <div class="q-table-wrap fm-card">
+                    <table class="q-table">
+                        <thead>
+                            <tr>
+                                <th>Video Title</th>
+                                <th class="w-28">YT Status</th>
+                                <th class="w-28">FB Status</th>
+                                <th class="w-36">Schedule</th>
+                                <th class="w-36">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${list.map((u, idx) => {
+                                const plats = Array.isArray(u.platforms) && u.platforms.length ? u.platforms : ['youtube'];
+                                const needsLaunch = (plats.includes('youtube') && u.status !== 'uploaded') || (plats.includes('facebook') && u.facebook_status !== 'uploaded');
+                                return `
+                                <tr class="q-row-data fm-row" style="--row-i:${idx};">
+                                    <td class="min-w-[200px]">
+                                        <div class="font-semibold text-[#0f172a]">${esc(u.title)}</div>
+                                        ${u.tags && u.tags.length ? `<div class="text-[11px] text-[#065fd4] mt-0.5 truncate">${u.tags.slice(0, 4).map(tag => '#' + esc(tag)).join(' ')}</div>` : ''}
+                                        <div class="flex flex-wrap gap-2 mt-1">
+                                            ${u.youtube_video_id ? `<a href="https://youtu.be/${esc(u.youtube_video_id)}" target="_blank" class="text-[11px] font-semibold text-[#cc0000] hover:underline">▶ YouTube ↗</a>` : ''}
+                                            ${u.facebook_video_id ? `<a href="https://www.facebook.com/watch/?v=${esc(u.facebook_video_id)}" target="_blank" class="text-[11px] font-semibold text-[#1877f2] hover:underline">📘 Facebook ↗</a>` : ''}
+                                        </div>
+                                        ${u.error_message ? `<div class="text-[11px] text-rose-600 mt-1">YT Error: ${esc(u.error_message)}</div>` : ''}
+                                        ${u.facebook_error_message ? `<div class="text-[11px] text-rose-600 mt-1">FB Error: ${esc(u.facebook_error_message)}</div>` : ''}
+                                    </td>
+                                    <td class="whitespace-nowrap">
+                                        ${plats.includes('youtube') ? `<span class="q-pill bg-red-50 text-[#cc0000] border-red-200 uppercase">${esc((u.status || 'draft'))}</span>` : '<span class="text-[#94a3b8]">—</span>'}
+                                    </td>
+                                    <td class="whitespace-nowrap">
+                                        ${plats.includes('facebook') ? `<span class="q-pill bg-blue-50 text-[#1877f2] border-blue-200 uppercase">${esc((u.facebook_status || 'draft'))}</span>` : '<span class="text-[#94a3b8]">—</span>'}
+                                    </td>
+                                    <td class="whitespace-nowrap text-[11.5px] text-[#475569]">${u.scheduled_at ? new Date(u.scheduled_at).toLocaleString() : '<span class="text-[#94a3b8]">Instant</span>'}</td>
+                                    <td class="whitespace-nowrap">
+                                        <div class="flex gap-1.5">
+                                            ${needsLaunch ? `<button onclick="publishYoutube(${u.id})" class="text-[11px] px-2.5 py-1 yt-btn-red">⬆ Publish</button>` : ''}
+                                            <button onclick="deleteYoutube(${u.id})" class="text-[11px] px-2 py-1 rounded-md border border-[#cbd5e1] bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600">✕</button>
+                                        </div>
+                                    </td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
         }
 
         function renderNotifications() {
             const el = document.getElementById('notifications-list');
-            if (!state.notifications.length) {
-                el.innerHTML = `<div class="p-10 text-center text-xs text-[#6e6e73] bg-white rounded-xl border border-dashed border-[#d2d2d7]">No notifications yet.</div>`;
+            const kpiEl = document.getElementById('notifications-kpis');
+            if (!el || !state) return;
+            const list = state.notifications || [];
+            const cUnread = list.filter(n => !n.is_read).length;
+            const cRead = list.length - cUnread;
+
+            if (kpiEl) {
+                kpiEl.innerHTML = [
+                    ['Total Alerts', list.length, '#6366f1'],
+                    ['Unread', cUnread, '#ff3b30'],
+                    ['Read', cRead, '#10b981'],
+                ].map(([lbl, val, col], i) => `
+                    <div class="q-kpi-card fm-card" style="--kpi-accent:${col}; animation-delay:${i * 45}ms;">
+                        <div class="text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">${lbl}</div>
+                        <div class="text-2xl font-bold text-[#0f172a] mt-0.5">${val}</div>
+                    </div>
+                `).join('');
+            }
+
+            if (!list.length) {
+                el.innerHTML = `<div class="q-table-wrap p-10 text-center text-xs text-[#6e6e73]">No notifications yet.</div>`;
                 return;
             }
-            el.innerHTML = state.notifications.map(n => `
-                <div class="settings-card p-4 flex items-start gap-3 ${n.is_read ? 'opacity-75' : 'border-blue-200 bg-blue-50/30'}">
-                    <span class="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 ${n.is_read ? 'bg-gray-300' : 'bg-[#0071e3]'}"></span>
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="font-semibold text-sm text-[#1d1d1f]">${esc(n.title)}</div>
-                            <span class="text-[11px] text-[#6e6e73] shrink-0">${new Date(n.created_at).toLocaleString()}</span>
-                        </div>
-                        <p class="text-xs text-[#424245] mt-1 whitespace-pre-wrap">${esc(n.message)}</p>
-                    </div>
-                </div>
-            `).join('');
+            el.innerHTML = `
+                <div class="q-table-wrap fm-card">
+                    <table class="q-table">
+                        <thead>
+                            <tr>
+                                <th class="w-24">Status</th>
+                                <th class="w-60">Alert Title</th>
+                                <th>Message Details</th>
+                                <th class="w-44">Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${list.map((n, idx) => `
+                            <tr class="q-row-data fm-row ${n.is_read ? '' : 'bg-blue-50/30'}" style="--row-i:${idx};">
+                                <td class="whitespace-nowrap">
+                                    <span class="q-pill ${n.is_read ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-blue-50 text-[#0071e3] border-blue-200'}">${n.is_read ? 'Read' : '● New'}</span>
+                                </td>
+                                <td class="font-semibold text-[#0f172a]">${esc(n.title)}</td>
+                                <td class="text-xs text-[#334155] whitespace-pre-wrap leading-relaxed min-w-[240px]">${esc(n.message)}</td>
+                                <td class="whitespace-nowrap font-mono text-[11px] text-[#64748b]">${n.created_at ? new Date(n.created_at).toLocaleString() : '—'}</td>
+                            </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
         }
 
         // Selectable Tactical Chat Modes
@@ -4248,37 +4704,82 @@
             }
         }
 
-        // Long-Term Memory Vault Actions (Notion / Apple Notes Light Cards)
+        // Long-Term Memory Vault Actions (Bordered Table + Category Chart)
         function renderMemories() {
             const el = document.getElementById('memories-list');
+            const badge = document.getElementById('memory-total-badge');
             if (!el || !state) return;
+            const allMems = state.memories || [];
+            if (badge) badge.textContent = `${allMems.length} note${allMems.length === 1 ? '' : 's'}`;
+
+            // Category Doughnut Chart
+            const catMap = {};
+            allMems.forEach(m => {
+                const c = m.category || 'general';
+                catMap[c] = (catMap[c] || 0) + 1;
+            });
+            const catKeys = Object.keys(catMap);
+            renderQubitChart('chart-memory-cat', {
+                type: 'doughnut',
+                data: {
+                    labels: catKeys.length ? catKeys : ['Empty'],
+                    datasets: [{
+                        data: catKeys.length ? catKeys.map(k => catMap[k]) : [1],
+                        backgroundColor: catKeys.length ? ['#37352f', '#d97706', '#2563eb', '#059669', '#9333ea'] : ['#e2e8f0'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '58%',
+                    animation: { duration: 700, easing: 'easeOutQuart' },
+                    plugins: { legend: { position: 'right', labels: { boxWidth: 9, font: { size: 10.5 } } } },
+                },
+            });
+
             const q = (document.getElementById('memory-search')?.value || '').trim().toLowerCase();
-            const items = (state.memories || []).filter(m => {
+            const items = allMems.filter(m => {
                 if (!q) return true;
                 return (m.title || '').toLowerCase().includes(q)
                     || (m.content || '').toLowerCase().includes(q)
                     || (m.category || '').toLowerCase().includes(q);
             });
             if (!items.length) {
-                el.innerHTML = `<div class="col-span-full p-10 text-center text-xs text-[#787774] bg-white rounded-xl border border-dashed border-[#e9e9e7]">No notes saved yet — add one above or tell Q.U.B.I.T. "Mone rakho..."</div>`;
+                el.innerHTML = `<div class="q-table-wrap p-10 text-center text-xs text-[#787774]">No notes saved yet — add one above or tell Q.U.B.I.T. "Mone rakho..."</div>`;
                 return;
             }
-            el.innerHTML = items.map(m => `
-                <div class="notion-card p-4 space-y-2 ${m.is_pinned ? 'notion-pinned' : ''}">
-                    <div class="flex flex-wrap items-start justify-between gap-2">
-                        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-                            ${m.is_pinned ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">📌 Pinned</span>` : ''}
-                            <span class="font-semibold text-sm text-[#37352f]">${esc(m.title)}</span>
-                            <span class="text-[10px] font-medium uppercase px-2 py-0.5 rounded bg-[#f1f1ef] text-[#787774]">${esc(m.category)}</span>
-                        </div>
-                        <div class="flex gap-1.5 shrink-0">
-                            <button onclick="toggleMemoryPin(${m.id})" class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[#e9e9e7] bg-white hover:bg-[#f7f6f3] text-[#37352f]">${m.is_pinned ? 'Unpin' : '📌 Pin'}</button>
-                            <button onclick="deleteMemory(${m.id})" class="text-xs px-2 py-1 rounded-md hover:bg-rose-50 text-gray-400 hover:text-rose-600">✕</button>
-                        </div>
-                    </div>
-                    <p class="text-xs text-[#55534e] whitespace-pre-wrap leading-relaxed">${esc(m.content)}</p>
-                </div>
-            `).join('');
+            el.innerHTML = `
+                <div class="q-table-wrap fm-card">
+                    <table class="q-table">
+                        <thead>
+                            <tr>
+                                <th class="w-16 text-center">Pin</th>
+                                <th class="w-56">Title</th>
+                                <th class="w-32">Category</th>
+                                <th>Memory Content</th>
+                                <th class="w-32">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${items.map((m, idx) => `
+                            <tr class="q-row-data fm-row ${m.is_pinned ? 'bg-amber-50/40' : ''}" style="--row-i:${idx};">
+                                <td class="text-center">${m.is_pinned ? '<span class="text-base" title="Pinned">📌</span>' : '<span class="text-slate-300">—</span>'}</td>
+                                <td class="font-semibold text-[#0f172a]">${esc(m.title)}</td>
+                                <td class="whitespace-nowrap"><span class="q-pill uppercase bg-[#f1f1ef] text-[#37352f] border-[#e5e5e3]">${esc(m.category)}</span></td>
+                                <td class="text-xs text-[#334155] whitespace-pre-wrap leading-relaxed min-w-[240px]">${esc(m.content)}</td>
+                                <td class="whitespace-nowrap">
+                                    <div class="flex gap-1.5">
+                                        <button onclick="toggleMemoryPin(${m.id})" class="text-[11px] font-medium px-2 py-1 rounded-md border border-[#cbd5e1] bg-white hover:bg-[#f1f5f9] text-[#37352f]">${m.is_pinned ? 'Unpin' : 'Pin'}</button>
+                                        <button onclick="deleteMemory(${m.id})" class="text-[11px] px-2 py-1 rounded-md hover:bg-rose-50 text-slate-400 hover:text-rose-600">✕</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
         }
 
         document.getElementById('memory-form').addEventListener('submit', async (e) => {
@@ -4704,14 +5205,31 @@
                 const evWrap = document.getElementById('mb-calendar-events');
                 if (evWrap) {
                     if (events.length) {
-                        evWrap.innerHTML = events.map(ev => `
-                            <div class="px-3 py-2 rounded-lg bg-blue-50/70 border border-blue-200 flex items-center justify-between gap-2">
-                                <span class="font-semibold text-[#1e3a8a]">${esc(ev.summary || 'Event')}</span>
-                                <span class="text-[11px] font-mono text-blue-700 shrink-0">${esc(ev.start_formatted || '')}</span>
-                            </div>
-                        `).join('');
+                        evWrap.innerHTML = `
+                            <div class="q-table-wrap">
+                                <table class="q-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="w-10 text-center">#</th>
+                                            <th>Event Title</th>
+                                            <th class="w-40">Date &amp; Time</th>
+                                            <th class="w-36">Location</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${events.map((ev, i) => `
+                                            <tr class="q-row-data fm-row" style="--row-i:${i};">
+                                                <td class="text-center font-mono text-[11px] text-[#64748b]">${i + 1}</td>
+                                                <td class="font-semibold text-[#1e3a8a]">${esc(ev.summary || 'Event')}</td>
+                                                <td class="whitespace-nowrap font-mono text-[11px] text-[#1d4ed8]">${esc(ev.start_formatted || '—')}</td>
+                                                <td class="text-[11.5px] text-[#475569]">${esc(ev.location || '—')}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>`;
                     } else {
-                        evWrap.innerHTML = `<div class="px-3 py-2 rounded-lg bg-gray-50 border border-dashed border-gray-200 text-[#6b7280]">No calendar events scheduled for the next 48 hours.</div>`;
+                        evWrap.innerHTML = `<div class="q-table-wrap px-4 py-3 text-xs text-[#64748b]">No calendar events scheduled for the next 48 hours.</div>`;
                     }
                 }
 
