@@ -986,6 +986,10 @@
                     <span class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><span>MEMORY VAULT</span></span>
                     <span id="badge-memories" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#d4af37]/60 text-[#ffe28a]">0</span>
                 </button>
+                <button data-tab="brain" class="nav-btn flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v13"/></svg><span>BRAIN</span></span>
+                    <span id="badge-brain" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#d4af37]/60 text-[#ffe28a]">0</span>
+                </button>
                 <button data-tab="vision" class="nav-btn flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
                     <span class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>QUBIT VISION</span></span>
                     <span id="badge-vision" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#f5d061]/60 text-[#ffe28a]">0</span>
@@ -2003,6 +2007,7 @@
                 </div>
             </section>
 
+            @include('partials.brain-tab')
             @include('partials.vision-tab')
 
             <!-- TAB 5: CLEAN APPLE NOTIFICATION CENTER LIGHT UI (ALERT FEED) -->
@@ -2973,6 +2978,7 @@
             emails: 'Gmail',
             calendar: 'Google Calendar',
             memory: 'Notes & Memory',
+            brain: 'Brain Knowledge Base',
             vision: 'QUBIT Vision',
             'yt-analytics': 'YouTube Studio',
             'fb-analytics': 'Facebook Meta',
@@ -3017,6 +3023,9 @@
                 }
                 if (tab === 'vision' && typeof loadKnownFaces === 'function') {
                     loadKnownFaces();
+                }
+                if (tab === 'brain' && typeof loadBrain === 'function') {
+                    loadBrain();
                 }
                 if (tab === 'yt-analytics') {
                     if (typeof switchAnalyticsMode === 'function') switchAnalyticsMode('youtube');
@@ -3088,6 +3097,7 @@
             setBadge('badge-tasks', (stats.pending_tasks || 0) + (stats.awaiting_approval || 0));
             setBadge('badge-emails', stats.unread_emails || 0);
             setBadge('badge-memories', stats.memories_count || 0);
+            setBadge('badge-brain', stats.brain_sources_count || 0);
             setBadge('badge-youtube', stats.youtube_queue || 0);
             setBadge('badge-notifs', stats.unread_notifications || 0);
 

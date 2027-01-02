@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BiometricAuthController;
+use App\Http\Controllers\BrainController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
@@ -64,6 +65,15 @@ Route::middleware('auth')->group(function () {
     Route::patch('/api/memories/{memory}', [MemoryController::class, 'update'])->name('api.memories.update');
     Route::post('/api/memories/{memory}/pin', [MemoryController::class, 'togglePin'])->name('api.memories.pin');
     Route::delete('/api/memories/{memory}', [MemoryController::class, 'destroy'])->name('api.memories.destroy');
+
+    // Personal Brain Knowledge Base (Large Data / Files / Web URLs + Auto-RAG Search)
+    Route::get('/api/brain', [BrainController::class, 'index'])->name('api.brain.index');
+    Route::get('/api/brain/search', [BrainController::class, 'search'])->name('api.brain.search');
+    Route::post('/api/brain/text', [BrainController::class, 'storeText'])->name('api.brain.storeText');
+    Route::post('/api/brain/upload', [BrainController::class, 'storeFile'])->name('api.brain.storeFile');
+    Route::post('/api/brain/url', [BrainController::class, 'storeUrl'])->name('api.brain.storeUrl');
+    Route::get('/api/brain/{source}', [BrainController::class, 'show'])->name('api.brain.show');
+    Route::delete('/api/brain/{source}', [BrainController::class, 'destroy'])->name('api.brain.destroy');
 
     // Google Calendar Integration
     Route::get('/api/calendar/events', [CalendarController::class, 'index'])->name('api.calendar.index');

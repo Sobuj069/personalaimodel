@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AssistantMemory;
 use App\Models\AssistantSetting;
 use App\Models\AssistantTask;
+use App\Models\BrainSource;
 use App\Models\ChatMessage;
 use App\Models\DevTaskItem;
 use App\Models\EmailItem;
@@ -62,6 +63,7 @@ class GeminiAgentService
         private WebSearchService $webSearch,
         private BriefingService $briefing,
         private GoogleMapsService $maps,
+        private BrainKnowledgeService $brain,
     ) {}
 
     public function getApiKey(): ?string
@@ -295,6 +297,28 @@ PROMPT;
         // Guaranteed code-level LIVE grounding driven by either explicit selected mode OR smart auto-detection!
         $autoSearchTools = [];
         $tz = (string) config('app.timezone', 'Asia/Dhaka');
+
+        // Auto-RAG: Search user's stored Brain knowledge base on every chat turn (zero cost, instant)
+        if ($lastIdx >= 0 && BrainSource::exists() && mb_strlen(trim($userMessage)) >= 3) {
+            try {
+                $brainMatches = $this->brain->search($userMessage, 4, 1.3);
+                if (! empty($brainMatches)) {
+                    $brainContext = $this->brain->formatContextForPrompt($brainMatches);
+                    $autoSearchTools[] = [
+                        'name' => 'search_brain',
+                        'arguments' => ['query' => $userMessage],
+                        'result' => [
+                            'ok' => true,
+                            'count' => count($brainMatches),
+                            'sources' => array_values(array_unique(array_column($brainMatches, 'source_title'))),
+                        ],
+                    ];
+                    $cleanTurns[$lastIdx]['content'] .= "\n\n[MY PERSONAL BRAIN — MATCHED STORED KNOWLEDGE BASE DATA. Use this stored data FIRST if it answers the question, and naturally mention the source title when useful]:\n{$brainContext}";
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Brain auto-search failed', ['error' => $e->getMessage()]);
+            }
+        }
         $nowCarbon = now()->timezone($tz);
         $nowLabel = $nowCarbon->format('l, d F Y, h:i:s A (Y-m-d H:i:s P').", {$tz})";
 
@@ -1992,6 +2016,33 @@ PROMPT;
                     ],
                 ],
             ],
+            [
+                'type' => 'function',
+                'name' => 'search_brain',
+                'description' => 'Search large stored documents, datasets, PDFs, notes, and imported web pages inside the user\'s personal Brain Knowledge Base.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'query' => ['type' => 'string', 'description' => 'Keywords or question to search inside Brain'],
+                        'limit' => ['type' => 'integer', 'description' => 'Number of top matching chunks to return (default 5)'],
+                    ],
+                    'required' => ['query'],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'name' => 'save_to_brain',
+                'description' => 'Store large reference data, articles, lists, or public knowledge permanently into the user\'s Brain Knowledge Base for future Q&A.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'title' => ['type' => 'string', 'description' => 'Clear title for the stored dataset or article'],
+                        'content' => ['type' => 'string', 'description' => 'Full text/data content to chunk and index in Brain'],
+                        'category' => ['type' => 'string', 'enum' => ['general', 'research', 'business', 'project', 'document', 'web', 'dataset']],
+                    ],
+                    'required' => ['title', 'content'],
+                ],
+            ],
         ];
     }
 
@@ -2034,6 +2085,8 @@ PROMPT;
                 'remember_note' => $this->toolRememberNote($args),
                 'recall_memories' => $this->toolRecallMemories($args),
                 'forget_memory' => $this->toolForgetMemory($args),
+                'search_brain' => $this->toolSearchBrain($args),
+                'save_to_brain' => $this->toolSaveToBrain($args),
                 default => ['ok' => false, 'error' => "Unknown tool: {$name}"],
             };
         } catch (\Throwable $e) {
@@ -2625,5 +2678,35 @@ PROMPT;
         $memory->delete();
 
         return ['ok' => true, 'deleted_title' => $deletedTitle];
+    }
+
+    private function toolSearchBrain(array $args): array
+    {
+        $query = trim((string) ($args['query'] ?? ''));
+        $limit = max(1, min(10, (int) ($args['limit'] ?? 5)));
+        $matches = $this->brain->search($query, $limit, 0.8);
+
+        return [
+            'ok' => true,
+            'query' => $query,
+            'count' => count($matches),
+            'matches' => $matches,
+        ];
+    }
+
+    private function toolSaveToBrain(array $args): array
+    {
+        $title = trim((string) ($args['title'] ?? ''));
+        $content = trim((string) ($args['content'] ?? ''));
+        $category = (string) ($args['category'] ?? 'general');
+
+        $source = $this->brain->ingestText($title, $content, $category, 'text');
+
+        return [
+            'ok' => true,
+            'source_id' => $source->id,
+            'title' => $source->title,
+            'chunks' => $source->chunk_count,
+        ];
     }
 }

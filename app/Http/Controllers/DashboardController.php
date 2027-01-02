@@ -6,6 +6,7 @@ use App\Models\AssistantMemory;
 use App\Models\AssistantNotification;
 use App\Models\AssistantSetting;
 use App\Models\AssistantTask;
+use App\Models\BrainSource;
 use App\Models\ChatMessage;
 use App\Models\DevTaskItem;
 use App\Models\EmailItem;
@@ -104,6 +105,7 @@ class DashboardController extends Controller
                     'unread_notifications' => AssistantNotification::where('is_read', false)->count(),
                     'devtask_active' => DevTaskItem::whereIn('status', ['pending', 'in_progress', 'on_hold', 'under_review'])->count(),
                     'memories_count' => AssistantMemory::count(),
+                    'brain_sources_count' => BrainSource::count(),
                 ],
                 'messages' => ChatMessage::where('session_id', 'default')->latest('id')->limit(40)->get()->reverse()->values(),
                 'tasks' => AssistantTask::latest('id')->limit(40)->get(),
