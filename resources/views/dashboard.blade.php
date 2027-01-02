@@ -479,6 +479,29 @@
             color: #8b949e !important;
         }
 
+        /* Active Page Label clean neutral inside Native Shell */
+        body.native-shell #header-active-app-label {
+            color: #e5e7eb !important;
+        }
+        body.native-shell #sys-status-menu {
+            background: #ffffff !important;
+            border-color: #cbd5e1 !important;
+            color: #0f172a !important;
+            box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.18), 0 4px 10px -4px rgba(15, 23, 42, 0.08) !important;
+        }
+        body.native-shell #sys-status-menu .sys-row:hover { background: #f8fafc !important; }
+        body.native-shell #sys-status-menu .sys-title { color: #64748b !important; border-color: #e2e8f0 !important; }
+        body.native-shell #sys-status-menu .sys-name { color: #1e293b !important; }
+        body.native-shell.qubit-dark #sys-status-menu {
+            background: #161a22 !important;
+            border-color: #2b313c !important;
+            color: #e5e7eb !important;
+            box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55) !important;
+        }
+        body.native-shell.qubit-dark #sys-status-menu .sys-row:hover { background: #1f242d !important; }
+        body.native-shell.qubit-dark #sys-status-menu .sys-title { color: #8b949e !important; border-color: #262b35 !important; }
+        body.native-shell.qubit-dark #sys-status-menu .sys-name { color: #cbd5e1 !important; }
+
         /* Clean Flat Solid Left Sidebar (NO gradients, NO colored rainbow pills) */
         body.native-shell #qubit-left-sidebar {
             background: #111318 !important;
@@ -842,58 +865,78 @@
                 ✕ <span class="hidden sm:inline">Exit Talk</span>
             </button>
 
-            <!-- Compact System Status Dropdown -->
+            <!-- Compact System Status Dropdown (Adaptive Light/Dark, Clean Vector Icons) -->
             <div class="talk-hide relative hidden lg:block">
                 <button id="sys-status-btn" type="button" onclick="toggleSysStatusMenu(event)" title="View connected services"
                     class="header-ctrl-btn h-8 px-2.5 text-[11.5px] font-medium flex items-center gap-1.5 whitespace-nowrap transition">
                     <span class="w-1.5 h-1.5 rounded-full {{ $connectedServicesCount === 4 ? 'bg-emerald-500' : 'bg-amber-400' }}"></span>
-                    <span>{{ $connectedServicesCount }}/4 Online</span>
-                    <span class="text-[9px] opacity-65">▾</span>
+                    <span>{{ $connectedServicesCount }}/4 Connected</span>
+                    <svg class="w-3 h-3 opacity-65" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                 </button>
-                <div id="sys-status-menu" class="hidden absolute right-0 top-10 w-60 rounded-lg bg-[#161a22] border border-[#2b313c] shadow-xl p-2 z-50 text-xs text-[#e5e7eb]">
-                    <div class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#8b949e] border-b border-[#262b35] mb-1">System Connections</div>
-                    <div class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-[#1f242d]">
-                        <span class="text-[#cbd5e1]">Neural AI</span>
-                        <span class="flex items-center gap-1.5 text-[11px] font-medium {{ $geminiConfigured ? 'text-emerald-400' : 'text-rose-400' }}"><span class="w-1.5 h-1.5 rounded-full {{ $geminiConfigured ? 'bg-emerald-400' : 'bg-rose-400' }}"></span>{{ $geminiConfigured ? 'Online' : 'Offline' }}</span>
+                <div id="sys-status-menu" class="hidden absolute right-0 top-10 w-64 rounded-xl bg-[#161a22] border border-[#2b313c] shadow-xl p-1.5 z-50 text-xs text-[#e5e7eb]">
+                    <div class="sys-title px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#8b949e] border-b border-[#262b35] mb-1">System Connections</div>
+                    <div class="sys-row flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-[#1f242d]">
+                        <span class="sys-name flex items-center gap-2 font-medium text-[#cbd5e1]">
+                            <svg class="w-3.5 h-3.5 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg>
+                            AI Core Engine
+                        </span>
+                        <span class="flex items-center gap-1.5 text-[11px] font-medium {{ $geminiConfigured ? 'text-emerald-600' : 'text-rose-500' }}"><span class="w-1.5 h-1.5 rounded-full {{ $geminiConfigured ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>{{ $geminiConfigured ? 'Online' : 'Offline' }}</span>
                     </div>
-                    <div class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-[#1f242d]">
-                        <span class="text-[#cbd5e1]">Google (Gmail/YT)</span>
-                        <span class="flex items-center gap-1.5 text-[11px] font-medium {{ $googleConnected ? 'text-emerald-400' : 'text-amber-400' }}"><span class="w-1.5 h-1.5 rounded-full {{ $googleConnected ? 'bg-emerald-400' : 'bg-amber-400' }}"></span>{{ $googleConnected ? 'Linked' : 'Standby' }}</span>
+                    <div class="sys-row flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-[#1f242d]">
+                        <span class="sys-name flex items-center gap-2 font-medium text-[#cbd5e1]">
+                            <svg class="w-3.5 h-3.5 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                            Google Workspace
+                        </span>
+                        <span class="flex items-center gap-1.5 text-[11px] font-medium {{ $googleConnected ? 'text-emerald-600' : 'text-amber-500' }}"><span class="w-1.5 h-1.5 rounded-full {{ $googleConnected ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>{{ $googleConnected ? 'Linked' : 'Standby' }}</span>
                     </div>
-                    <div class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-[#1f242d]">
-                        <span class="text-[#cbd5e1]">Telegram Relay</span>
-                        <span class="flex items-center gap-1.5 text-[11px] font-medium {{ $telegramConfigured ? 'text-emerald-400' : 'text-slate-400' }}"><span class="w-1.5 h-1.5 rounded-full {{ $telegramConfigured ? 'bg-emerald-400' : 'bg-slate-400' }}"></span>{{ $telegramConfigured ? 'Active' : 'Idle' }}</span>
+                    <div class="sys-row flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-[#1f242d]">
+                        <span class="sys-name flex items-center gap-2 font-medium text-[#cbd5e1]">
+                            <svg class="w-3.5 h-3.5 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                            Telegram Relay
+                        </span>
+                        <span class="flex items-center gap-1.5 text-[11px] font-medium {{ $telegramConfigured ? 'text-emerald-600' : 'text-slate-400' }}"><span class="w-1.5 h-1.5 rounded-full {{ $telegramConfigured ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>{{ $telegramConfigured ? 'Active' : 'Idle' }}</span>
                     </div>
-                    <div class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-[#1f242d]">
-                        <span class="text-[#cbd5e1]">DevTask Portal</span>
-                        <span class="flex items-center gap-1.5 text-[11px] font-medium {{ $devtaskConfigured ? 'text-emerald-400' : 'text-slate-400' }}"><span class="w-1.5 h-1.5 rounded-full {{ $devtaskConfigured ? 'bg-emerald-400' : 'bg-slate-400' }}"></span>{{ $devtaskConfigured ? 'Linked' : 'Idle' }}</span>
+                    <div class="sys-row flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-[#1f242d]">
+                        <span class="sys-name flex items-center gap-2 font-medium text-[#cbd5e1]">
+                            <svg class="w-3.5 h-3.5 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>
+                            DevTask Portal
+                        </span>
+                        <span class="flex items-center gap-1.5 text-[11px] font-medium {{ $devtaskConfigured ? 'text-emerald-600' : 'text-slate-400' }}"><span class="w-1.5 h-1.5 rounded-full {{ $devtaskConfigured ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>{{ $devtaskConfigured ? 'Linked' : 'Idle' }}</span>
                     </div>
                 </div>
             </div>
 
-            <!-- AGY Runner Toggle -->
+            <!-- AGY Runner Toggle (Clean Lucide Play/Pause Icon) -->
             <button id="agy-runner-btn" type="button" onclick="toggleAgyRunner()" title="Toggle 5-min Antigravity Plan Runner (OFF saves AI credits)"
                 class="header-ctrl-btn talk-hide h-8 text-[11.5px] font-medium px-2.5 border transition flex items-center gap-1.5 whitespace-nowrap {{ $antigravityRunnerEnabled ? 'border-emerald-400/60 bg-emerald-950/50 text-emerald-300' : 'border-[#d4af37]/30 bg-[#0c0904]/80 text-amber-200/70' }}">
-                <span>🚀</span>
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                 <span id="agy-runner-label">{{ $antigravityRunnerEnabled ? 'AGY: ON' : 'AGY: OFF' }}</span>
             </button>
 
-            <!-- Compact Icon Action Group -->
+            <!-- Compact Vector Icon Action Group -->
             <div class="talk-hide flex items-center gap-1.5">
-                <button id="talk-mode-btn" type="button" onclick="setTalkMode(true)" title="Talk Mode (Robot + Chat)"
-                    class="header-ctrl-btn w-8 h-8 border flex items-center justify-center text-sm transition">🤖</button>
-                <button id="pwa-install-btn" type="button" onclick="installQubitApp()" title="Install Q.U.B.I.T. App"
-                    class="header-ctrl-btn w-8 h-8 border flex items-center justify-center text-sm transition">📱</button>
+                <button id="talk-mode-btn" type="button" onclick="setTalkMode(true)" title="Focus Chat Mode"
+                    class="header-ctrl-btn w-8 h-8 border flex items-center justify-center transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </button>
+                <button id="pwa-install-btn" type="button" onclick="installQubitApp()" title="Install App"
+                    class="header-ctrl-btn w-8 h-8 border flex items-center justify-center transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                </button>
                 <button id="theme-toggle-btn" type="button" onclick="toggleUiTheme()" title="Toggle Dark / Light Mode"
-                    class="header-ctrl-btn w-8 h-8 border flex items-center justify-center text-sm transition">
-                    <span id="theme-toggle-icon">🌙</span>
+                    class="header-ctrl-btn w-8 h-8 border flex items-center justify-center transition">
+                    <span id="theme-toggle-icon" class="inline-flex items-center justify-center">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    </span>
                     <span id="theme-toggle-label" class="sr-only">DARK</span>
                 </button>
             </div>
 
-            <button id="voice-toggle-btn" onclick="toggleVoiceReply()" title="Toggle Q.U.B.I.T. Voice Reply"
-                class="header-ctrl-btn w-8 h-8 border flex items-center justify-center text-sm transition">
-                <span id="voice-toggle-icon">🔇</span>
+            <button id="voice-toggle-btn" onclick="toggleVoiceReply()" title="Toggle Voice Reply"
+                class="header-ctrl-btn w-8 h-8 border flex items-center justify-center transition">
+                <span id="voice-toggle-icon" class="inline-flex items-center justify-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>
+                </span>
                 <span id="voice-toggle-label" class="sr-only">VOICE OFF</span>
             </button>
 
@@ -921,48 +964,48 @@
             </div>
 
             <nav class="p-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-visible flex-1">
-                <button data-tab="chat" class="nav-btn active flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
-                    <span>◈ NEURAL COMMAND</span>
+                <button data-tab="chat" class="nav-btn active flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>NEURAL COMMAND</span></span>
                 </button>
-                <button data-tab="devtasks" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
-                    <span>⌘ DEV TASKS</span>
+                <button data-tab="devtasks" class="nav-btn flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 12h6M9 8h6M9 16h3"/></svg><span>DEV TASKS</span></span>
                     <span id="badge-devtasks" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#f5d061]/25 border border-[#f5d061]/60 text-[#ffe594]">0</span>
                 </button>
-                <button data-tab="tasks" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
-                    <span>⚡ TASK PROTOCOLS</span>
+                <button data-tab="tasks" class="nav-btn flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>TASK PROTOCOLS</span></span>
                     <span id="badge-tasks" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#f5d061]/60 text-[#ffe28a]">0</span>
                 </button>
-                <button data-tab="emails" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
-                    <span>✉ COMMS / GMAIL</span>
+                <button data-tab="emails" class="nav-btn flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><span>COMMS / GMAIL</span></span>
                     <span id="badge-emails" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#d4af37]/60 text-amber-200">0</span>
                 </button>
-                <button data-tab="calendar" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
-                    <span>📅 CALENDAR &amp; BRIEF</span>
+                <button data-tab="calendar" class="nav-btn flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg><span>CALENDAR &amp; BRIEF</span></span>
                 </button>
-                <button data-tab="memory" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
-                    <span>🧠 MEMORY VAULT</span>
+                <button data-tab="memory" class="nav-btn flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><span>MEMORY VAULT</span></span>
                     <span id="badge-memories" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#d4af37]/60 text-[#ffe28a]">0</span>
                 </button>
-                <button data-tab="vision" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
-                    <span>👁️ QUBIT VISION</span>
+                <button data-tab="vision" class="nav-btn flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>QUBIT VISION</span></span>
                     <span id="badge-vision" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#d4af37]/20 border border-[#f5d061]/60 text-[#ffe28a]">0</span>
                 </button>
-                <button data-tab="yt-analytics" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
-                    <span>▶ YOUTUBE STUDIO</span>
+                <button data-tab="yt-analytics" class="nav-btn flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="3"/><polygon points="10 9 15 12 10 15 10 9"/></svg><span>YOUTUBE STUDIO</span></span>
                 </button>
-                <button data-tab="fb-analytics" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
-                    <span>📘 FACEBOOK META</span>
+                <button data-tab="fb-analytics" class="nav-btn flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg><span>FACEBOOK META</span></span>
                 </button>
-                <button data-tab="youtube" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
-                    <span>⬆ UPLOAD STUDIO</span>
+                <button data-tab="youtube" class="nav-btn flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg><span>UPLOAD STUDIO</span></span>
                     <span id="badge-youtube" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-rose-500/20 border border-rose-400/50 text-rose-300">0</span>
                 </button>
-                <button data-tab="notifications" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
-                    <span>◎ ALERT FEED</span>
+                <button data-tab="notifications" class="nav-btn flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>ALERT FEED</span></span>
                     <span id="badge-notifs" class="nav-badge hidden font-mono-hud text-[10px] px-1.5 py-0.5 bg-[#f5d061] text-[#0b0803] font-bold">0</span>
                 </button>
-                <button data-tab="settings" class="nav-btn flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
-                    <span>⚙ SYSTEM CONFIG</span>
+                <button data-tab="settings" class="nav-btn flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium tracking-wide text-amber-100/70 hover:bg-[#d4af37]/10 hover:text-[#ffe28a] whitespace-nowrap transition">
+                    <span class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>SYSTEM CONFIG</span></span>
                 </button>
             </nav>
 
@@ -2420,11 +2463,19 @@
         let devTaskFilter = 'active';
         let currentAudio = new Audio();
 
+        // Crisp Lucide-style SVG icons for header controls (no emoji icons)
+        const SVG_ICONS = {
+            volOn: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
+            volOff: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>`,
+            sun: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
+            moon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
+        };
+
         // Sync initial voice toggle button state
         (function initVoiceBtn() {
             const ic = document.getElementById('voice-toggle-icon');
             const lb = document.getElementById('voice-toggle-label');
-            if (ic) ic.textContent = voiceReplyEnabled ? '🔊' : '🔇';
+            if (ic) ic.innerHTML = voiceReplyEnabled ? SVG_ICONS.volOn : SVG_ICONS.volOff;
             if (lb) lb.textContent = voiceReplyEnabled ? 'HD VOICE ON' : 'VOICE OFF';
         })();
 
@@ -2625,7 +2676,7 @@
         function toggleVoiceReply() {
             voiceReplyEnabled = !voiceReplyEnabled;
             localStorage.setItem('qubit_voice_on', voiceReplyEnabled ? '1' : '0');
-            document.getElementById('voice-toggle-icon').textContent = voiceReplyEnabled ? '🔊' : '🔇';
+            document.getElementById('voice-toggle-icon').innerHTML = voiceReplyEnabled ? SVG_ICONS.volOn : SVG_ICONS.volOff;
             document.getElementById('voice-toggle-label').textContent = voiceReplyEnabled ? 'HD VOICE ON' : 'VOICE OFF';
             if (voiceReplyEnabled) unlockAudioChannel();
             showToast(voiceReplyEnabled ? 'Q.U.B.I.T. Real Bangla Voice ON' : 'Voice Muted', 'info');
@@ -5577,7 +5628,7 @@
             localStorage.setItem('qubit_ui_theme', isDark ? 'dark' : 'light');
             const ic = document.getElementById('theme-toggle-icon');
             const lb = document.getElementById('theme-toggle-label');
-            if (ic) ic.textContent = isDark ? '☀️' : '🌙';
+            if (ic) ic.innerHTML = isDark ? SVG_ICONS.sun : SVG_ICONS.moon;
             if (lb) lb.textContent = isDark ? 'LIGHT' : 'DARK';
             if (state) {
                 safeRender('devtasks', renderDevTasks);
