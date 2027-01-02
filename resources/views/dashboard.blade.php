@@ -809,85 +809,103 @@
     @include('partials.qubit-hud-bg')
     <div class="scanlines"></div>
 
-    <!-- TOP LUXURY GOLD TELEMETRY HUD BAR (Transforms into Native Light Bar on App Tabs) -->
-    <header id="qubit-top-header" class="h-14 px-4 bg-[#0b0804]/75 backdrop-blur-md border-b border-[#d4af37]/40 flex items-center justify-between gap-3 shrink-0 z-20 shadow-[0_0_28px_rgba(212,175,55,0.14)] transition-colors duration-200">
-        <div class="flex items-center gap-3 min-w-0">
-            <div class="relative w-8 h-8 flex items-center justify-center shrink-0">
-                <div class="qubit-ring-1 absolute inset-0 rounded-full border border-dashed border-[#f5d061]"></div>
-                <div class="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-[#fff5cc] to-[#d4af37] shadow-[0_0_12px_#f5d061]"></div>
-            </div>
-            <div class="truncate">
-                <div class="font-hud text-sm md:text-base font-bold tracking-[0.26em] gold-text-grad">
-                    Q.U.B.I.T. <span id="header-active-app-label" class="hidden sm:inline text-[10px] font-mono-hud text-amber-300/70 tracking-widest">// QUANTUM HUD</span>
+    @php
+        $connectedServicesCount = ($geminiConfigured ? 1 : 0) + ($googleConnected ? 1 : 0) + ($telegramConfigured ? 1 : 0) + ($devtaskConfigured ? 1 : 0);
+    @endphp
+    <!-- TOP HEADER: CLEAN 3-ZONE ORGANIZED BAR -->
+    <header id="qubit-top-header" class="h-14 px-4 bg-[#0b0804]/75 backdrop-blur-md border-b border-[#d4af37]/40 flex items-center justify-between gap-4 shrink-0 z-30 shadow-[0_0_28px_rgba(212,175,55,0.14)] transition-colors duration-200">
+        <!-- Zone 1: Brand + Active Module (Zero Truncation) -->
+        <div class="flex items-center gap-3 shrink-0 min-w-0">
+            <div class="flex items-center gap-2.5 md:w-[208px] shrink-0">
+                <div class="relative w-7 h-7 flex items-center justify-center shrink-0">
+                    <div class="qubit-ring-1 absolute inset-0 rounded-full border border-dashed border-[#f5d061]"></div>
+                    <div class="w-3 h-3 rounded-full bg-gradient-to-br from-[#fff5cc] to-[#d4af37]"></div>
                 </div>
-                <div class="header-subline text-[10px] font-mono-hud text-amber-200/65 tracking-wider uppercase truncate">
-                    OPERATOR: {{ strtoupper($ownerName) }} • CORE: <span id="sidebar-model" class="text-[#f5d061]">{{ $currentModelLabel }}</span>
+                <div class="min-w-0 leading-tight">
+                    <div class="font-hud text-sm font-bold tracking-[0.2em] gold-text-grad whitespace-nowrap">Q.U.B.I.T.</div>
+                    <div class="header-subline text-[10px] font-mono-hud text-amber-200/65 uppercase truncate">
+                        <span id="sidebar-model" class="text-[#f5d061]">{{ $currentModelLabel }}</span>
+                    </div>
                 </div>
             </div>
+            <span class="hidden sm:block h-5 w-px bg-[#2b313c] shrink-0"></span>
+            <span id="header-active-app-label" class="hidden sm:inline text-xs font-medium text-amber-200/80 whitespace-nowrap">Neural Command</span>
         </div>
 
-        <!-- Center Telemetry Status Pills -->
-        <div class="talk-hide hidden xl:flex items-center gap-2.5 text-[11px] font-mono-hud">
-            <div class="header-status-pill flex items-center gap-1.5 px-2.5 py-1 border border-[#d4af37]/30 bg-[#d4af37]/5">
-                <span class="w-2 h-2 rounded-full {{ $geminiConfigured ? 'bg-emerald-500 shadow-[0_0_8px_#34d399]' : 'bg-rose-500' }}"></span>
-                <span class="pill-label text-amber-200/75">NEURAL</span>
-                <span class="{{ $geminiConfigured ? 'pill-ok text-emerald-300' : 'text-rose-400' }}">{{ $geminiConfigured ? 'ONLINE' : 'OFFLINE' }}</span>
-            </div>
-            <div class="header-status-pill flex items-center gap-1.5 px-2.5 py-1 border border-[#d4af37]/30 bg-[#d4af37]/5">
-                <span class="w-2 h-2 rounded-full {{ $googleConnected ? 'bg-emerald-500 shadow-[0_0_8px_#34d399]' : 'bg-[#f5d061] animate-pulse' }}"></span>
-                <span class="pill-label text-amber-200/75">GMAIL/YT</span>
-                <span class="{{ $googleConnected ? 'pill-ok text-emerald-300' : 'pill-warn text-[#ffe28a]' }}">{{ $googleConnected ? 'LINKED' : 'STANDBY' }}</span>
-            </div>
-            <div class="header-status-pill flex items-center gap-1.5 px-2.5 py-1 border border-[#d4af37]/30 bg-[#d4af37]/5">
-                <span class="w-2 h-2 rounded-full {{ $telegramConfigured ? 'bg-emerald-500 shadow-[0_0_8px_#34d399]' : 'bg-stone-500' }}"></span>
-                <span class="pill-label text-amber-200/75">TELEGRAM</span>
-                <span class="{{ $telegramConfigured ? 'pill-ok text-emerald-300' : 'text-stone-400' }}">{{ $telegramConfigured ? 'ACTIVE' : 'IDLE' }}</span>
-            </div>
-            <div class="header-status-pill flex items-center gap-1.5 px-2.5 py-1 border border-[#d4af37]/30 bg-[#d4af37]/5">
-                <span class="w-2 h-2 rounded-full {{ $devtaskConfigured ? 'bg-emerald-500 shadow-[0_0_8px_#34d399]' : 'bg-stone-500' }}"></span>
-                <span class="pill-label text-amber-200/75">DEVTASK</span>
-                <span class="{{ $devtaskConfigured ? 'pill-ok text-emerald-300' : 'text-stone-400' }}">{{ $devtaskConfigured ? 'LINKED' : 'IDLE' }}</span>
-            </div>
-        </div>
+        <!-- Zone 2: Breathing Spacer -->
+        <div class="flex-1 min-w-0"></div>
 
-        <!-- Right Controls: Install App, Voice Toggle, Live Clock, Logout -->
+        <!-- Zone 3: Organized Right Toolbar -->
         <div class="flex items-center gap-2 shrink-0">
             <button id="talk-exit-btn" type="button" onclick="setTalkMode(false)" title="Exit Talk Mode"
-                class="text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#f5d061]/60 bg-[#f5d061]/15 text-[#ffe594] hover:bg-[#f5d061]/30 transition items-center gap-1.5">
-                ✕ <span class="hidden sm:inline">EXIT TALK</span>
+                class="text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#f5d061]/60 bg-[#f5d061]/15 text-[#ffe594] hover:bg-[#f5d061]/30 transition items-center gap-1.5 whitespace-nowrap">
+                ✕ <span class="hidden sm:inline">Exit Talk</span>
             </button>
-            <button id="agy-runner-btn" type="button" onclick="toggleAgyRunner()" title="Enable/Disable 5-min Antigravity Plan Runner (saves AI credits when OFF)"
-                class="header-ctrl-btn talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border transition flex items-center gap-1.5 {{ $antigravityRunnerEnabled ? 'border-emerald-400/60 bg-emerald-950/50 text-emerald-300 hover:bg-emerald-900/50' : 'border-[#d4af37]/30 bg-[#0c0904]/80 text-amber-200/60 hover:border-[#f5d061]/60 hover:text-[#ffe28a]' }}">
+
+            <!-- Compact System Status Dropdown -->
+            <div class="talk-hide relative hidden lg:block">
+                <button id="sys-status-btn" type="button" onclick="toggleSysStatusMenu(event)" title="View connected services"
+                    class="header-ctrl-btn h-8 px-2.5 text-[11.5px] font-medium flex items-center gap-1.5 whitespace-nowrap transition">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $connectedServicesCount === 4 ? 'bg-emerald-500' : 'bg-amber-400' }}"></span>
+                    <span>{{ $connectedServicesCount }}/4 Online</span>
+                    <span class="text-[9px] opacity-65">▾</span>
+                </button>
+                <div id="sys-status-menu" class="hidden absolute right-0 top-10 w-60 rounded-lg bg-[#161a22] border border-[#2b313c] shadow-xl p-2 z-50 text-xs text-[#e5e7eb]">
+                    <div class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#8b949e] border-b border-[#262b35] mb-1">System Connections</div>
+                    <div class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-[#1f242d]">
+                        <span class="text-[#cbd5e1]">Neural AI</span>
+                        <span class="flex items-center gap-1.5 text-[11px] font-medium {{ $geminiConfigured ? 'text-emerald-400' : 'text-rose-400' }}"><span class="w-1.5 h-1.5 rounded-full {{ $geminiConfigured ? 'bg-emerald-400' : 'bg-rose-400' }}"></span>{{ $geminiConfigured ? 'Online' : 'Offline' }}</span>
+                    </div>
+                    <div class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-[#1f242d]">
+                        <span class="text-[#cbd5e1]">Google (Gmail/YT)</span>
+                        <span class="flex items-center gap-1.5 text-[11px] font-medium {{ $googleConnected ? 'text-emerald-400' : 'text-amber-400' }}"><span class="w-1.5 h-1.5 rounded-full {{ $googleConnected ? 'bg-emerald-400' : 'bg-amber-400' }}"></span>{{ $googleConnected ? 'Linked' : 'Standby' }}</span>
+                    </div>
+                    <div class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-[#1f242d]">
+                        <span class="text-[#cbd5e1]">Telegram Relay</span>
+                        <span class="flex items-center gap-1.5 text-[11px] font-medium {{ $telegramConfigured ? 'text-emerald-400' : 'text-slate-400' }}"><span class="w-1.5 h-1.5 rounded-full {{ $telegramConfigured ? 'bg-emerald-400' : 'bg-slate-400' }}"></span>{{ $telegramConfigured ? 'Active' : 'Idle' }}</span>
+                    </div>
+                    <div class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-[#1f242d]">
+                        <span class="text-[#cbd5e1]">DevTask Portal</span>
+                        <span class="flex items-center gap-1.5 text-[11px] font-medium {{ $devtaskConfigured ? 'text-emerald-400' : 'text-slate-400' }}"><span class="w-1.5 h-1.5 rounded-full {{ $devtaskConfigured ? 'bg-emerald-400' : 'bg-slate-400' }}"></span>{{ $devtaskConfigured ? 'Linked' : 'Idle' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AGY Runner Toggle -->
+            <button id="agy-runner-btn" type="button" onclick="toggleAgyRunner()" title="Toggle 5-min Antigravity Plan Runner (OFF saves AI credits)"
+                class="header-ctrl-btn talk-hide h-8 text-[11.5px] font-medium px-2.5 border transition flex items-center gap-1.5 whitespace-nowrap {{ $antigravityRunnerEnabled ? 'border-emerald-400/60 bg-emerald-950/50 text-emerald-300' : 'border-[#d4af37]/30 bg-[#0c0904]/80 text-amber-200/70' }}">
                 <span>🚀</span>
                 <span id="agy-runner-label">{{ $antigravityRunnerEnabled ? 'AGY: ON' : 'AGY: OFF' }}</span>
             </button>
-            <button id="talk-mode-btn" type="button" onclick="setTalkMode(true)" title="Talk Mode — only robot & chat"
-                class="header-ctrl-btn talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#d4af37]/40 bg-[#d4af37]/10 text-[#ffe28a] hover:bg-[#d4af37]/25 transition flex items-center gap-1.5">
-                🤖 <span class="hidden sm:inline">TALK MODE</span>
-            </button>
-            <button id="pwa-install-btn" type="button" onclick="installQubitApp()" title="Download & Install Q.U.B.I.T. on Phone"
-                class="header-ctrl-btn talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#f5d061]/60 bg-[#f5d061]/15 text-[#ffe594] hover:bg-[#f5d061]/30 transition flex items-center gap-1.5">
-                <span>📱</span>
-                <span class="hidden sm:inline">INSTALL APP</span>
-            </button>
-            <button id="theme-toggle-btn" type="button" onclick="toggleUiTheme()" title="Switch between Dark Mode and Light Mode"
-                class="header-ctrl-btn talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#d4af37]/40 bg-[#d4af37]/10 text-[#ffe28a] hover:bg-[#d4af37]/25 transition flex items-center gap-1.5">
-                <span id="theme-toggle-icon">🌙</span>
-                <span class="hidden sm:inline" id="theme-toggle-label">DARK</span>
-            </button>
-            <button id="voice-toggle-btn" onclick="toggleVoiceReply()" title="Toggle QUBIT Voice Reply"
-                class="header-ctrl-btn text-[11px] font-mono-hud px-2.5 py-1.5 border border-[#d4af37]/40 bg-[#d4af37]/10 text-[#ffe28a] hover:bg-[#d4af37]/25 transition flex items-center gap-1.5">
-                <span id="voice-toggle-icon">🔇</span>
-                <span class="hidden sm:inline" id="voice-toggle-label">VOICE OFF</span>
-            </button>
-            <div class="header-clock-wrap talk-hide hidden md:block text-right font-mono-hud px-2.5 border-l border-[#d4af37]/25">
-                <div id="hud-time" class="text-xs text-[#f5d061] font-semibold leading-tight">00:00:00</div>
-                <div id="hud-date" class="text-[10px] text-amber-200/60 leading-tight">---</div>
+
+            <!-- Compact Icon Action Group -->
+            <div class="talk-hide flex items-center gap-1.5">
+                <button id="talk-mode-btn" type="button" onclick="setTalkMode(true)" title="Talk Mode (Robot + Chat)"
+                    class="header-ctrl-btn w-8 h-8 border flex items-center justify-center text-sm transition">🤖</button>
+                <button id="pwa-install-btn" type="button" onclick="installQubitApp()" title="Install Q.U.B.I.T. App"
+                    class="header-ctrl-btn w-8 h-8 border flex items-center justify-center text-sm transition">📱</button>
+                <button id="theme-toggle-btn" type="button" onclick="toggleUiTheme()" title="Toggle Dark / Light Mode"
+                    class="header-ctrl-btn w-8 h-8 border flex items-center justify-center text-sm transition">
+                    <span id="theme-toggle-icon">🌙</span>
+                    <span id="theme-toggle-label" class="sr-only">DARK</span>
+                </button>
             </div>
-            <form method="POST" action="{{ route('logout') }}">
+
+            <button id="voice-toggle-btn" onclick="toggleVoiceReply()" title="Toggle Q.U.B.I.T. Voice Reply"
+                class="header-ctrl-btn w-8 h-8 border flex items-center justify-center text-sm transition">
+                <span id="voice-toggle-icon">🔇</span>
+                <span id="voice-toggle-label" class="sr-only">VOICE OFF</span>
+            </button>
+
+            <div class="header-clock-wrap talk-hide hidden md:block text-right font-mono-hud pl-3 pr-1 border-l border-[#22262e] whitespace-nowrap">
+                <div id="hud-time" class="text-xs font-semibold leading-tight">00:00:00</div>
+                <div id="hud-date" class="text-[10px] leading-tight">---</div>
+            </div>
+
+            <form method="POST" action="{{ route('logout') }}" class="shrink-0">
                 @csrf
-                <button title="Terminate Session" class="header-exit-btn text-[11px] font-mono-hud px-2.5 py-1.5 border border-rose-500/40 bg-rose-950/40 hover:bg-rose-500/25 text-rose-300 transition">
-                    EXIT
+                <button title="Sign Out" class="header-exit-btn h-8 text-[11.5px] font-medium px-3 border transition whitespace-nowrap">
+                    Exit
                 </button>
             </form>
         </div>
@@ -2898,19 +2916,19 @@
 
         // Navigation Tabs (Neural Command = Gold HUD + Right AI Panel | All Other Tabs = Full-Width Native Light Shell)
         const HEADER_TAB_LABELS = {
-            chat: '// QUANTUM HUD',
-            devtasks: '· DevTasks Board',
-            tasks: '· Tasks & Automations',
-            emails: '· Gmail',
-            calendar: '· Google Calendar',
-            memory: '· Notes & Memory',
-            vision: '· QUBIT Vision',
-            'yt-analytics': '· YouTube Studio',
-            'fb-analytics': '· Facebook Meta',
-            youtube: '· Upload Studio',
-            analytics: '· Social Analytics',
-            notifications: '· Notifications',
-            settings: '· System Settings',
+            chat: 'Neural Command',
+            devtasks: 'DevTasks Board',
+            tasks: 'Tasks & Automations',
+            emails: 'Gmail',
+            calendar: 'Google Calendar',
+            memory: 'Notes & Memory',
+            vision: 'QUBIT Vision',
+            'yt-analytics': 'YouTube Studio',
+            'fb-analytics': 'Facebook Meta',
+            youtube: 'Upload Studio',
+            analytics: 'Social Analytics',
+            notifications: 'Notifications',
+            settings: 'System Settings',
         };
 
         document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -5578,14 +5596,27 @@
         // Apply saved theme immediately on load
         setUiTheme(localStorage.getItem('qubit_ui_theme') || 'light', false);
 
+        // Clean Header System Status Popover
+        function toggleSysStatusMenu(e) {
+            e?.stopPropagation();
+            document.getElementById('sys-status-menu')?.classList.toggle('hidden');
+        }
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('sys-status-menu');
+            const btn = document.getElementById('sys-status-btn');
+            if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !btn?.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+
         function updateAgyRunnerButton(enabled) {
             const btn = document.getElementById('agy-runner-btn');
             const lbl = document.getElementById('agy-runner-label');
             if (!btn || !lbl) return;
             lbl.textContent = enabled ? 'AGY: ON' : 'AGY: OFF';
-            btn.className = 'header-ctrl-btn talk-hide text-[11px] font-mono-hud px-2.5 py-1.5 border transition flex items-center gap-1.5 ' + (enabled
-                ? 'border-emerald-400/60 bg-emerald-950/50 text-emerald-300 hover:bg-emerald-900/50'
-                : 'border-[#d4af37]/30 bg-[#0c0904]/80 text-amber-200/60 hover:border-[#f5d061]/60 hover:text-[#ffe28a]');
+            btn.className = 'header-ctrl-btn talk-hide h-8 text-[11.5px] font-medium px-2.5 border transition flex items-center gap-1.5 whitespace-nowrap ' + (enabled
+                ? 'border-emerald-400/60 bg-emerald-950/50 text-emerald-300'
+                : 'border-[#d4af37]/30 bg-[#0c0904]/80 text-amber-200/70');
         }
 
         async function toggleAgyRunner() {
