@@ -14,7 +14,7 @@
     <title>Q.U.B.I.T. // PERSONAL AI QUANTUM HUD</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root {
@@ -181,6 +181,82 @@
             body.talk-mode .tab-panel.active { flex: 1; }
         }
         #talk-exit-btn { display: none; }
+
+        /* =====================================================================
+           AUTHENTIC PER-APP NATIVE LIGHT UI SYSTEM (NEURAL COMMAND STAYS GOLD HUD)
+           ===================================================================== */
+        .native-app {
+            font-family: 'Inter', 'Roboto', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            color: #1f2937;
+            letter-spacing: 0;
+            position: relative;
+            z-index: 20;
+        }
+        .native-app ::-webkit-scrollbar-track { background: #f1f3f4; }
+        .native-app ::-webkit-scrollbar-thumb { background: #c5cbd3; border-radius: 6px; }
+        .native-app ::-webkit-scrollbar-thumb:hover { background: #9aa0a6; }
+
+        .native-input {
+            background: #ffffff;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            color: #202124;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .native-input::placeholder { color: #80868b; }
+        .native-input:focus {
+            outline: none;
+            border-color: #1a73e8;
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.15);
+        }
+
+        /* Gmail Authentic Surface */
+        .app-gmail { background: #f6f8fc; color: #202124; }
+        .gmail-search { background: #eaf1fb; border-radius: 9999px; border: 1px solid transparent; transition: all 0.15s; }
+        .gmail-search:focus-within { background: #ffffff; box-shadow: 0 1px 4px rgba(32,33,36,0.22); border-color: #dadce0; }
+        .gmail-row { background: #ffffff; border-bottom: 1px solid #eceff1; transition: box-shadow 0.15s, background 0.15s; }
+        .gmail-row:hover { box-shadow: inset 1px 0 0 #dadce0, inset -1px 0 0 #dadce0, 0 1px 3px rgba(60,64,67,0.18); z-index: 2; }
+        .gmail-btn-primary { background: #0b57d0; color: #ffffff; border-radius: 9999px; font-weight: 500; transition: background 0.15s, box-shadow 0.15s; }
+        .gmail-btn-primary:hover { background: #0842a0; box-shadow: 0 1px 3px rgba(11,87,208,0.35); }
+        .gmail-btn-ghost { background: #ffffff; color: #444746; border: 1px solid #dadce0; border-radius: 9999px; font-weight: 500; transition: background 0.15s; }
+        .gmail-btn-ghost:hover { background: #edf2fa; color: #1f1f1f; }
+
+        /* Google Calendar Authentic Surface */
+        .app-gcal { background: #ffffff; color: #3c4043; }
+        .gcal-create-btn { background: #ffffff; color: #3c4043; border: 1px solid #dadce0; border-radius: 9999px; box-shadow: 0 1px 3px rgba(60,64,67,0.25); font-weight: 500; transition: all 0.15s; }
+        .gcal-create-btn:hover { background: #f6fafe; box-shadow: 0 2px 6px rgba(60,64,67,0.3); }
+        .gcal-day-cell { width: 28px; height: 28px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 9999px; font-size: 11px; position: relative; }
+        .gcal-day-today { background: #1a73e8; color: #ffffff !important; font-weight: 600; }
+
+        /* YouTube Studio Authentic Light Surface */
+        .app-ytstudio { background: #f9f9f9; color: #0f0f0f; }
+        .yt-light-card { background: #ffffff; border: 1px solid #e5e5e5; border-radius: 12px; }
+        .yt-btn-red { background: #cc0000; color: #ffffff; border-radius: 9999px; font-weight: 600; transition: background 0.15s; }
+        .yt-btn-red:hover { background: #a80000; }
+
+        /* Jira / Linear Light Surface (DevTasks) */
+        .app-jira { background: #f4f5f7; color: #172b4d; }
+        .jira-card { background: #ffffff; border: 1px solid #dfe1e6; border-radius: 8px; box-shadow: 0 1px 2px rgba(9,30,66,0.06); transition: border-color 0.15s, box-shadow 0.15s; }
+        .jira-card:hover { border-color: #b3d4ff; box-shadow: 0 2px 8px rgba(9,30,66,0.1); }
+        .jira-btn-primary { background: #0052cc; color: #ffffff; border-radius: 6px; font-weight: 600; transition: background 0.15s; }
+        .jira-btn-primary:hover { background: #0747a6; }
+
+        /* Todoist Authentic Light Surface (Task Protocols) */
+        .app-todoist { background: #ffffff; color: #202020; }
+        .todoist-btn { background: #dc4c3e; color: #ffffff; border-radius: 8px; font-weight: 600; transition: background 0.15s; }
+        .todoist-btn:hover { background: #c53727; }
+
+        /* Notion Authentic Warm Paper Light Surface (Memory Vault) */
+        .app-notion { background: #ffffff; color: #37352f; }
+        .notion-card { background: #ffffff; border: 1px solid #e9e9e7; border-radius: 10px; transition: box-shadow 0.15s, border-color 0.15s; }
+        .notion-card:hover { border-color: #d3d1cb; box-shadow: 0 2px 8px rgba(15,15,15,0.06); }
+        .notion-pinned { background: #fffdf5; border-color: #f3d57c; }
+
+        /* macOS / iOS Clean Light Settings & Alerts */
+        .app-settings { background: #f5f5f7; color: #1d1d1f; }
+        .settings-card { background: #ffffff; border: 1px solid #e5e5ea; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+        .settings-btn-primary { background: #0071e3; color: #ffffff; border-radius: 8px; font-weight: 600; transition: background 0.15s; }
+        .settings-btn-primary:hover { background: #005bb5; }
     </style>
 </head>
 <body class="h-dvh-app overflow-hidden flex flex-col select-none md:select-auto relative">
@@ -427,132 +503,199 @@
                 </form>
             </section>
 
-            <!-- TAB 1B: DEV TASKS (devtask.fastit.com.bd) -->
-            <section id="tab-devtasks" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
-                <div class="px-5 py-3 border-b border-[#d4af37]/20 flex flex-wrap items-center justify-between gap-2 bg-[#0e0b06]/75 shrink-0">
-                    <div>
-                        <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Fast IT DevTask Live Bridge</h2>
-                        <p class="text-xs text-amber-100/60">Live sync with <span class="text-[#ffe28a]">{{ $devtaskUrl }}</span> — read task problems, generate AI fix plans, and update live status in 1 click.</p>
+            <!-- TAB 1B: AUTHENTIC JIRA / LINEAR LIGHT UI (DEV TASKS) -->
+            <section id="tab-devtasks" class="tab-panel native-app app-jira flex-1 flex-col min-h-0 overflow-hidden">
+                <div class="px-5 py-3 bg-white border-b border-[#dfe1e6] flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-[#0052cc] text-white inline-flex items-center justify-center font-bold text-sm shadow-sm">⌘</span>
+                        <div>
+                            <h2 class="text-base font-bold text-[#172b4d] leading-tight">DevTasks Board <span class="font-normal text-[#5e6c84]">· Fast IT Portal</span></h2>
+                            <p class="text-[11px] text-[#5e6c84]">Live sync with <span class="text-[#0052cc] font-medium">{{ $devtaskUrl }}</span> — inspect issues, generate AI fix plans, and update status in 1 click.</p>
+                        </div>
                     </div>
                     <div class="flex gap-2">
-                        <button onclick="syncDevTasks(true)" class="text-xs font-mono-hud px-3 py-2 hud-btn">
-                            ↻ SYNC + COMPLETED
+                        <button onclick="syncDevTasks(true)" class="text-xs px-3 py-2 rounded-md border border-[#dfe1e6] bg-white hover:bg-[#f4f5f7] text-[#42526e] font-medium">
+                            ↻ Sync + Completed
                         </button>
-                        <button onclick="syncDevTasks(false)" class="text-xs font-hud tracking-wider px-4 py-2 hud-btn-primary uppercase">
-                            ↻ SYNC ACTIVE TASKS
+                        <button onclick="syncDevTasks(false)" class="text-xs px-4 py-2 jira-btn-primary">
+                            ↻ Sync Active Tasks
                         </button>
                     </div>
                 </div>
 
-                <!-- Status Filter Bar -->
-                <div id="devtask-filters" class="px-5 py-2.5 border-b border-[#d4af37]/15 bg-[#0b0804]/60 flex flex-wrap gap-2 shrink-0 text-[11px] font-mono-hud">
-                    <button onclick="setDevTaskFilter('active')" data-dt-filter="active" class="dt-filter-btn px-3 py-1 border border-[#f5d061] bg-[#d4af37]/25 text-[#ffe594]">ACTIVE</button>
-                    <button onclick="setDevTaskFilter('pending')" data-dt-filter="pending" class="dt-filter-btn px-3 py-1 border border-[#d4af37]/30 bg-[#090704] text-amber-200/80">PENDING <span id="dt-cnt-pending"></span></button>
-                    <button onclick="setDevTaskFilter('in_progress')" data-dt-filter="in_progress" class="dt-filter-btn px-3 py-1 border border-[#d4af37]/30 bg-[#090704] text-amber-200/80">IN PROGRESS <span id="dt-cnt-in_progress"></span></button>
-                    <button onclick="setDevTaskFilter('on_hold')" data-dt-filter="on_hold" class="dt-filter-btn px-3 py-1 border border-[#d4af37]/30 bg-[#090704] text-amber-200/80">ON HOLD <span id="dt-cnt-on_hold"></span></button>
-                    <button onclick="setDevTaskFilter('under_review')" data-dt-filter="under_review" class="dt-filter-btn px-3 py-1 border border-[#d4af37]/30 bg-[#090704] text-amber-200/80">UNDER REVIEW <span id="dt-cnt-under_review"></span></button>
-                    <button onclick="setDevTaskFilter('completed')" data-dt-filter="completed" class="dt-filter-btn px-3 py-1 border border-[#d4af37]/30 bg-[#090704] text-amber-200/80">COMPLETED <span id="dt-cnt-completed"></span></button>
+                <!-- Jira Status Filter Bar -->
+                <div id="devtask-filters" class="px-5 py-2.5 border-b border-[#dfe1e6] bg-[#fafbfc] flex flex-wrap gap-2 shrink-0 text-xs font-medium">
+                    <button onclick="setDevTaskFilter('active')" data-dt-filter="active" class="dt-filter-btn px-3 py-1 rounded-full border border-[#0052cc] bg-[#deebff] text-[#0052cc]">Active</button>
+                    <button onclick="setDevTaskFilter('pending')" data-dt-filter="pending" class="dt-filter-btn px-3 py-1 rounded-full border border-[#dfe1e6] bg-white text-[#42526e] hover:bg-[#f4f5f7]">Pending <span id="dt-cnt-pending"></span></button>
+                    <button onclick="setDevTaskFilter('in_progress')" data-dt-filter="in_progress" class="dt-filter-btn px-3 py-1 rounded-full border border-[#dfe1e6] bg-white text-[#42526e] hover:bg-[#f4f5f7]">In Progress <span id="dt-cnt-in_progress"></span></button>
+                    <button onclick="setDevTaskFilter('on_hold')" data-dt-filter="on_hold" class="dt-filter-btn px-3 py-1 rounded-full border border-[#dfe1e6] bg-white text-[#42526e] hover:bg-[#f4f5f7]">On Hold <span id="dt-cnt-on_hold"></span></button>
+                    <button onclick="setDevTaskFilter('under_review')" data-dt-filter="under_review" class="dt-filter-btn px-3 py-1 rounded-full border border-[#dfe1e6] bg-white text-[#42526e] hover:bg-[#f4f5f7]">Under Review <span id="dt-cnt-under_review"></span></button>
+                    <button onclick="setDevTaskFilter('completed')" data-dt-filter="completed" class="dt-filter-btn px-3 py-1 rounded-full border border-[#dfe1e6] bg-white text-[#42526e] hover:bg-[#f4f5f7]">Completed <span id="dt-cnt-completed"></span></button>
                 </div>
 
-                <div id="devtasks-list" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+                <div id="devtasks-list" class="flex-1 overflow-y-auto p-5 space-y-3.5 bg-[#f4f5f7]"></div>
             </section>
 
-            <!-- TAB 2: TASK PROTOCOLS & APPROVALS -->
-            <section id="tab-tasks" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
-                <div class="px-5 py-3 border-b border-[#d4af37]/20 flex flex-wrap items-center justify-between gap-2 bg-[#0e0b06]/75 shrink-0">
-                    <div>
-                        <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Autonomous Task Protocols</h2>
-                        <p class="text-xs text-amber-100/60">24/7 Cloud Scheduler runs due protocols even while your PC is offline. Critical ops await operator authorization.</p>
+            <!-- TAB 2: AUTHENTIC TODOIST LIGHT UI (TASK PROTOCOLS & APPROVALS) -->
+            <section id="tab-tasks" class="tab-panel native-app app-todoist flex-1 flex-col min-h-0 overflow-hidden">
+                <div class="px-6 py-3.5 bg-white border-b border-[#eeeeee] flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-[#dc4c3e] text-white inline-flex items-center justify-center font-bold text-sm shadow-sm">✓</span>
+                        <div>
+                            <h2 class="text-base font-bold text-[#202020] leading-tight">Tasks &amp; Automations</h2>
+                            <p class="text-[11px] text-[#666666]">24/7 Cloud Scheduler runs due reminders &amp; tasks automatically. Sensitive actions wait for your approval.</p>
+                        </div>
                     </div>
-                    <button onclick="runDueTasks()" class="text-xs font-hud tracking-wider px-4 py-2 hud-btn-primary uppercase">
-                        ▶ RUN DUE PROTOCOLS
+                    <button onclick="runDueTasks()" class="text-xs px-4 py-2 todoist-btn">
+                        ▶ Run Due Tasks
                     </button>
                 </div>
 
-                <div class="flex-1 overflow-y-auto p-5 space-y-5">
-                    <form id="task-form" class="hud-card p-4 grid grid-cols-1 md:grid-cols-12 gap-3">
-                        <input name="title" required placeholder="Protocol Directive Title..." class="md:col-span-4 px-3 py-2 hud-input text-sm">
-                        <select name="type" class="md:col-span-2 px-3 py-2 hud-input text-sm">
+                <div class="flex-1 overflow-y-auto p-5 space-y-5 bg-[#fafafa]">
+                    <form id="task-form" class="bg-white rounded-xl border border-[#e5e5e5] shadow-sm p-4 grid grid-cols-1 md:grid-cols-12 gap-2.5">
+                        <input name="title" required placeholder="Add a task or reminder..." class="md:col-span-4 px-3 py-2 native-input text-sm">
+                        <select name="type" class="md:col-span-2 px-3 py-2 native-input text-xs">
                             <option value="antigravity_plan">🤖 Antigravity Plan</option>
                             <option value="general">General</option>
                             <option value="reminder">Reminder</option>
                             <option value="email_check">Email Sync</option>
                             <option value="youtube_upload">YouTube</option>
                         </select>
-                        <input name="scheduled_at" type="datetime-local" class="md:col-span-3 px-3 py-2 hud-input text-xs font-mono-hud">
-                        <input name="description" placeholder="Execution parameters..." class="md:col-span-2 px-3 py-2 hud-input text-sm">
-                        <button type="submit" class="md:col-span-1 px-3 py-2 hud-btn-primary font-hud text-xs uppercase">ADD</button>
+                        <input name="scheduled_at" type="datetime-local" class="md:col-span-3 px-3 py-2 native-input text-xs">
+                        <input name="description" placeholder="Notes / details..." class="md:col-span-2 px-3 py-2 native-input text-sm">
+                        <button type="submit" class="md:col-span-1 px-3 py-2 todoist-btn text-xs">+ Add</button>
                     </form>
 
-                    <div id="tasks-list" class="space-y-3"></div>
+                    <div id="tasks-list" class="space-y-2.5"></div>
                 </div>
             </section>
 
-            <!-- TAB 3: COMMS / GMAIL ASSISTANT -->
-            <section id="tab-emails" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
-                <div class="px-5 py-3 border-b border-[#d4af37]/20 flex flex-wrap items-center justify-between gap-2 bg-[#0e0b06]/75 shrink-0">
-                    <div>
-                        <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Gmail Neural Comms</h2>
-                        <p class="text-xs text-amber-100/60">Intercept unread messages, synthesize executive summaries & draft replies for 1-click authorization.</p>
+            <!-- TAB 3: AUTHENTIC GMAIL UI -->
+            <section id="tab-emails" class="tab-panel native-app app-gmail flex-1 flex-col min-h-0 overflow-hidden">
+                <!-- Authentic Gmail Top Bar -->
+                <div class="px-5 py-2.5 bg-[#f6f8fc] border-b border-[#e1e3e1] flex flex-wrap items-center justify-between gap-3 shrink-0">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="w-8 h-8 rounded-lg bg-white border border-[#e1e3e1] shadow-sm inline-flex items-center justify-center font-bold text-lg" style="color:#ea4335;">M</span>
+                            <span class="text-xl font-medium text-[#444746] tracking-tight">Gmail</span>
+                        </div>
+                        <div class="gmail-search hidden sm:flex items-center gap-2 px-4 py-1.5 w-64 md:w-80">
+                            <span class="text-[#5f6368] text-sm">🔍</span>
+                            <input id="gmail-search-input" type="search" oninput="renderEmails()" placeholder="Search mail..." class="bg-transparent w-full text-sm text-[#202124] placeholder:text-[#5f6368] focus:outline-none">
+                        </div>
                     </div>
-                    <div class="flex gap-2">
-                        <button onclick="simulateEmail()" class="text-xs font-mono-hud px-3 py-2 hud-btn">
-                            + SIMULATE EMAIL
+                    <div class="flex items-center gap-2">
+                        <button onclick="simulateEmail()" class="text-xs px-3.5 py-2 gmail-btn-ghost">
+                            + Test Email
                         </button>
-                        <button onclick="syncGmail()" class="text-xs font-hud tracking-wider px-4 py-2 hud-btn-primary uppercase">
-                            ↻ SYNC GMAIL
+                        <button onclick="syncGmail()" class="text-xs px-4 py-2 gmail-btn-primary flex items-center gap-1.5">
+                            <span>↻</span> Sync Inbox
                         </button>
                     </div>
                 </div>
-                <div id="emails-list" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+
+                <!-- Gmail Body with Left Mini Rail + White Inbox Surface -->
+                <div class="flex-1 flex min-h-0 overflow-hidden">
+                    <div class="hidden md:flex w-48 bg-[#f6f8fc] p-3 flex-col gap-1 shrink-0 text-[13px]">
+                        <button type="button" onclick="syncGmail()" class="mb-3 px-4 py-3 rounded-2xl bg-[#c2e7ff] hover:shadow-md text-[#001d35] font-medium flex items-center gap-2.5 transition">
+                            <span>✎</span> <span>Refresh Mail</span>
+                        </button>
+                        <div class="px-3.5 py-2 rounded-full bg-[#d3e3fd] text-[#041e49] font-semibold flex items-center justify-between">
+                            <span>📥 Inbox</span>
+                            <span id="gmail-inbox-count" class="text-xs">0</span>
+                        </div>
+                        <div class="px-3.5 py-2 rounded-full text-[#444746] hover:bg-[#eaf1fb] flex items-center gap-2.5 cursor-default">
+                            <span>✨</span> <span>AI Drafts Ready</span>
+                        </div>
+                        <div class="px-3.5 py-2 rounded-full text-[#444746] hover:bg-[#eaf1fb] flex items-center gap-2.5 cursor-default">
+                            <span>📨</span> <span>Replied</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 overflow-y-auto p-3 sm:p-4 bg-[#f6f8fc]">
+                        <div class="bg-white rounded-2xl border border-[#e1e3e1] shadow-sm overflow-hidden">
+                            <div class="px-4 py-2.5 border-b border-[#eceff1] flex items-center justify-between text-xs text-[#5f6368] bg-white">
+                                <div class="flex items-center gap-4">
+                                    <span class="font-semibold text-[#0b57d0] border-b-2 border-[#0b57d0] pb-2 -mb-2.5">Primary</span>
+                                    <span class="text-[#5f6368]">AI Assistant Active</span>
+                                </div>
+                                <span class="text-[11px] text-[#5f6368]">1-click AI Summary &amp; Reply</span>
+                            </div>
+                            <div id="emails-list" class="divide-y divide-[#eceff1]"></div>
+                        </div>
+                    </div>
+                </div>
             </section>
 
-            <!-- TAB 4: YOUTUBE UPLINK -->
-            <section id="tab-youtube" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
-                <div class="px-5 py-3 border-b border-[#d4af37]/20 bg-[#0e0b06]/75 shrink-0">
-                    <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">YouTube Broadcast Uplink</h2>
-                    <p class="text-xs text-amber-100/60">Generate high-CTR SEO metadata via Q.U.B.I.T. and schedule automated uploads from Google Drive or local storage.</p>
+            <!-- TAB 4: AUTHENTIC YOUTUBE STUDIO UPLOAD UI -->
+            <section id="tab-youtube" class="tab-panel native-app app-ytstudio flex-1 flex-col min-h-0 overflow-hidden">
+                <!-- Authentic YouTube Studio Light Header -->
+                <div class="px-6 py-3 bg-white border-b border-[#e5e5e5] flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-2xs">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-6 rounded-md bg-[#ff0000] text-white inline-flex items-center justify-center text-xs font-bold shadow-sm">▶</span>
+                        <div>
+                            <h2 class="text-base font-bold text-[#0f0f0f] leading-tight">YouTube Studio <span class="font-normal text-[#606060]">· Content &amp; Cross-Post</span></h2>
+                            <p class="text-[11px] text-[#606060]">Generate high-CTR SEO metadata and upload/schedule to YouTube &amp; Facebook Page.</p>
+                        </div>
+                    </div>
+                    <span class="text-xs font-medium px-3 py-1 rounded-full bg-[#f2f2f2] text-[#606060] border border-[#e5e5e5]">Studio Creator Mode</span>
                 </div>
 
-                <div class="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 bg-[#f9f9f9]">
                     <div class="lg:col-span-5 space-y-4">
-                        <div class="hud-card p-4 space-y-2.5 border-[#f5d061]/45">
-                            <div class="text-xs font-hud tracking-widest text-[#ffe28a] uppercase">✨ AI SEO Synthesizer</div>
+                        <div class="yt-light-card p-4 space-y-2.5">
+                            <div class="flex items-center gap-2 text-xs font-semibold text-[#0f0f0f]">
+                                <span class="text-[#cc0000]">✨</span> AI Title, Tags &amp; Description Generator
+                            </div>
                             <div class="flex gap-2">
-                                <input id="yt-topic" type="text" placeholder="Video topic (e.g. Build QUBIT Personal AI)" class="flex-1 px-3 py-2 hud-input text-xs">
-                                <button type="button" onclick="generateYoutubeSeo()" id="yt-seo-btn" class="px-3.5 py-2 hud-btn-primary font-hud text-[11px] uppercase shrink-0">SYNTH</button>
+                                <input id="yt-topic" type="text" placeholder="Enter video topic (e.g. Build QUBIT Personal AI)" class="flex-1 px-3 py-2 native-input text-xs">
+                                <button type="button" onclick="generateYoutubeSeo()" id="yt-seo-btn" class="px-4 py-2 yt-btn-red text-xs shrink-0">Generate SEO</button>
                             </div>
                         </div>
 
-                        <form id="youtube-form" class="hud-card p-4 space-y-3">
-                            <div class="text-xs font-hud tracking-widest text-[#f5d061] uppercase">// Queue Broadcast Payload (YouTube + Facebook)</div>
-                            <input id="yt-title" name="title" required maxlength="100" placeholder="Video Title" class="w-full px-3 py-2 hud-input text-sm">
-                            <textarea id="yt-desc" name="description" rows="3" placeholder="YouTube Description & Hashtags..." class="w-full px-3 py-2 hud-input text-sm"></textarea>
-                            <textarea id="yt-fb-caption" name="facebook_caption" rows="2" placeholder="Facebook Caption (optional — defaults to description)" class="w-full px-3 py-2 hud-input text-sm"></textarea>
-                            <input id="yt-tags" name="tags" placeholder="SEO Tags (comma separated)" class="w-full px-3 py-2 hud-input text-sm">
+                        <form id="youtube-form" class="yt-light-card p-5 space-y-3.5">
+                            <div class="flex items-center justify-between border-b border-[#ececec] pb-2.5">
+                                <span class="text-sm font-bold text-[#0f0f0f]">Upload &amp; Schedule Video</span>
+                                <span class="text-[11px] text-[#065fd4] font-medium">YouTube + Facebook</span>
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-medium text-[#606060] block mb-1">Title (required)</label>
+                                <input id="yt-title" name="title" required maxlength="100" placeholder="Add a title that describes your video" class="w-full px-3 py-2 native-input text-sm">
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-medium text-[#606060] block mb-1">Description</label>
+                                <textarea id="yt-desc" name="description" rows="3" placeholder="Tell viewers about your video &amp; hashtags..." class="w-full px-3 py-2 native-input text-sm"></textarea>
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-medium text-[#606060] block mb-1">Facebook Page Caption (optional)</label>
+                                <textarea id="yt-fb-caption" name="facebook_caption" rows="2" placeholder="Defaults to YouTube description if left blank" class="w-full px-3 py-2 native-input text-sm"></textarea>
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-medium text-[#606060] block mb-1">Tags</label>
+                                <input id="yt-tags" name="tags" placeholder="tag1, tag2, tag3" class="w-full px-3 py-2 native-input text-sm">
+                            </div>
 
-                            <div class="flex items-center gap-5 px-3 py-2 bg-[#090704]/70 border border-[#d4af37]/25">
-                                <span class="text-[10px] font-mono-hud text-amber-300/80 uppercase">Platforms:</span>
-                                <label class="inline-flex items-center gap-1.5 text-xs font-mono-hud text-amber-100 cursor-pointer">
-                                    <input type="checkbox" name="platforms[]" value="youtube" checked class="accent-rose-500"> YouTube
+                            <div class="flex items-center gap-5 px-3.5 py-2.5 rounded-lg bg-[#f9f9f9] border border-[#e5e5e5]">
+                                <span class="text-xs font-semibold text-[#606060]">Publish to:</span>
+                                <label class="inline-flex items-center gap-1.5 text-xs font-medium text-[#0f0f0f] cursor-pointer">
+                                    <input type="checkbox" name="platforms[]" value="youtube" checked class="accent-[#cc0000]"> YouTube
                                 </label>
-                                <label class="inline-flex items-center gap-1.5 text-xs font-mono-hud text-amber-100 cursor-pointer">
-                                    <input type="checkbox" name="platforms[]" value="facebook" checked class="accent-blue-500"> Facebook Page
+                                <label class="inline-flex items-center gap-1.5 text-xs font-medium text-[#0f0f0f] cursor-pointer">
+                                    <input type="checkbox" name="platforms[]" value="facebook" checked class="accent-[#1877f2]"> Facebook Page
                                 </label>
                             </div>
 
-                            <div class="grid grid-cols-2 gap-2.5">
+                            <div class="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label class="text-[10px] font-mono-hud text-amber-300/75 uppercase block mb-1">YT Visibility</label>
-                                    <select name="privacy_status" class="w-full px-3 py-2 hud-input text-sm">
+                                    <label class="text-[11px] font-medium text-[#606060] block mb-1">Visibility</label>
+                                    <select name="privacy_status" class="w-full px-3 py-2 native-input text-sm">
                                         <option value="private">Private (Safe)</option>
                                         <option value="unlisted">Unlisted</option>
                                         <option value="public">Public</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="text-[10px] font-mono-hud text-amber-300/75 uppercase block mb-1">Media Source</label>
-                                    <select id="yt-source" name="video_source" onchange="toggleYtSource()" class="w-full px-3 py-2 hud-input text-sm">
+                                    <label class="text-[11px] font-medium text-[#606060] block mb-1">Media Source</label>
+                                    <select id="yt-source" name="video_source" onchange="toggleYtSource()" class="w-full px-3 py-2 native-input text-sm">
                                         <option value="google_drive">Google Drive File ID (24/7)</option>
                                         <option value="local">Local Video File</option>
                                     </select>
@@ -560,100 +703,137 @@
                             </div>
 
                             <div id="yt-drive-wrap">
-                                <label class="text-[10px] font-mono-hud text-amber-300/75 uppercase block mb-1">Google Drive File ID</label>
-                                <input name="drive_file_id" placeholder="e.g. 1AbCdEfGhIjKlMnOpQrStUvWxYz" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                <label class="text-[11px] font-medium text-[#606060] block mb-1">Google Drive File ID</label>
+                                <input name="drive_file_id" placeholder="e.g. 1AbCdEfGhIjKlMnOpQrStUvWxYz" class="w-full px-3 py-2 native-input text-sm font-mono">
                             </div>
 
                             <div id="yt-file-wrap" class="hidden">
-                                <label class="text-[10px] font-mono-hud text-amber-300/75 uppercase block mb-1">Video File (.mp4 / .mov)</label>
-                                <input type="file" name="video_file" accept="video/*" class="w-full text-xs text-amber-100 file:mr-3 file:py-1.5 file:px-3 file:border file:border-[#d4af37]/50 file:bg-[#1a1408] file:text-[#ffe28a]">
+                                <label class="text-[11px] font-medium text-[#606060] block mb-1">Video File (.mp4 / .mov)</label>
+                                <input type="file" name="video_file" accept="video/*" class="w-full text-xs text-[#0f0f0f] file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border file:border-[#dadce0] file:bg-[#f2f2f2] file:text-[#0f0f0f] file:font-medium">
                             </div>
 
                             <div>
-                                <label class="text-[10px] font-mono-hud text-amber-300/75 uppercase block mb-1">Custom Thumbnail (.jpg / .png — optional)</label>
-                                <input type="file" name="thumbnail_file" accept="image/jpeg,image/png,image/webp" class="w-full text-xs text-amber-100 file:mr-3 file:py-1.5 file:px-3 file:border file:border-[#d4af37]/50 file:bg-[#1a1408] file:text-[#ffe28a]">
+                                <label class="text-[11px] font-medium text-[#606060] block mb-1">Custom Thumbnail (.jpg / .png — optional)</label>
+                                <input type="file" name="thumbnail_file" accept="image/jpeg,image/png,image/webp" class="w-full text-xs text-[#0f0f0f] file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border file:border-[#dadce0] file:bg-[#f2f2f2] file:text-[#0f0f0f] file:font-medium">
                             </div>
 
                             <div>
-                                <label class="text-[10px] font-mono-hud text-amber-300/75 uppercase block mb-1">Scheduled Launch Time (Optional)</label>
-                                <input type="datetime-local" name="scheduled_at" class="w-full px-3 py-2 hud-input text-xs font-mono-hud">
+                                <label class="text-[11px] font-medium text-[#606060] block mb-1">Schedule Date &amp; Time (optional)</label>
+                                <input type="datetime-local" name="scheduled_at" class="w-full px-3 py-2 native-input text-xs">
                             </div>
 
-                            <button type="submit" class="w-full py-2.5 hud-btn-primary font-hud text-xs tracking-[0.2em] uppercase">
-                                LOCK INTO UPLOAD QUEUE
+                            <button type="submit" class="w-full py-2.5 yt-btn-red text-xs tracking-wide uppercase">
+                                + Add to Upload Queue
                             </button>
                         </form>
                     </div>
 
                     <div class="lg:col-span-7 space-y-3">
-                        <div class="text-xs font-hud tracking-widest text-[#f5d061] uppercase">// Active Upload Manifest</div>
+                        <div class="flex items-center justify-between">
+                            <div class="text-sm font-bold text-[#0f0f0f]">Channel Content Queue</div>
+                            <span class="text-xs text-[#606060]">YouTube &amp; Facebook Reels</span>
+                        </div>
                         <div id="youtube-list" class="space-y-3"></div>
                     </div>
                 </div>
             </section>
 
-            <!-- TAB 4C: SOCIAL ANALYTICS (YOUTUBE STUDIO + META PROFESSIONAL DASHBOARD) -->
-            <section id="tab-analytics" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
+            <!-- TAB 4C: SOCIAL ANALYTICS (AUTHENTIC LIGHT YOUTUBE STUDIO + FACEBOOK META PROFESSIONAL DASHBOARD) -->
+            <section id="tab-analytics" class="tab-panel native-app app-social-light flex-1 flex-col min-h-0 overflow-hidden bg-[#f0f2f5]">
                 <style>
-                    /* Native YouTube Studio & Meta Business Suite dark surfaces inside Social Analytics */
-                    #tab-analytics .studio-pill { transition: all .15s ease; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.03); color: rgba(255,255,255,0.72); }
-                    #tab-analytics .studio-pill:hover { background: rgba(255,255,255,0.08); color: #fff; }
-                    #tab-analytics .studio-pill.active[data-mode="overview"] { background: rgba(245,208,97,0.16); border-color: rgba(245,208,97,0.7); color: #ffe28a; }
-                    #tab-analytics .studio-pill.active[data-mode="youtube"] { background: rgba(255,78,69,0.16); border-color: #ff4e45; color: #ff8a84; }
-                    #tab-analytics .studio-pill.active[data-mode="facebook"] { background: rgba(46,137,255,0.16); border-color: #2e89ff; color: #7bb8ff; }
-                    #tab-analytics .studio-pill.active[data-mode="archive"] { background: rgba(16,185,129,0.16); border-color: #10b981; color: #6ee7b7; }
+                    /* Authentic Light Mode YouTube Studio & Facebook Meta Business Suite */
+                    #tab-analytics.app-social-light { background: #f0f2f5; color: #1c1e21; }
+                    #tab-analytics.app-social-light .studio-bar { background: #ffffff !important; border-bottom: 1px solid #e4e6eb !important; }
+                    #tab-analytics .studio-pill { transition: all .15s ease; border: 1px solid #dadce0; background: #ffffff; color: #4b5563; }
+                    #tab-analytics .studio-pill:hover { background: #f2f4f7; color: #111827; }
+                    #tab-analytics .studio-pill.active[data-mode="overview"] { background: #eef2ff; border-color: #4f46e5; color: #3730a3; }
+                    #tab-analytics .studio-pill.active[data-mode="youtube"] { background: #fee2e2; border-color: #cc0000; color: #cc0000; }
+                    #tab-analytics .studio-pill.active[data-mode="facebook"] { background: #e7f3ff; border-color: #1877f2; color: #1877f2; }
+                    #tab-analytics .studio-pill.active[data-mode="archive"] { background: #ecfdf5; border-color: #059669; color: #047857; }
 
-                    #tab-analytics .yt-surface { background: #0f0f0f; font-family: 'Inter', 'Roboto', system-ui, -apple-system, sans-serif; color: #f1f1f1; }
-                    #tab-analytics .yt-card { background: #212121; border: 1px solid rgba(255,255,255,0.09); border-radius: 12px; }
-                    #tab-analytics .yt-subtab { padding: 10px 4px; font-size: 13px; font-weight: 500; color: #aaaaaa; border-bottom: 2px solid transparent; transition: all .15s; }
-                    #tab-analytics .yt-subtab:hover { color: #f1f1f1; }
-                    #tab-analytics .yt-subtab.active { color: #f1f1f1; border-bottom-color: #f1f1f1; }
-                    #tab-analytics .yt-metric-card { background: #1a1a1a; border: 1px solid rgba(255,255,255,0.07); border-top: 3px solid transparent; border-radius: 8px; padding: 14px 12px; text-align: center; cursor: pointer; transition: background .15s, border-color .15s; }
-                    #tab-analytics .yt-metric-card:hover { background: #262626; }
-                    #tab-analytics .yt-metric-card.active { background: #282828; border-top-color: #3ea6ff; }
+                    #tab-analytics .yt-surface { background: #f9f9f9; font-family: 'Roboto', 'Inter', system-ui, sans-serif; color: #0f0f0f; }
+                    #tab-analytics .yt-card { background: #ffffff; border: 1px solid #e5e5e5; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+                    #tab-analytics .yt-subtab { padding: 10px 4px; font-size: 13px; font-weight: 600; color: #606060; border-bottom: 2px solid transparent; transition: all .15s; }
+                    #tab-analytics .yt-subtab:hover { color: #0f0f0f; }
+                    #tab-analytics .yt-subtab.active { color: #0f0f0f; border-bottom-color: #0f0f0f; }
+                    #tab-analytics .yt-metric-card { background: #f9f9f9; border: 1px solid #e5e5e5; border-top: 3px solid transparent; border-radius: 8px; padding: 14px 12px; text-align: center; cursor: pointer; transition: background .15s, border-color .15s; }
+                    #tab-analytics .yt-metric-card:hover { background: #f1f1f1; }
+                    #tab-analytics .yt-metric-card.active { background: #ffffff; border-top-color: #065fd4; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
 
-                    #tab-analytics .fb-surface { background: #18191a; font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #e4e6eb; }
-                    #tab-analytics .fb-card { background: #242526; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; }
-                    #tab-analytics .fb-kpi { background: #242526; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 16px; transition: border-color .15s; }
-                    #tab-analytics .fb-kpi:hover { border-color: rgba(46,137,255,0.45); }
+                    #tab-analytics .fb-surface { background: #f0f2f5; font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #050505; }
+                    #tab-analytics .fb-card { background: #ffffff; border: 1px solid #dddfe2; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+                    #tab-analytics .fb-kpi { background: #ffffff; border: 1px solid #dddfe2; border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); transition: border-color .15s; }
+                    #tab-analytics .fb-kpi:hover { border-color: #1877f2; }
                     @keyframes rtPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
                     #tab-analytics .rt-dot { animation: rtPulse 1.8s infinite; }
+
+                    /* Clean high-contrast light overrides for dynamic inner elements inside Social Analytics */
+                    #tab-analytics.app-social-light .analytics-scroll-body { background: #f0f2f5 !important; }
+                    #tab-analytics.app-social-light .text-white { color: #0f172a !important; }
+                    #tab-analytics.app-social-light .text-white\/90,
+                    #tab-analytics.app-social-light .text-white\/85,
+                    #tab-analytics.app-social-light .text-white\/80 { color: #334155 !important; }
+                    #tab-analytics.app-social-light .text-white\/70,
+                    #tab-analytics.app-social-light .text-white\/60,
+                    #tab-analytics.app-social-light .text-white\/50,
+                    #tab-analytics.app-social-light .text-white\/40 { color: #64748b !important; }
+                    #tab-analytics.app-social-light .text-\[\#aaaaaa\],
+                    #tab-analytics.app-social-light .text-\[\#b0b3b8\] { color: #606770 !important; }
+                    #tab-analytics.app-social-light .text-\[\#7bb8ff\] { color: #1877f2 !important; }
+                    #tab-analytics.app-social-light .text-\[\#3ea6ff\] { color: #065fd4 !important; }
+                    #tab-analytics.app-social-light .text-\[\#ffe28a\] { color: #b45309 !important; }
+                    #tab-analytics.app-social-light .text-emerald-300,
+                    #tab-analytics.app-social-light .text-emerald-400 { color: #059669 !important; }
+                    #tab-analytics.app-social-light .bg-\[\#161616\],
+                    #tab-analytics.app-social-light .bg-\[\#181818\],
+                    #tab-analytics.app-social-light .bg-\[\#1c1c1c\],
+                    #tab-analytics.app-social-light .bg-\[\#1c1e21\],
+                    #tab-analytics.app-social-light .bg-\[\#242526\],
+                    #tab-analytics.app-social-light .bg-\[\#212121\] { background: #f8f9fa !important; border-color: #e4e6eb !important; }
+                    #tab-analytics.app-social-light .bg-\[\#3a3b3c\] { background: #f0f2f5 !important; border-color: #ccd0d5 !important; color: #050505 !important; }
+                    #tab-analytics.app-social-light .bg-white\/5,
+                    #tab-analytics.app-social-light .bg-white\/10 { background: #f1f3f4 !important; }
+                    #tab-analytics.app-social-light .border-white\/5,
+                    #tab-analytics.app-social-light .border-white\/10,
+                    #tab-analytics.app-social-light .border-white\/15 { border-color: #e5e7eb !important; }
+                    #tab-analytics.app-social-light #deep-modal > div { background: #ffffff !important; border-color: #dadce0 !important; color: #111827 !important; }
+                    #tab-analytics.app-social-light .keep-white { color: #ffffff !important; }
                 </style>
 
                 <!-- Sticky Top Studio Bar -->
-                <div class="px-5 py-3 border-b border-white/10 bg-[#0e0b06]/90 shrink-0 flex flex-wrap items-center justify-between gap-3">
+                <div class="studio-bar px-5 py-3 shrink-0 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" data-mode="overview" onclick="switchAnalyticsMode('overview')" class="studio-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
                             <span>⊞</span> Overview
                         </button>
                         <button type="button" data-mode="youtube" onclick="switchAnalyticsMode('youtube')" class="studio-pill px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
-                            <span class="text-[#ff4e45]">▶</span> YouTube Studio
+                            <span class="text-[#cc0000]">▶</span> YouTube Studio
                         </button>
                         <button type="button" data-mode="facebook" onclick="switchAnalyticsMode('facebook')" class="studio-pill px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
-                            <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#2e89ff] text-white text-[10px] font-bold">f</span> Meta Professional
+                            <span class="keep-white inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#1877f2] text-white text-[10px] font-bold">f</span> Facebook Meta
                         </button>
                         <button type="button" data-mode="archive" onclick="switchAnalyticsMode('archive')" class="studio-pill px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
                             <span>🗄</span> Archive &amp; CSV
                         </button>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <span id="analytics-updated" class="text-[11px] font-mono-hud text-white/50"></span>
-                        <select id="analytics-range" onchange="loadSocialHistory()" class="px-3 py-1.5 rounded-lg bg-[#1c1c1c] border border-white/15 text-xs text-white/90 focus:outline-none focus:border-white/35">
+                        <span id="analytics-updated" class="text-[11px] font-mono text-gray-500"></span>
+                        <select id="analytics-range" onchange="loadSocialHistory()" class="px-3 py-1.5 rounded-lg bg-white border border-[#dadce0] text-xs text-[#202124] focus:outline-none focus:border-[#1877f2]">
                             <option value="7">Last 7 days</option>
                             <option value="28" selected>Last 28 days</option>
                             <option value="90">Last 90 days</option>
                             <option value="0">Lifetime</option>
                         </select>
-                        <button type="button" onclick="saveSocialSnapshotNow()" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-[11px] font-medium text-white/85">💾 Save Snapshot</button>
-                        <a href="/api/social/analytics/export" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-[11px] font-medium text-white/85">⬇ CSV</a>
-                        <button type="button" id="analytics-refresh-btn" onclick="loadSocialAnalytics(true)" class="px-3.5 py-1.5 rounded-lg bg-[#f5d061] hover:bg-[#ffe28a] text-black text-[11px] font-bold tracking-wide">
+                        <button type="button" onclick="saveSocialSnapshotNow()" class="px-3 py-1.5 rounded-lg bg-[#f2f4f7] hover:bg-[#e5e7eb] border border-[#dadce0] text-[11px] font-medium text-[#1f2937]">💾 Save Snapshot</button>
+                        <a href="/api/social/analytics/export" class="px-3 py-1.5 rounded-lg bg-[#f2f4f7] hover:bg-[#e5e7eb] border border-[#dadce0] text-[11px] font-medium text-[#1f2937]">⬇ CSV</a>
+                        <button type="button" id="analytics-refresh-btn" onclick="loadSocialAnalytics(true)" class="keep-white px-3.5 py-1.5 rounded-lg bg-[#1877f2] hover:bg-[#166fe5] text-white text-[11px] font-semibold tracking-wide">
                             ↻ Sync Live
                         </button>
                     </div>
                 </div>
 
                 <!-- Scrollable Main Body -->
-                <div class="flex-1 overflow-y-auto bg-[#0b0b0c]">
+                <div class="analytics-scroll-body flex-1 overflow-y-auto bg-[#f0f2f5]">
 
                     <!-- ========== VIEW 1: DUAL OVERVIEW ========== -->
                     <div id="view-overview" class="p-5 space-y-5">
@@ -1054,327 +1234,370 @@
                 </div>
             </section>
 
-            <!-- TAB 4B: GOOGLE CALENDAR & DAILY BRIEFING -->
-            <section id="tab-calendar" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
-                <div class="px-5 py-3 border-b border-[#d4af37]/20 flex flex-wrap items-center justify-between gap-2 bg-[#0e0b06]/75 shrink-0">
-                    <div>
-                        <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Google Calendar &amp; Daily Briefing</h2>
-                        <p class="text-xs text-amber-100/60">Manage upcoming meetings, receive 20-minute Telegram reminders, and preview/dispatch your Daily Morning Briefing.</p>
+            <!-- TAB 4B: AUTHENTIC GOOGLE CALENDAR & DAILY BRIEFING UI -->
+            <section id="tab-calendar" class="tab-panel native-app app-gcal flex-1 flex-col min-h-0 overflow-hidden">
+                <!-- Authentic Google Calendar Header -->
+                <div class="px-5 py-2.5 bg-white border-b border-[#dadce0] flex flex-wrap items-center justify-between gap-3 shrink-0">
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-lg bg-[#1a73e8] text-white font-bold text-xs inline-flex flex-col items-center justify-center shadow-sm">
+                                <span id="gcal-icon-day" class="text-sm leading-none">{{ now()->format('d') }}</span>
+                            </span>
+                            <span class="text-xl font-normal text-[#3c4043] tracking-tight">Calendar</span>
+                        </div>
+                        <button type="button" onclick="loadCalendarEvents()" class="px-3.5 py-1.5 rounded-md border border-[#dadce0] hover:bg-[#f1f3f4] text-xs font-medium text-[#3c4043]">Today</button>
+                        <span id="gcal-month-title" class="text-base font-medium text-[#3c4043] hidden sm:inline">{{ now()->format('F Y') }}</span>
                     </div>
-                    <div class="flex flex-wrap gap-2">
-                        <button onclick="loadCalendarEvents()" class="text-xs font-mono-hud px-3 py-2 hud-btn">↻ SYNC CALENDAR</button>
-                        <button onclick="previewBriefing()" class="text-xs font-mono-hud px-3 py-2 hud-btn">☀ PREVIEW BRIEFING</button>
-                        <button onclick="sendBriefingNow()" class="text-xs font-hud tracking-wider px-4 py-2 hud-btn-primary uppercase">📨 SEND BRIEFING TO TELEGRAM</button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="loadCalendarEvents()" class="text-xs px-3 py-1.5 rounded-full border border-[#dadce0] bg-white hover:bg-[#f1f3f4] text-[#3c4043] font-medium">↻ Sync</button>
+                        <button onclick="previewBriefing()" class="text-xs px-3 py-1.5 rounded-full border border-[#dadce0] bg-white hover:bg-[#fef7e0] text-[#b06000] font-medium">☀ Morning Briefing</button>
+                        <button onclick="sendBriefingNow()" class="text-xs px-4 py-1.5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white font-medium shadow-sm">📨 Send to Telegram</button>
                     </div>
                 </div>
 
-                <div class="flex-1 overflow-y-auto p-5 space-y-5">
-                    <div id="briefing-preview-box" class="hidden hud-card p-4 border-[#f5d061]/55 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="font-hud text-xs tracking-[0.18em] text-[#ffe594] uppercase">☀ Today's Daily Briefing</span>
-                            <button type="button" onclick="document.getElementById('briefing-preview-box').classList.add('hidden')" class="text-xs font-mono-hud text-amber-300/70">✕</button>
+                <!-- Google Calendar 2-Column Layout: Left Mini Month Grid + Right Schedule & Event Composer -->
+                <div class="flex-1 flex min-h-0 overflow-hidden bg-white">
+                    <!-- Left Mini Calendar Rail -->
+                    <div class="hidden lg:flex w-64 border-r border-[#dadce0] p-4 flex-col gap-4 shrink-0 overflow-y-auto bg-white">
+                        <button type="button" onclick="document.querySelector('#calendar-event-form input[name=summary]')?.focus()" class="gcal-create-btn px-5 py-2.5 text-sm inline-flex items-center gap-2.5 w-fit">
+                            <span class="text-lg font-bold text-[#1a73e8]">+</span> Create Event
+                        </button>
+                        <div class="space-y-2">
+                            <div class="text-xs font-semibold text-[#3c4043] px-1 flex items-center justify-between">
+                                <span id="gcal-mini-month">{{ now()->format('F Y') }}</span>
+                                <span class="text-[10px] text-[#70757a]">Local Time</span>
+                            </div>
+                            <div class="grid grid-cols-7 gap-0.5 text-center text-[10px] font-medium text-[#70757a]">
+                                <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+                            </div>
+                            <div id="gcal-mini-grid" class="grid grid-cols-7 gap-0.5 text-center text-[#3c4043]"></div>
                         </div>
-                        <pre id="briefing-preview-text" class="text-xs text-amber-50/90 whitespace-pre-wrap font-sans leading-relaxed"></pre>
+                        <div class="pt-3 border-t border-[#eceff1] space-y-2 text-xs text-[#3c4043]">
+                            <div class="font-semibold text-[11px] text-[#5f6368] uppercase tracking-wider">My Calendars</div>
+                            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-[#1a73e8]"></span> Primary Meetings</div>
+                            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-[#0b8043]"></span> Telegram 20m Alerts</div>
+                            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-[#f4b400]"></span> Daily Morning Briefing</div>
+                        </div>
                     </div>
 
-                    <form id="calendar-event-form" class="hud-card p-4 grid grid-cols-1 md:grid-cols-6 gap-3">
-                        <input name="summary" required placeholder="Meeting / Event title..." class="md:col-span-2 px-3 py-2 hud-input text-sm">
-                        <input name="start_time" type="datetime-local" required class="px-3 py-2 hud-input text-sm">
-                        <input name="end_time" type="datetime-local" class="px-3 py-2 hud-input text-sm">
-                        <input name="location" placeholder="Location or Meet link" class="px-3 py-2 hud-input text-sm">
-                        <button type="submit" class="px-4 py-2 hud-btn-primary font-hud text-xs tracking-wider uppercase">+ ADD EVENT</button>
-                        <input name="description" placeholder="Optional agenda / notes..." class="md:col-span-6 px-3 py-2 hud-input text-xs">
-                    </form>
+                    <!-- Main Calendar Schedule Area -->
+                    <div class="flex-1 overflow-y-auto p-5 space-y-5 bg-[#f8f9fa]">
+                        <div id="briefing-preview-box" class="hidden rounded-xl bg-[#fef7e0] border border-[#f9ab00]/50 p-4 space-y-2 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-[#b06000] uppercase tracking-wide">☀ Today's Daily Briefing</span>
+                                <button type="button" onclick="document.getElementById('briefing-preview-box').classList.add('hidden')" class="text-xs text-[#5f6368] hover:text-black">✕</button>
+                            </div>
+                            <pre id="briefing-preview-text" class="text-xs text-[#202124] whitespace-pre-wrap font-sans leading-relaxed"></pre>
+                        </div>
 
-                    <div id="calendar-events-list" class="space-y-3">
-                        <div class="p-8 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// CLICK "SYNC CALENDAR" TO LOAD UPCOMING GOOGLE CALENDAR EVENTS</div>
+                        <form id="calendar-event-form" class="bg-white rounded-xl border border-[#dadce0] p-4 shadow-sm grid grid-cols-1 md:grid-cols-6 gap-3">
+                            <input name="summary" required placeholder="Add title (e.g. Client Strategy Call)..." class="md:col-span-2 px-3 py-2 native-input text-sm font-medium">
+                            <input name="start_time" type="datetime-local" required class="px-3 py-2 native-input text-xs">
+                            <input name="end_time" type="datetime-local" class="px-3 py-2 native-input text-xs">
+                            <input name="location" placeholder="Location or Google Meet" class="px-3 py-2 native-input text-sm">
+                            <button type="submit" class="px-4 py-2 rounded-lg bg-[#1a73e8] hover:bg-[#1557b0] text-white text-xs font-semibold shadow-sm">+ Save Event</button>
+                            <input name="description" placeholder="Add description or meeting notes (optional)..." class="md:col-span-6 px-3 py-2 native-input text-xs">
+                        </form>
+
+                        <div id="calendar-events-list" class="space-y-3">
+                            <div class="p-8 text-center text-xs text-[#5f6368] bg-white rounded-xl border border-dashed border-[#dadce0]">Click <strong>↻ Sync</strong> above to load your upcoming Google Calendar events</div>
+                        </div>
                     </div>
                 </div>
             </section>
 
-            <!-- TAB 4C: LONG-TERM MEMORY VAULT -->
-            <section id="tab-memory" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
-                <div class="px-5 py-3 border-b border-[#d4af37]/20 flex flex-wrap items-center justify-between gap-2 bg-[#0e0b06]/75 shrink-0">
-                    <div>
-                        <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Long-Term Memory &amp; Knowledge Base</h2>
-                        <p class="text-xs text-amber-100/60">Pinned &amp; saved notes stay active in Q.U.B.I.T.'s neural memory even after clearing chat history.</p>
+            <!-- TAB 4C: AUTHENTIC NOTION / APPLE NOTES LIGHT UI (MEMORY VAULT) -->
+            <section id="tab-memory" class="tab-panel native-app app-notion flex-1 flex-col min-h-0 overflow-hidden">
+                <div class="px-6 py-3.5 bg-white border-b border-[#e9e9e7] flex flex-wrap items-center justify-between gap-3 shrink-0">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-[#37352f] text-white inline-flex items-center justify-center font-bold text-sm">N</span>
+                        <div>
+                            <h2 class="text-base font-bold text-[#37352f] leading-tight">Notes &amp; Memory Vault</h2>
+                            <p class="text-[11px] text-[#787774]">Pinned &amp; saved notes stay permanently active in Q.U.B.I.T.'s memory even after clearing chat.</p>
+                        </div>
                     </div>
-                    <input id="memory-search" type="search" oninput="renderMemories()" placeholder="Search memories..." class="px-3 py-1.5 hud-input text-xs w-56">
+                    <input id="memory-search" type="search" oninput="renderMemories()" placeholder="🔍 Search notes &amp; memories..." class="px-3.5 py-1.5 native-input text-xs w-60 bg-[#f7f6f3]">
                 </div>
 
-                <div class="flex-1 overflow-y-auto p-5 space-y-5">
-                    <form id="memory-form" class="hud-card p-4 space-y-3">
+                <div class="flex-1 overflow-y-auto p-5 space-y-5 bg-[#fbfbfa]">
+                    <form id="memory-form" class="bg-white rounded-xl border border-[#e9e9e7] shadow-sm p-4 space-y-3">
                         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-                            <input name="title" required placeholder="Memory title (e.g. Fast IT Deploy Server)" class="md:col-span-2 px-3 py-2 hud-input text-sm">
-                            <select name="category" class="px-3 py-2 hud-input text-sm">
+                            <input name="title" required placeholder="Untitled note (e.g. Fast IT Deploy Server)" class="md:col-span-2 px-3 py-2 native-input text-sm font-medium">
+                            <select name="category" class="px-3 py-2 native-input text-sm">
                                 <option value="general">General Note</option>
                                 <option value="preference">Personal Preference</option>
                                 <option value="project">Project Info</option>
                                 <option value="client">Client Detail</option>
                                 <option value="credential_note">Non-Secret Config Note</option>
                             </select>
-                            <label class="flex items-center gap-2 text-xs font-mono-hud text-[#ffe28a] px-2">
-                                <input type="checkbox" name="is_pinned" value="1" class="accent-[#f5d061]">
-                                PIN ALWAYS ACTIVE
+                            <label class="flex items-center gap-2 text-xs font-medium text-[#37352f] px-2 cursor-pointer">
+                                <input type="checkbox" name="is_pinned" value="1" class="accent-[#d97706]">
+                                📌 Pin to top
                             </label>
                         </div>
                         <div class="flex flex-col md:flex-row gap-3">
-                            <textarea name="content" rows="2" required placeholder="Details Q.U.B.I.T. should permanently remember..." class="flex-1 px-3 py-2 hud-input text-sm"></textarea>
-                            <button type="submit" class="px-5 py-2 hud-btn-primary font-hud text-xs tracking-wider uppercase shrink-0">+ SAVE MEMORY</button>
+                            <textarea name="content" rows="2" required placeholder="Write anything Q.U.B.I.T. should permanently remember..." class="flex-1 px-3 py-2 native-input text-sm"></textarea>
+                            <button type="submit" class="px-5 py-2 rounded-lg bg-[#37352f] hover:bg-[#1f1e1b] text-white text-xs font-semibold shrink-0">+ Save Note</button>
                         </div>
                     </form>
 
-                    <div id="memories-list" class="space-y-3"></div>
+                    <div id="memories-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
                 </div>
             </section>
 
             @include('partials.vision-tab')
 
-            <!-- TAB 5: ALERT FEED -->
-            <section id="tab-notifications" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
-                <div class="px-5 py-3 border-b border-[#d4af37]/20 flex items-center justify-between bg-[#0e0b06]/75 shrink-0">
-                    <div>
-                        <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">Quantum Alert Feed</h2>
-                        <p class="text-xs text-amber-100/60">All telemetry events & approval alerts mirrored live to your Telegram terminal.</p>
+            <!-- TAB 5: CLEAN APPLE NOTIFICATION CENTER LIGHT UI (ALERT FEED) -->
+            <section id="tab-notifications" class="tab-panel native-app app-settings flex-1 flex-col min-h-0 overflow-hidden">
+                <div class="px-6 py-3.5 bg-white border-b border-[#e5e5ea] flex items-center justify-between shrink-0">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-[#ff3b30] text-white inline-flex items-center justify-center font-bold text-sm shadow-sm">🔔</span>
+                        <div>
+                            <h2 class="text-base font-bold text-[#1d1d1f] leading-tight">Notification Center</h2>
+                            <p class="text-[11px] text-[#6e6e73]">All live system events &amp; approval alerts mirrored to your Telegram.</p>
+                        </div>
                     </div>
-                    <button onclick="markAllRead()" class="text-xs font-mono-hud px-3 py-1.5 hud-btn">ACKNOWLEDGE ALL</button>
+                    <button onclick="markAllRead()" class="text-xs px-3.5 py-1.5 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#0071e3] font-semibold">Mark all as read</button>
                 </div>
-                <div id="notifications-list" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+                <div id="notifications-list" class="flex-1 overflow-y-auto p-5 space-y-2.5 max-w-4xl"></div>
             </section>
 
-            <!-- TAB 6: SYSTEM CONFIG & INTEGRATIONS -->
-            <section id="tab-settings" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
-                <div class="px-5 py-3 border-b border-[#d4af37]/20 bg-[#0e0b06]/75 shrink-0">
-                    <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">System Configuration & Uplinks</h2>
-                    <p class="text-xs text-amber-100/60">Calibrate Q.U.B.I.T. Neural Core, Google OAuth (Gmail/YouTube/Drive), Telegram Relay & 24/7 Cron.</p>
+            <!-- TAB 6: CLEAN MACOS / GOOGLE LIGHT SETTINGS UI (SYSTEM CONFIG) -->
+            <section id="tab-settings" class="tab-panel native-app app-settings flex-1 flex-col min-h-0 overflow-hidden">
+                <div class="px-6 py-3.5 bg-white border-b border-[#e5e5ea] flex items-center gap-2.5 shrink-0">
+                    <span class="w-8 h-8 rounded-lg bg-[#6366f1] text-white inline-flex items-center justify-center font-bold text-sm shadow-sm">⚙</span>
+                    <div>
+                        <h2 class="text-base font-bold text-[#1d1d1f] leading-tight">System Settings &amp; Connected Apps</h2>
+                        <p class="text-[11px] text-[#6e6e73]">Configure Q.U.B.I.T. AI Engine, Google OAuth, Facebook Page, Google Maps, Telegram &amp; 24/7 Cron.</p>
+                    </div>
                 </div>
 
                 <div class="flex-1 overflow-y-auto p-5 space-y-5 max-w-4xl">
                     <form id="settings-form" class="space-y-5">
-                        <div class="hud-card p-5 space-y-3">
-                            <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">◈ Q.U.B.I.T. Neural Core & Persona</div>
+                        <div class="settings-card p-5 space-y-4">
+                            <div class="text-sm font-bold text-[#1d1d1f] border-b border-[#f0f0f5] pb-2">🤖 Q.U.B.I.T. AI Core &amp; Persona</div>
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">OPERATOR NAME</label>
-                                    <input name="owner_name" value="{{ $ownerName }}" class="w-full px-3 py-2 hud-input text-sm">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Operator Name</label>
+                                    <input name="owner_name" value="{{ $ownerName }}" class="w-full px-3 py-2 native-input text-sm">
                                 </div>
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">Q.U.B.I.T. CORE ENGINE</label>
-                                    <select name="gemini_model" class="w-full px-3 py-2 hud-input text-sm">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">AI Core Engine</label>
+                                    <select name="gemini_model" class="w-full px-3 py-2 native-input text-sm">
                                         @foreach ($availableModels as $modelId => $label)
                                             <option value="{{ $modelId }}" @selected($currentModel === $modelId)>{{ $label }}</option>
                                         @endforeach
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">Q.U.B.I.T. FEMALE VOICE</label>
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Female Voice</label>
                                     <div class="flex gap-1.5">
-                                        <select id="voice-select" name="gemini_tts_voice" class="flex-1 px-2.5 py-2 hud-input text-sm">
+                                        <select id="voice-select" name="gemini_tts_voice" class="flex-1 px-2.5 py-2 native-input text-sm">
                                             @foreach ($availableVoices as $voiceId => $voiceLabel)
                                                 <option value="{{ $voiceId }}" @selected($currentVoice === $voiceId)>{{ $voiceLabel }}</option>
                                             @endforeach
                                         </select>
-                                        <button type="button" onclick="previewSelectedVoice()" title="Test Voice" class="px-2.5 py-2 hud-btn text-xs font-mono-hud">▶</button>
+                                        <button type="button" onclick="previewSelectedVoice()" title="Test Voice" class="px-3 py-2 rounded-lg border border-[#dadce0] bg-[#f8f9fa] hover:bg-[#e8eaed] text-[#1d1d1f] text-xs font-bold">▶</button>
                                     </div>
                                 </div>
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">Q.U.B.I.T. TURBO KEY (PRIMARY)</label>
-                                    <input name="groq_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to replace" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Turbo API Key (Groq)</label>
+                                    <input name="groq_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to replace" class="w-full px-3 py-2 native-input text-sm font-mono">
                                 </div>
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">STUDIO HD VOICE KEY (ELEVENLABS — FREE)</label>
-                                    <input name="elevenlabs_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Optional: elevenlabs.io free key for ultra-real voice" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Studio HD Voice Key (ElevenLabs)</label>
+                                    <input name="elevenlabs_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Optional: elevenlabs.io free key" class="w-full px-3 py-2 native-input text-sm font-mono">
                                 </div>
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">Q.U.B.I.T. BACKUP / NEURAL KEY</label>
-                                    <input name="gemini_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to replace" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Backup Neural Key (Gemini)</label>
+                                    <input name="gemini_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to replace" class="w-full px-3 py-2 native-input text-sm font-mono">
                                 </div>
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">LOCAL OLLAMA URL (OFFLINE QUBIT-BANGLA-3B)</label>
-                                    <input name="ollama_url" value="{{ $ollamaUrl }}" placeholder="http://127.0.0.1:11434" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Local Ollama URL (Offline Model)</label>
+                                    <input name="ollama_url" value="{{ $ollamaUrl }}" placeholder="http://127.0.0.1:11434" class="w-full px-3 py-2 native-input text-sm font-mono">
                                 </div>
-                                <div class="text-[11px] font-mono-hud text-amber-200/65 bg-[#090704]/70 border border-[#d4af37]/20 px-3 py-2">
-                                    Offline command: <code class="text-[#ffe28a]">ollama create qubit-bangla -f "ml/Modelfile"</code>
+                                <div class="text-[11px] font-mono text-[#5f6368] bg-[#f8f9fa] border border-[#e5e5ea] rounded-lg px-3 py-2">
+                                    Offline command: <code class="text-[#0071e3]">ollama create qubit-bangla -f "ml/Modelfile"</code>
                                 </div>
                             </div>
                             <div>
-                                <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">CUSTOM DIRECTIVES / PERSONALITY RULES</label>
-                                <textarea name="custom_instructions" rows="3" placeholder="e.g., Address me as Sir/Boss in stylish Banglish as Qubit. Draft concise professional replies for sponsor emails." class="w-full px-3 py-2 hud-input text-sm">{{ $customInstructions }}</textarea>
+                                <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Custom Directives / Personality Rules</label>
+                                <textarea name="custom_instructions" rows="3" placeholder="e.g., Speak casually in Dhaka Bangla, draft concise client replies..." class="w-full px-3 py-2 native-input text-sm">{{ $customInstructions }}</textarea>
                             </div>
                         </div>
 
-                        <div class="hud-card p-5 space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">◈ Google OAuth (Gmail + Calendar + YouTube + Drive)</div>
+                        <div class="settings-card p-5 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0f0f5] pb-2">
+                                <div class="text-sm font-bold text-[#1d1d1f]">🔵 Google OAuth (Gmail + Calendar + YouTube + Drive)</div>
                                 <div class="flex gap-2">
                                     @if ($googleConnected)
-                                        <button type="button" onclick="disconnectGoogle()" class="text-xs font-mono-hud px-3 py-1.5 border border-rose-500/40 bg-rose-950/40 text-rose-300">DISCONNECT</button>
+                                        <button type="button" onclick="disconnectGoogle()" class="text-xs px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 font-medium hover:bg-rose-100">Disconnect</button>
                                     @endif
-                                    <a href="{{ route('google.connect') }}" class="text-xs font-hud tracking-wider px-4 py-1.5 hud-btn-primary uppercase">
-                                        {{ $googleConnected ? 'RECONNECT GOOGLE' : 'CONNECT GOOGLE' }}
+                                    <a href="{{ route('google.connect') }}" class="text-xs px-4 py-1.5 rounded-lg bg-[#1a73e8] hover:bg-[#1557b0] text-white font-semibold">
+                                        {{ $googleConnected ? 'Reconnect Google' : 'Connect Google' }}
                                     </a>
                                 </div>
                             </div>
-                            <div class="text-xs font-mono-hud text-amber-200/75">
+                            <div class="text-xs text-[#5f6368]">
                                 Authorised Redirect URI:
-                                <code class="block mt-1 p-2 bg-[#090704] border border-[#d4af37]/30 text-[#ffe28a] select-all">{{ $googleRedirectUri }}</code>
+                                <code class="block mt-1 p-2 rounded-lg bg-[#f8f9fa] border border-[#e5e5ea] text-[#1a73e8] font-mono select-all">{{ $googleRedirectUri }}</code>
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">GOOGLE CLIENT ID</label>
-                                    <input name="google_client_id" value="{{ $googleClientId }}" placeholder="xxxx.apps.googleusercontent.com" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Google Client ID</label>
+                                    <input name="google_client_id" value="{{ $googleClientId }}" placeholder="xxxx.apps.googleusercontent.com" class="w-full px-3 py-2 native-input text-sm font-mono">
                                 </div>
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">GOOGLE CLIENT SECRET</label>
-                                    <input name="google_client_secret" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Click only to update secret" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Google Client Secret</label>
+                                    <input name="google_client_secret" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Click only to update secret" class="w-full px-3 py-2 native-input text-sm font-mono">
                                 </div>
                             </div>
                         </div>
 
-                        <div class="hud-card p-5 space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">◈ Facebook Page Auto-Upload (Graph API v21.0)</div>
+                        <div class="settings-card p-5 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0f0f5] pb-2">
+                                <div class="text-sm font-bold text-[#1d1d1f]">📘 Facebook Page Auto-Upload (Graph API v21.0)</div>
                                 <div class="flex items-center gap-2">
-                                    <span class="text-[10px] font-mono-hud px-2 py-0.5 border {{ $facebookConfigured ? 'border-emerald-400/50 bg-emerald-950/40 text-emerald-300' : 'border-[#d4af37]/40 bg-[#d4af37]/10 text-[#ffe28a]' }}">
+                                    <span class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full {{ $facebookConfigured ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
                                         {{ $facebookConfigured ? 'PAGE LINKED' : 'NOT CONFIGURED' }}
                                     </span>
-                                    <button type="button" onclick="testFacebook()" class="text-xs font-hud tracking-wider px-3.5 py-1.5 hud-btn-primary uppercase">TEST PAGE</button>
+                                    <button type="button" onclick="testFacebook()" class="text-xs px-3.5 py-1.5 rounded-lg bg-[#1877f2] hover:bg-[#166fe5] text-white font-semibold">Test Page</button>
                                 </div>
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">FACEBOOK PAGE ID</label>
-                                    <input name="facebook_page_id" value="{{ $facebookPageId }}" placeholder="e.g. 123456789012345" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Facebook Page ID</label>
+                                    <input name="facebook_page_id" value="{{ $facebookPageId }}" placeholder="e.g. 123456789012345" class="w-full px-3 py-2 native-input text-sm font-mono">
                                 </div>
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">PAGE ACCESS TOKEN (LONG-LIVED)</label>
-                                    <input name="facebook_page_access_token" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="{{ $facebookConfigured ? 'Configured — click only to replace' : 'Paste EAA... Page Access Token' }}" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Page Access Token (Long-Lived)</label>
+                                    <input name="facebook_page_access_token" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="{{ $facebookConfigured ? 'Configured — click only to replace' : 'Paste EAA... Page Access Token' }}" class="w-full px-3 py-2 native-input text-sm font-mono">
                                 </div>
                             </div>
-                            <div class="text-[11px] font-mono-hud text-amber-200/65">
-                                Required Meta permissions: <code class="text-[#ffe28a]">pages_manage_posts</code>, <code class="text-[#ffe28a]">pages_read_engagement</code>, <code class="text-[#ffe28a]">publish_video</code>.
+                            <div class="text-[11px] text-[#5f6368]">
+                                Required Meta permissions: <code class="text-[#1877f2]">pages_manage_posts</code>, <code class="text-[#1877f2]">pages_read_engagement</code>, <code class="text-[#1877f2]">publish_video</code>.
                             </div>
                         </div>
 
-                        <div class="hud-card p-5 space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">🗺️ Google Maps API (Places, Live Traffic &amp; Directions)</div>
-                                <span class="text-[10px] font-mono-hud px-2 py-0.5 border {{ $googleMapsConfigured ? 'border-emerald-400/50 bg-emerald-950/40 text-emerald-300' : 'border-[#d4af37]/40 bg-[#d4af37]/10 text-[#ffe28a]' }}">
+                        <div class="settings-card p-5 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0f0f5] pb-2">
+                                <div class="text-sm font-bold text-[#1d1d1f]">🗺️ Google Maps API (Places, Live Traffic &amp; Directions)</div>
+                                <span class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full {{ $googleMapsConfigured ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
                                     {{ $googleMapsConfigured ? 'GOOGLE MAPS LINKED' : 'FREE OSM MODE (ADD KEY FOR LIVE TRAFFIC)' }}
                                 </span>
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">GOOGLE MAPS API KEY (AIza...)</label>
-                                    <input name="google_maps_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="{{ $googleMapsConfigured ? 'Configured — click only to replace' : 'Paste AIza... key from Google Cloud Console' }}" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Google Maps API Key (AIza...)</label>
+                                    <input name="google_maps_api_key" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="{{ $googleMapsConfigured ? 'Configured — click only to replace' : 'Paste AIza... key from Google Cloud Console' }}" class="w-full px-3 py-2 native-input text-sm font-mono">
                                 </div>
-                                <div class="text-[11px] font-mono-hud text-amber-200/70 bg-[#090704]/70 border border-[#d4af37]/20 px-3 py-2">
-                                    Enable <strong class="text-[#ffe28a]">Places API (New)</strong> + <strong class="text-[#ffe28a]">Directions API</strong> in Google Cloud Console. Without a key, free OpenStreetMap/OSRM fallback still works!
+                                <div class="text-[11px] text-[#5f6368] bg-[#f8f9fa] border border-[#e5e5ea] rounded-lg px-3 py-2">
+                                    Enable <strong class="text-[#1d1d1f]">Places API (New)</strong> + <strong class="text-[#1d1d1f]">Directions API</strong> in Google Cloud Console. Without a key, free OpenStreetMap/OSRM fallback still works!
                                 </div>
                             </div>
                         </div>
 
-                        <div class="hud-card p-5 space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">◈ Telegram Remote Relay</div>
+                        <div class="settings-card p-5 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0f0f5] pb-2">
+                                <div class="text-sm font-bold text-[#1d1d1f]">✈️ Telegram Remote Relay</div>
                                 <div class="flex gap-2">
-                                    <button type="button" onclick="detectTelegramChat()" class="text-xs font-mono-hud px-3 py-1.5 hud-btn">AUTO-DETECT ID</button>
-                                    <button type="button" onclick="testTelegram()" class="text-xs font-hud tracking-wider px-3.5 py-1.5 hud-btn-primary uppercase">PING TEST</button>
+                                    <button type="button" onclick="detectTelegramChat()" class="text-xs px-3 py-1.5 rounded-lg border border-[#dadce0] bg-white hover:bg-[#f2f4f7] text-[#1d1d1f] font-medium">Auto-Detect ID</button>
+                                    <button type="button" onclick="testTelegram()" class="text-xs px-3.5 py-1.5 rounded-lg bg-[#229ed9] hover:bg-[#1c89be] text-white font-semibold">Ping Test</button>
                                 </div>
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">BOT TOKEN</label>
-                                    <input name="telegram_bot_token" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to replace" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Bot Token</label>
+                                    <input name="telegram_bot_token" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to replace" class="w-full px-3 py-2 native-input text-sm font-mono">
                                 </div>
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">OPERATOR CHAT ID</label>
-                                    <input name="telegram_chat_id" value="{{ $telegramChatId }}" placeholder="e.g. 8537645733" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Operator Chat ID</label>
+                                    <input name="telegram_chat_id" value="{{ $telegramChatId }}" placeholder="e.g. 8537645733" class="w-full px-3 py-2 native-input text-sm font-mono">
                                 </div>
                             </div>
-                            <div class="text-xs font-mono-hud text-amber-200/75">
-                                Webhook Uplink: <code class="px-1.5 py-0.5 bg-[#090704] text-[#ffe28a] select-all">{{ $telegramWebhookUrl }}</code>
+                            <div class="text-xs text-[#5f6368]">
+                                Webhook URL: <code class="px-1.5 py-0.5 rounded bg-[#f8f9fa] border border-[#e5e5ea] text-[#0071e3] font-mono select-all">{{ $telegramWebhookUrl }}</code>
                             </div>
                         </div>
 
-                        <div class="hud-card p-5 space-y-3">
-                            <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">◈ DevTask Portal Bridge (devtask.fastit.com.bd)</div>
+                        <div class="settings-card p-5 space-y-3">
+                            <div class="text-sm font-bold text-[#1d1d1f] border-b border-[#f0f0f5] pb-2">⌘ DevTask Portal Bridge (devtask.fastit.com.bd)</div>
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">PORTAL URL</label>
-                                    <input name="devtask_url" value="{{ $devtaskUrl }}" placeholder="https://devtask.fastit.com.bd" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Portal URL</label>
+                                    <input name="devtask_url" value="{{ $devtaskUrl }}" placeholder="https://devtask.fastit.com.bd" class="w-full px-3 py-2 native-input text-sm font-mono">
                                 </div>
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">LOGIN EMAIL</label>
-                                    <input name="devtask_email" value="{{ $devtaskEmail }}" placeholder="your@email.com" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Login Email</label>
+                                    <input name="devtask_email" value="{{ $devtaskEmail }}" placeholder="your@email.com" class="w-full px-3 py-2 native-input text-sm font-mono">
                                 </div>
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">LOGIN PASSWORD</label>
-                                    <input name="devtask_password" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to change" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Login Password</label>
+                                    <input name="devtask_password" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Configured — click only to change" class="w-full px-3 py-2 native-input text-sm font-mono">
                                 </div>
                             </div>
                         </div>
 
-                        <div class="hud-card p-5 space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">☀ Automated Daily Morning Briefing</div>
-                                <button type="button" onclick="sendBriefingNow()" class="text-xs font-mono-hud px-3 py-1.5 hud-btn">SEND BRIEFING NOW</button>
+                        <div class="settings-card p-5 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0f0f5] pb-2">
+                                <div class="text-sm font-bold text-[#1d1d1f]">☀ Automated Daily Morning Briefing</div>
+                                <button type="button" onclick="sendBriefingNow()" class="text-xs px-3 py-1.5 rounded-lg border border-[#dadce0] bg-white hover:bg-[#f2f4f7] text-[#1d1d1f] font-medium">Send Briefing Now</button>
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
-                                <label class="flex items-center gap-2.5 text-sm text-amber-100 cursor-pointer">
-                                    <input type="checkbox" name="briefing_enabled" value="1" @checked($briefingEnabled) class="w-4 h-4 accent-[#f5d061]">
+                                <label class="flex items-center gap-2.5 text-sm text-[#1d1d1f] cursor-pointer">
+                                    <input type="checkbox" name="briefing_enabled" value="1" @checked($briefingEnabled) class="w-4 h-4 accent-[#0071e3]">
                                     <span>Enable automatic daily briefing via Cron &amp; Telegram</span>
                                 </label>
                                 <div>
-                                    <label class="text-[11px] font-mono-hud text-amber-300/75 block mb-1">DAILY DISPATCH TIME (LOCAL)</label>
-                                    <input name="briefing_time" type="time" value="{{ $briefingTime }}" class="w-full px-3 py-2 hud-input text-sm font-mono-hud">
+                                    <label class="text-[11px] font-semibold text-[#6e6e73] block mb-1">Daily Dispatch Time (Local)</label>
+                                    <input name="briefing_time" type="time" value="{{ $briefingTime }}" class="w-full px-3 py-2 native-input text-sm font-mono">
                                 </div>
                             </div>
                         </div>
 
-                        <button type="submit" class="px-6 py-2.5 hud-btn-primary font-hud text-xs tracking-[0.2em] uppercase">
-                            COMMIT SYSTEM CONFIG
+                        <button type="submit" class="px-6 py-2.5 settings-btn-primary text-xs tracking-wide uppercase shadow-sm">
+                            Save System Settings
                         </button>
                     </form>
 
                     <!-- Mobile Phone App (PWA & Android APK Guide) -->
-                    <div class="hud-card p-5 space-y-3 border-[#f5d061]/45">
+                    <div class="settings-card p-5 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">📱 Mobile Phone App (Android &amp; iPhone)</div>
-                            <button type="button" onclick="installQubitApp()" class="text-xs font-hud tracking-wider px-4 py-1.5 hud-btn-primary uppercase">
-                                📲 INSTALL ON THIS DEVICE
+                            <div class="text-sm font-bold text-[#1d1d1f]">📱 Mobile Phone App (Android &amp; iPhone)</div>
+                            <button type="button" onclick="installQubitApp()" class="text-xs px-4 py-1.5 settings-btn-primary">
+                                📲 Install on This Device
                             </button>
                         </div>
-                        <p class="text-xs text-amber-100/75 leading-relaxed">
+                        <p class="text-xs text-[#5f6368] leading-relaxed">
                             Q.U.B.I.T. এখন একটি সম্পূর্ণ <strong>Installable Mobile App (PWA)</strong> — ফোনে Chrome (Android) বা Safari (iPhone) দিয়ে আপনার লাইভ HTTPS লিংকে ঢুকে <strong>INSTALL APP</strong> বা <strong>Add to Home Screen</strong> চাপলেই ফোনের হোম স্ক্রিনে ফুল-স্ক্রিন অ্যাপ হিসেবে ইনস্টল হয়ে যাবে।
                         </p>
-                        <div class="text-xs font-mono-hud text-amber-200/80 space-y-1">
-                            <div>App URL: <code class="px-1.5 py-0.5 bg-[#090704] border border-[#d4af37]/30 text-[#ffe28a] select-all">{{ url('/') }}</code></div>
-                            <div class="text-[11px] text-amber-200/60">APK ফাইল চাইলে লাইভ HTTPS ডোমেইনে হোস্ট করার পর <code>pwabuilder.com</code>-এ এই URL দিয়ে ১ মিনিটেই Android <code>.apk</code> ডাউনলোড করতে পারবেন।</div>
+                        <div class="text-xs text-[#5f6368] space-y-1">
+                            <div>App URL: <code class="px-1.5 py-0.5 rounded bg-[#f8f9fa] border border-[#e5e5ea] text-[#0071e3] font-mono select-all">{{ url('/') }}</code></div>
+                            <div class="text-[11px] text-[#6e6e73]">APK ফাইল চাইলে লাইভ HTTPS ডোমেইনে হোস্ট করার পর <code>pwabuilder.com</code>-এ এই URL দিয়ে ১ মিনিটেই Android <code>.apk</code> ডাউনলোড করতে পারবেন।</div>
                         </div>
                     </div>
 
                     <!-- 24/7 Cron Heartbeat -->
-                    <div class="hud-card p-5 space-y-2 border-emerald-400/35">
-                        <div class="font-hud text-xs tracking-[0.18em] text-emerald-300 uppercase">☁ 24/7 Cloud Heartbeat URL</div>
-                        <p class="text-xs text-amber-100/70">Ping this endpoint every minute (or via cPanel Cron) to keep Q.U.B.I.T. executing tasks while your PC is offline:</p>
-                        <code class="block p-2.5 bg-[#090704] border border-emerald-500/30 text-emerald-300 text-xs font-mono-hud select-all break-all">{{ $cronUrl }}</code>
+                    <div class="settings-card p-5 space-y-2 border-emerald-200 bg-emerald-50/40">
+                        <div class="text-sm font-bold text-emerald-800">☁ 24/7 Cloud Heartbeat URL</div>
+                        <p class="text-xs text-emerald-900/75">Ping this endpoint every minute (or via cPanel Cron) to keep Q.U.B.I.T. executing tasks while your PC is offline:</p>
+                        <code class="block p-2.5 rounded-lg bg-white border border-emerald-200 text-emerald-700 text-xs font-mono select-all break-all">{{ $cronUrl }}</code>
                     </div>
 
                     <!-- Security Credentials -->
-                    <form id="account-form" class="hud-card p-5 space-y-3">
-                        <div class="font-hud text-xs tracking-[0.18em] text-[#ffe28a] uppercase">🔐 Operator Security Override</div>
+                    <form id="account-form" class="settings-card p-5 space-y-3">
+                        <div class="text-sm font-bold text-[#1d1d1f]">🔐 Account Credentials</div>
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <input name="name" value="{{ auth()->user()->name }}" required placeholder="Operator Name" class="px-3 py-2 hud-input text-sm">
-                            <input name="email" type="email" value="{{ auth()->user()->email }}" required placeholder="Operator Email" class="px-3 py-2 hud-input text-sm font-mono-hud">
-                            <input name="password" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="New Passcode (optional)" class="px-3 py-2 hud-input text-sm font-mono-hud">
+                            <input name="name" value="{{ auth()->user()->name }}" required placeholder="Operator Name" class="px-3 py-2 native-input text-sm">
+                            <input name="email" type="email" value="{{ auth()->user()->email }}" required placeholder="Operator Email" class="px-3 py-2 native-input text-sm font-mono">
+                            <input name="password" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="New Passcode (optional)" class="px-3 py-2 native-input text-sm font-mono">
                         </div>
-                        <button type="submit" class="px-4 py-2 hud-btn font-hud text-xs tracking-wider uppercase">
-                            UPDATE CREDENTIALS
+                        <button type="submit" class="px-4 py-2 rounded-lg border border-[#dadce0] bg-white hover:bg-[#f2f4f7] text-[#1d1d1f] text-xs font-semibold">
+                            Update Credentials
                         </button>
                     </form>
                 </div>
@@ -2065,9 +2288,9 @@
             devTaskFilter = filter;
             document.querySelectorAll('.dt-filter-btn').forEach(btn => {
                 const active = btn.dataset.dtFilter === filter;
-                btn.className = 'dt-filter-btn px-3 py-1 border ' + (active
-                    ? 'border-[#f5d061] bg-[#d4af37]/25 text-[#ffe594]'
-                    : 'border-[#d4af37]/30 bg-[#090704] text-amber-200/80');
+                btn.className = 'dt-filter-btn px-3 py-1 rounded-full border transition ' + (active
+                    ? 'border-[#0052cc] bg-[#deebff] text-[#0052cc] font-semibold'
+                    : 'border-[#dfe1e6] bg-white text-[#42526e] hover:bg-[#f4f5f7]');
             });
             renderDevTasks();
         }
@@ -2089,7 +2312,7 @@
             });
 
             if (!filtered.length) {
-                el.innerHTML = `<div class="p-8 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// NO TASKS IN THIS VIEW — CLICK "SYNC ACTIVE TASKS" ABOVE</div>`;
+                el.innerHTML = `<div class="p-10 text-center text-xs text-[#5e6c84] bg-white rounded-xl border border-dashed border-[#dfe1e6]">No tasks in this view — click <strong>↻ Sync Active Tasks</strong> above.</div>`;
                 return;
             }
 
@@ -2102,43 +2325,43 @@
             ];
 
             el.innerHTML = filtered.map(t => `
-                <div class="hud-card p-4 space-y-3">
+                <div class="jira-card p-4 space-y-3">
                     <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div class="space-y-1 min-w-0">
+                        <div class="space-y-1.5 min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-mono-hud text-xs px-2 py-0.5 bg-[#d4af37]/20 border border-[#f5d061]/50 text-[#ffe594]">#${esc(t.external_id)}</span>
-                                <a href="${esc(t.portal_url || '#')}" target="_blank" class="font-semibold text-base text-amber-50 hover:text-[#ffe594] underline-offset-2 hover:underline">${esc(t.title)}</a>
-                                ${t.task_type ? `<span class="font-mono-hud text-[10px] px-2 py-0.5 bg-[#090704] border border-[#d4af37]/25 text-amber-200/80">${esc(t.task_type)}</span>` : ''}
-                                ${t.priority ? `<span class="font-mono-hud text-[10px] px-2 py-0.5 border border-amber-400/40 text-amber-300">${esc(t.priority)}</span>` : ''}
+                                <span class="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-[#deebff] text-[#0052cc]">DEV-${esc(t.external_id)}</span>
+                                <a href="${esc(t.portal_url || '#')}" target="_blank" class="font-semibold text-[15px] text-[#172b4d] hover:text-[#0052cc] hover:underline">${esc(t.title)}</a>
+                                ${t.task_type ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-[#f4f5f7] text-[#42526e] border border-[#dfe1e6]">${esc(t.task_type)}</span>` : ''}
+                                ${t.priority ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">${esc(t.priority)}</span>` : ''}
                             </div>
-                            <div class="text-xs font-mono-hud text-amber-200/75 flex flex-wrap gap-3">
-                                ${t.client_name ? `<span>🏢 ${esc(t.client_name)}</span>` : ''}
-                                ${t.client_url ? `<a href="${esc(t.client_url)}" target="_blank" class="text-[#ffe28a] underline">${esc(t.client_url)} ↗</a>` : ''}
-                                ${t.deadline_text ? `<span class="text-rose-300">⏱ ${esc(t.deadline_text)} ${t.deadline_relative ? '(' + esc(t.deadline_relative) + ')' : ''}</span>` : ''}
+                            <div class="text-xs text-[#5e6c84] flex flex-wrap gap-3">
+                                ${t.client_name ? `<span class="font-medium text-[#172b4d]">🏢 ${esc(t.client_name)}</span>` : ''}
+                                ${t.client_url ? `<a href="${esc(t.client_url)}" target="_blank" class="text-[#0052cc] hover:underline">${esc(t.client_url)} ↗</a>` : ''}
+                                ${t.deadline_text ? `<span class="text-rose-600 font-medium">⏱ ${esc(t.deadline_text)} ${t.deadline_relative ? '(' + esc(t.deadline_relative) + ')' : ''}</span>` : ''}
                             </div>
                         </div>
 
                         <!-- Live Status Selector + Actions -->
                         <div class="flex flex-wrap items-center gap-2 shrink-0">
-                            <select onchange="changeDevTaskStatus(${t.external_id}, this.value)" class="px-2.5 py-1.5 hud-input text-xs font-mono-hud text-[#ffe28a]">
+                            <select onchange="changeDevTaskStatus(${t.external_id}, this.value)" class="px-2.5 py-1.5 native-input text-xs font-semibold text-[#172b4d] bg-[#f4f5f7]">
                                 ${statusOpts.map(([val, lbl]) => `<option value="${val}" ${t.status === val ? 'selected' : ''}>${lbl}</option>`).join('')}
                             </select>
-                            <button onclick="inspectDevTask(${t.external_id})" class="text-xs font-mono-hud px-2.5 py-1.5 hud-btn">🔍 DETAILS</button>
-                            <button onclick="analyzeDevTask(${t.external_id})" class="text-xs font-hud px-3 py-1.5 hud-btn-primary">✨ AI FIX PLAN</button>
+                            <button onclick="inspectDevTask(${t.external_id})" class="text-xs px-2.5 py-1.5 rounded-md border border-[#dfe1e6] bg-white hover:bg-[#f4f5f7] text-[#42526e] font-medium">🔍 Details</button>
+                            <button onclick="analyzeDevTask(${t.external_id})" class="text-xs px-3 py-1.5 jira-btn-primary">✨ AI Fix Plan</button>
                         </div>
                     </div>
 
                     ${t.description ? `
-                        <div class="text-xs text-amber-50/90 bg-[#090704]/90 border border-[#d4af37]/25 p-3 whitespace-pre-wrap"><div class="text-[10px] font-mono-hud text-[#f5d061] mb-1">// PROBLEM & TASK SCOPE</div>${esc(t.description)}</div>
+                        <div class="text-xs text-[#172b4d] bg-[#f4f5f7] border border-[#dfe1e6] rounded-lg p-3 whitespace-pre-wrap"><div class="text-[10px] font-bold text-[#5e6c84] uppercase tracking-wider mb-1">Description &amp; Problem Scope</div>${esc(t.description)}</div>
                     ` : ''}
 
                     ${t.ai_solution_plan ? `
-                        <div class="text-xs text-amber-100 bg-[#d4af37]/10 border-l-2 border-[#f5d061] p-3 whitespace-pre-wrap"><div class="text-[10px] font-mono-hud text-[#ffe594] mb-1">// Q.U.B.I.T. EXECUTION PLAN</div>${esc(t.ai_solution_plan)}</div>
+                        <div class="text-xs text-[#172b4d] bg-[#e9f2ff] border-l-4 border-[#0052cc] rounded-r-lg p-3 whitespace-pre-wrap"><div class="text-[10px] font-bold text-[#0052cc] uppercase tracking-wider mb-1">✨ Q.U.B.I.T. AI Execution Plan</div>${esc(t.ai_solution_plan)}</div>
                     ` : ''}
 
                     <div class="flex gap-2 pt-1">
-                        <input id="dt-comment-${t.external_id}" type="text" placeholder="Post progress comment to #${esc(t.external_id)} on devtask.fastit.com.bd..." class="flex-1 px-3 py-1.5 hud-input text-xs">
-                        <button onclick="postDevTaskComment(${t.external_id})" class="text-xs font-mono-hud px-3 py-1.5 hud-btn">💬 POST</button>
+                        <input id="dt-comment-${t.external_id}" type="text" placeholder="Add a comment on #${esc(t.external_id)}..." class="flex-1 px-3 py-1.5 native-input text-xs">
+                        <button onclick="postDevTaskComment(${t.external_id})" class="text-xs px-3.5 py-1.5 rounded-md border border-[#dfe1e6] bg-[#f4f5f7] hover:bg-[#ebecf0] text-[#172b4d] font-semibold">💬 Post</button>
                     </div>
                 </div>
             `).join('');
@@ -2217,40 +2440,43 @@
         function renderTasks() {
             const el = document.getElementById('tasks-list');
             if (!state.tasks.length) {
-                el.innerHTML = `<div class="p-8 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// NO ACTIVE TASK PROTOCOLS QUEUED</div>`;
+                el.innerHTML = `<div class="p-10 text-center text-xs text-[#666666] bg-white rounded-xl border border-dashed border-[#e5e5e5]">All caught up! Add a task or reminder above.</div>`;
                 return;
             }
             const colors = {
-                awaiting_approval: 'bg-[#f5d061]/20 text-[#ffe594] border-[#f5d061]/60',
-                scheduled: 'bg-[#d4af37]/15 text-[#f5d061] border-[#d4af37]/50',
-                pending: 'bg-amber-500/15 text-amber-200 border-amber-400/45',
-                completed: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/50',
-                failed: 'bg-rose-500/15 text-rose-300 border-rose-500/50',
-                cancelled: 'bg-stone-900 text-stone-400 border-stone-700',
+                awaiting_approval: 'bg-amber-50 text-amber-700 border-amber-300',
+                scheduled: 'bg-blue-50 text-blue-700 border-blue-200',
+                pending: 'bg-orange-50 text-orange-700 border-orange-200',
+                completed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                failed: 'bg-rose-50 text-rose-700 border-rose-200',
+                cancelled: 'bg-gray-100 text-gray-500 border-gray-200',
             };
             el.innerHTML = state.tasks.map(t => `
-                <div class="hud-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <div class="space-y-1 min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="font-semibold text-base text-amber-50">${esc(t.title)}</span>
-                            <span class="font-mono-hud text-[10px] uppercase px-2 py-0.5 border ${colors[t.status] || 'border-[#d4af37]/30 text-[#f5d061]'}">${esc(t.status)}</span>
-                            <span class="font-mono-hud text-[10px] uppercase px-2 py-0.5 bg-[#090704] border border-[#d4af37]/25 text-amber-300/80">${esc(t.type)}</span>
-                        </div>
-                        ${t.description ? `<p class="text-xs text-amber-100/75 whitespace-pre-wrap">${esc(t.description)}</p>` : ''}
-                        <div class="text-[11px] font-mono-hud text-amber-300/70 flex flex-wrap gap-3">
-                            ${t.scheduled_at ? `<span>⏱ T-MINUS: ${new Date(t.scheduled_at).toLocaleString()}</span>` : ''}
-                            ${t.result_log ? `<span class="text-emerald-300">▸ LOG: ${esc(t.result_log)}</span>` : ''}
+                <div class="bg-white rounded-xl border border-[#e5e5e5] hover:border-[#d4d4d4] shadow-2xs p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 transition">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <span class="mt-0.5 w-5 h-5 rounded-full border-2 inline-flex items-center justify-center text-[10px] shrink-0 ${t.status === 'completed' ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-[#dc4c3e] text-[#dc4c3e]'}">${t.status === 'completed' ? '✓' : ''}</span>
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-semibold text-sm text-[#202020] ${t.status === 'completed' ? 'line-through text-gray-400' : ''}">${esc(t.title)}</span>
+                                <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full border ${colors[t.status] || 'border-gray-200 text-gray-600'}">${esc(t.status)}</span>
+                                <span class="text-[10px] font-medium uppercase px-2 py-0.5 rounded bg-[#f5f5f5] text-[#666666]">${esc(t.type)}</span>
+                            </div>
+                            ${t.description ? `<p class="text-xs text-[#555555] whitespace-pre-wrap">${esc(t.description)}</p>` : ''}
+                            <div class="text-[11px] text-[#777777] flex flex-wrap gap-3">
+                                ${t.scheduled_at ? `<span class="text-[#dc4c3e] font-medium">📅 ${new Date(t.scheduled_at).toLocaleString()}</span>` : ''}
+                                ${t.result_log ? `<span class="text-emerald-700 font-medium">✓ ${esc(t.result_log)}</span>` : ''}
+                            </div>
                         </div>
                     </div>
                     <div class="flex flex-wrap gap-2 shrink-0">
                         ${t.status === 'awaiting_approval' ? `
-                            <button onclick="approveTask(${t.id})" class="text-xs font-hud px-3 py-1.5 bg-emerald-500/25 border border-emerald-400 text-emerald-200 hover:bg-emerald-500/40">✓ AUTHORIZE</button>
-                            <button onclick="rejectTask(${t.id})" class="text-xs font-mono-hud px-3 py-1.5 bg-rose-500/15 border border-rose-500/40 text-rose-300">ABORT</button>
+                            <button onclick="approveTask(${t.id})" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white">✓ Approve</button>
+                            <button onclick="rejectTask(${t.id})" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100">Decline</button>
                         ` : ''}
                         ${['pending','scheduled','failed'].includes(t.status) ? `
-                            <button onclick="runTaskNow(${t.id})" class="text-xs font-mono-hud px-3 py-1.5 hud-btn">▶ EXECUTE</button>
+                            <button onclick="runTaskNow(${t.id})" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-[#dadce0] bg-white hover:bg-[#f5f5f5] text-[#202020]">▶ Run</button>
                         ` : ''}
-                        <button onclick="deleteTask(${t.id})" class="text-xs px-2.5 py-1.5 border border-[#d4af37]/25 bg-[#090704] text-amber-300/70 hover:text-rose-400">✕</button>
+                        <button onclick="deleteTask(${t.id})" class="text-xs px-2.5 py-1.5 rounded-lg border border-transparent hover:bg-rose-50 text-gray-400 hover:text-rose-600">✕</button>
                     </div>
                 </div>
             `).join('');
@@ -2258,66 +2484,93 @@
 
         function renderEmails() {
             const el = document.getElementById('emails-list');
-            if (!state.emails.length) {
-                el.innerHTML = `<div class="p-8 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// COMMS BUFFER EMPTY — CLICK "SYNC GMAIL" OR "+ SIMULATE EMAIL"</div>`;
+            const cntEl = document.getElementById('gmail-inbox-count');
+            const q = (document.getElementById('gmail-search-input')?.value || '').trim().toLowerCase();
+            const all = state.emails || [];
+            if (cntEl) cntEl.textContent = all.length;
+
+            const filtered = all.filter(e => {
+                if (!q) return true;
+                return (e.subject || '').toLowerCase().includes(q)
+                    || (e.from_name || '').toLowerCase().includes(q)
+                    || (e.from_email || '').toLowerCase().includes(q)
+                    || (e.body || e.snippet || '').toLowerCase().includes(q);
+            });
+
+            if (!filtered.length) {
+                el.innerHTML = `<div class="p-12 text-center text-xs text-[#5f6368]">Your Primary inbox is empty — click <strong>↻ Sync Inbox</strong> or <strong>+ Test Email</strong> above.</div>`;
                 return;
             }
-            el.innerHTML = state.emails.map(e => `
-                <div class="hud-card p-4 space-y-3">
-                    <div class="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                            <div class="font-semibold text-base text-amber-50">${esc(e.subject)}</div>
-                            <div class="text-xs font-mono-hud text-amber-300/75">FROM: ${esc(e.from_name || '')} &lt;${esc(e.from_email)}&gt; • <span class="text-[#ffe28a] uppercase">${esc(e.status)}</span></div>
+            const avatarColors = ['#1a73e8', '#ea4335', '#34a853', '#fbbc04', '#9334e6', '#00897b'];
+            el.innerHTML = filtered.map((e, idx) => {
+                const senderLabel = (e.from_name || e.from_email || 'G').trim();
+                const initial = senderLabel.charAt(0).toUpperCase();
+                const bg = avatarColors[idx % avatarColors.length];
+                const isReplied = e.status === 'replied';
+                return `
+                <div class="gmail-row p-4 space-y-3">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="flex items-start gap-3 min-w-0 flex-1">
+                            <div class="w-9 h-9 rounded-full text-white font-semibold text-sm flex items-center justify-center shrink-0 shadow-xs" style="background:${bg};">${esc(initial)}</div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-semibold text-[15px] text-[#202124]">${esc(e.subject)}</span>
+                                    <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full ${isReplied ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-[#e8f0fe] text-[#1967d2]'}">${esc(e.status)}</span>
+                                </div>
+                                <div class="text-xs text-[#5f6368] mt-0.5"><strong class="text-[#202124]">${esc(e.from_name || 'Sender')}</strong> &lt;${esc(e.from_email)}&gt;</div>
+                            </div>
                         </div>
-                        <button onclick="analyzeEmail(${e.id})" class="text-xs font-hud tracking-wider px-3.5 py-1.5 hud-btn-primary uppercase">✨ AI ANALYZE & DRAFT</button>
+                        <button onclick="analyzeEmail(${e.id})" class="text-xs px-3.5 py-1.5 gmail-btn-ghost flex items-center gap-1 shrink-0">✨ AI Summary &amp; Draft</button>
                     </div>
-                    <p class="text-xs text-amber-50/80 bg-[#090704]/90 border border-[#d4af37]/20 p-3 whitespace-pre-wrap">${esc(e.body || e.snippet)}</p>
-                    ${e.ai_summary ? `<div class="text-xs p-2.5 bg-[#d4af37]/10 border-l-2 border-[#f5d061] text-amber-100"><strong class="font-mono-hud text-[#ffe28a]">Q.U.B.I.T. BRIEF:</strong> ${esc(e.ai_summary)}</div>` : ''}
-                    ${e.status !== 'replied' ? `
-                        <div class="space-y-2">
-                            <textarea id="reply-box-${e.id}" rows="3" placeholder="Synthesized reply payload..." class="w-full px-3 py-2 hud-input text-xs">${esc(e.ai_draft_reply || '')}</textarea>
-                            <button onclick="sendEmailReply(${e.id})" class="text-xs font-hud tracking-wider px-4 py-1.5 bg-emerald-500/25 border border-emerald-400 text-emerald-200 hover:bg-emerald-500/40 uppercase">📨 AUTHORIZE & TRANSMIT</button>
+                    <p class="text-[13px] text-[#3c4043] bg-[#f8f9fa] border border-[#eceff1] rounded-xl p-3.5 whitespace-pre-wrap leading-relaxed">${esc(e.body || e.snippet)}</p>
+                    ${e.ai_summary ? `<div class="text-xs p-3 rounded-xl bg-[#e8f0fe] border border-[#d2e3fc] text-[#174ea6]"><strong class="font-semibold">✨ Q.U.B.I.T. Summary:</strong> ${esc(e.ai_summary)}</div>` : ''}
+                    ${!isReplied ? `
+                        <div class="space-y-2 pt-1">
+                            <textarea id="reply-box-${e.id}" rows="3" placeholder="Write a reply or click ✨ AI Summary & Draft..." class="w-full px-3.5 py-2.5 native-input text-xs">${esc(e.ai_draft_reply || '')}</textarea>
+                            <div class="flex items-center gap-2">
+                                <button onclick="sendEmailReply(${e.id})" class="text-xs px-5 py-2 gmail-btn-primary inline-flex items-center gap-1.5">📨 Send Reply</button>
+                            </div>
                         </div>
-                    ` : `<div class="text-xs font-mono-hud text-emerald-400">✓ TRANSMISSION COMPLETE</div>`}
+                    ` : `<div class="text-xs font-medium text-emerald-700 inline-flex items-center gap-1">✓ Replied via Gmail</div>`}
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
 
         function renderYoutube() {
             const el = document.getElementById('youtube-list');
             if (!state.youtube_uploads.length) {
-                el.innerHTML = `<div class="p-8 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// NO YOUTUBE PAYLOADS QUEUED</div>`;
+                el.innerHTML = `<div class="p-10 text-center text-xs text-[#606060] bg-white rounded-xl border border-dashed border-[#e5e5e5]">No videos queued yet. Use the Studio form on the left to queue your next upload!</div>`;
                 return;
             }
             el.innerHTML = state.youtube_uploads.map(u => {
                 const plats = Array.isArray(u.platforms) && u.platforms.length ? u.platforms : ['youtube'];
                 const needsLaunch = (plats.includes('youtube') && u.status !== 'uploaded') || (plats.includes('facebook') && u.facebook_status !== 'uploaded');
                 return `
-                <div class="hud-card p-4 space-y-2">
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <div class="font-semibold text-base text-amber-50">${esc(u.title)}</div>
-                            <div class="text-xs font-mono-hud text-amber-300/75 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                <span>PLATFORMS: ${esc(plats.join(' + ').toUpperCase())}</span>
-                                <span>• YT: <span class="uppercase font-semibold ${u.status === 'uploaded' ? 'text-emerald-400' : u.status === 'failed' ? 'text-rose-400' : 'text-[#ffe28a]'}">${esc(u.status || 'draft')}</span></span>
-                                ${plats.includes('facebook') ? `<span>• FB: <span class="uppercase font-semibold ${u.facebook_status === 'uploaded' ? 'text-emerald-400' : u.facebook_status === 'failed' ? 'text-rose-400' : 'text-[#ffe28a]'}">${esc(u.facebook_status || 'draft')}</span></span>` : ''}
-                                ${u.thumbnail_path ? `<span class="text-cyan-300">• 🖼 THUMB</span>` : ''}
+                <div class="yt-light-card p-4 space-y-2.5 shadow-2xs">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="font-semibold text-sm text-[#0f0f0f]">${esc(u.title)}</div>
+                            <div class="text-xs text-[#606060] flex flex-wrap items-center gap-2 mt-1">
+                                ${plats.includes('youtube') ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-50 text-[#cc0000] border border-red-200">▶ YT: ${esc((u.status || 'draft').toUpperCase())}</span>` : ''}
+                                ${plats.includes('facebook') ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-[#1877f2] border border-blue-200">f FB: ${esc((u.facebook_status || 'draft').toUpperCase())}</span>` : ''}
+                                ${u.thumbnail_path ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-700">🖼 Custom Thumb</span>` : ''}
                             </div>
                         </div>
-                        <div class="flex gap-2">
-                            ${needsLaunch ? `<button onclick="publishYoutube(${u.id})" class="text-xs font-hud px-3 py-1.5 bg-rose-600/30 border border-rose-400 text-rose-200 hover:bg-rose-600/50">⬆ LAUNCH</button>` : ''}
-                            <button onclick="deleteYoutube(${u.id})" class="text-xs px-2 py-1.5 border border-[#d4af37]/25 bg-[#090704] text-amber-300/70">✕</button>
+                        <div class="flex gap-2 shrink-0">
+                            ${needsLaunch ? `<button onclick="publishYoutube(${u.id})" class="text-xs px-3.5 py-1.5 yt-btn-red">⬆ Publish</button>` : ''}
+                            <button onclick="deleteYoutube(${u.id})" class="text-xs px-2.5 py-1.5 rounded-lg border border-[#e5e5e5] bg-white hover:bg-rose-50 text-gray-500 hover:text-rose-600">✕</button>
                         </div>
                     </div>
-                    ${u.description ? `<p class="text-xs text-amber-100/70 line-clamp-2">${esc(u.description)}</p>` : ''}
-                    ${u.tags && u.tags.length ? `<div class="flex flex-wrap gap-1">${u.tags.map(tag => `<span class="text-[10px] font-mono-hud px-2 py-0.5 bg-[#d4af37]/10 border border-[#d4af37]/30 text-[#ffe28a]">#${esc(tag)}</span>`).join('')}</div>` : ''}
-                    ${u.scheduled_at ? `<div class="text-[11px] font-mono-hud text-[#f5d061]">⏱ LAUNCH AT: ${new Date(u.scheduled_at).toLocaleString()}</div>` : ''}
+                    ${u.description ? `<p class="text-xs text-[#606060] line-clamp-2">${esc(u.description)}</p>` : ''}
+                    ${u.tags && u.tags.length ? `<div class="flex flex-wrap gap-1">${u.tags.map(tag => `<span class="text-[11px] px-2 py-0.5 rounded-full bg-[#f2f2f2] text-[#065fd4]">#${esc(tag)}</span>`).join('')}</div>` : ''}
+                    ${u.scheduled_at ? `<div class="text-[11px] text-[#606060] font-medium">⏱ Scheduled: ${new Date(u.scheduled_at).toLocaleString()}</div>` : ''}
                     <div class="flex flex-wrap gap-3">
-                        ${u.youtube_video_id ? `<a href="https://youtu.be/${esc(u.youtube_video_id)}" target="_blank" class="inline-block text-xs font-mono-hud text-emerald-400 underline">▶ YOUTUBE LIVE ↗</a>` : ''}
-                        ${u.facebook_video_id ? `<a href="https://www.facebook.com/watch/?v=${esc(u.facebook_video_id)}" target="_blank" class="inline-block text-xs font-mono-hud text-sky-400 underline">📘 FACEBOOK LIVE ↗</a>` : ''}
+                        ${u.youtube_video_id ? `<a href="https://youtu.be/${esc(u.youtube_video_id)}" target="_blank" class="inline-block text-xs font-semibold text-[#cc0000] hover:underline">▶ Watch on YouTube ↗</a>` : ''}
+                        ${u.facebook_video_id ? `<a href="https://www.facebook.com/watch/?v=${esc(u.facebook_video_id)}" target="_blank" class="inline-block text-xs font-semibold text-[#1877f2] hover:underline">📘 Watch on Facebook ↗</a>` : ''}
                     </div>
-                    ${u.error_message ? `<div class="text-xs font-mono-hud text-rose-400">[YT ERROR] ${esc(u.error_message)}</div>` : ''}
-                    ${u.facebook_error_message ? `<div class="text-xs font-mono-hud text-rose-400">[FB ERROR] ${esc(u.facebook_error_message)}</div>` : ''}
+                    ${u.error_message ? `<div class="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded px-2.5 py-1.5">[YouTube Error] ${esc(u.error_message)}</div>` : ''}
+                    ${u.facebook_error_message ? `<div class="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded px-2.5 py-1.5">[Facebook Error] ${esc(u.facebook_error_message)}</div>` : ''}
                 </div>
             `;
             }).join('');
@@ -2326,16 +2579,19 @@
         function renderNotifications() {
             const el = document.getElementById('notifications-list');
             if (!state.notifications.length) {
-                el.innerHTML = `<div class="p-8 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// NO SYSTEM ALERTS RECORDED</div>`;
+                el.innerHTML = `<div class="p-10 text-center text-xs text-[#6e6e73] bg-white rounded-xl border border-dashed border-[#d2d2d7]">No notifications yet.</div>`;
                 return;
             }
             el.innerHTML = state.notifications.map(n => `
-                <div class="hud-card p-4 ${n.is_read ? 'opacity-75' : 'border-[#f5d061]/65'}">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="font-semibold text-sm text-[#ffe28a]">${esc(n.title)}</div>
-                        <span class="text-[10px] font-mono-hud text-amber-300/65">${new Date(n.created_at).toLocaleString()}</span>
+                <div class="settings-card p-4 flex items-start gap-3 ${n.is_read ? 'opacity-75' : 'border-blue-200 bg-blue-50/30'}">
+                    <span class="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 ${n.is_read ? 'bg-gray-300' : 'bg-[#0071e3]'}"></span>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="font-semibold text-sm text-[#1d1d1f]">${esc(n.title)}</div>
+                            <span class="text-[11px] text-[#6e6e73] shrink-0">${new Date(n.created_at).toLocaleString()}</span>
+                        </div>
+                        <p class="text-xs text-[#424245] mt-1 whitespace-pre-wrap">${esc(n.message)}</p>
                     </div>
-                    <p class="text-xs text-amber-50/80 mt-1 whitespace-pre-wrap">${esc(n.message)}</p>
                 </div>
             `).join('');
         }
@@ -3453,37 +3709,75 @@
             loadState();
         }
 
-        // Calendar & Daily Briefing Actions
+        // Calendar & Daily Briefing Actions (Authentic Google Calendar Mini-Grid + Event Cards)
+        function renderGcalMiniMonth(events = []) {
+            const grid = document.getElementById('gcal-mini-grid');
+            if (!grid) return;
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth();
+            const today = now.getDate();
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            const eventDays = new Set();
+            events.forEach(ev => {
+                const raw = ev.start || ev.start_time;
+                if (!raw) return;
+                const d = new Date(raw);
+                if (!isNaN(d) && d.getFullYear() === year && d.getMonth() === month) {
+                    eventDays.add(d.getDate());
+                }
+            });
+
+            let cells = '';
+            for (let i = 0; i < firstDay; i++) {
+                cells += `<div></div>`;
+            }
+            for (let day = 1; day <= daysInMonth; day++) {
+                const isToday = day === today;
+                const hasEv = eventDays.has(day);
+                cells += `<div class="flex justify-center py-0.5"><span class="gcal-day-cell ${isToday ? 'gcal-day-today' : 'hover:bg-[#f1f3f4]'}">${day}${hasEv && !isToday ? '<span class="w-1 h-1 rounded-full bg-[#1a73e8] absolute bottom-0.5"></span>' : ''}</span></div>`;
+            }
+            grid.innerHTML = cells;
+        }
+        renderGcalMiniMonth([]);
+
         async function loadCalendarEvents() {
             const list = document.getElementById('calendar-events-list');
             if (!list) return;
-            list.innerHTML = `<div class="p-6 text-center text-xs font-mono-hud text-amber-300/75">⏳ Syncing primary Google Calendar...</div>`;
+            list.innerHTML = `<div class="p-6 text-center text-xs text-[#5f6368] bg-white rounded-xl border border-[#dadce0]">⏳ Syncing Google Calendar...</div>`;
             const res = await api('/api/calendar/events?days=14');
             window._calendarLoaded = true;
             if (!res.ok) {
-                list.innerHTML = `<div class="p-6 text-center text-xs font-mono-hud text-rose-300 border border-rose-500/40 bg-rose-950/30">${esc(res.error || 'Could not load calendar events')}</div>`;
+                list.innerHTML = `<div class="p-6 text-center text-xs text-rose-700 rounded-xl border border-rose-200 bg-rose-50">${esc(res.error || 'Could not load calendar events')}</div>`;
                 return;
             }
             const events = res.events || [];
+            renderGcalMiniMonth(events);
             if (!events.length) {
-                list.innerHTML = `<div class="p-8 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// NO UPCOMING EVENTS IN NEXT 14 DAYS</div>`;
+                list.innerHTML = `<div class="p-10 text-center text-xs text-[#5f6368] bg-white rounded-xl border border-dashed border-[#dadce0]">No upcoming events in the next 14 days. Create one above!</div>`;
                 return;
             }
-            list.innerHTML = events.map(ev => `
-                <div class="hud-card p-4 flex flex-wrap items-start justify-between gap-3">
-                    <div class="space-y-1 min-w-0">
-                        <div class="font-semibold text-base text-amber-50">${esc(ev.summary)}</div>
-                        <div class="text-xs font-mono-hud text-[#ffe28a]">📅 ${esc(ev.start_formatted || ev.start || '')}</div>
-                        ${ev.location ? `<div class="text-xs text-amber-200/75">📍 ${esc(ev.location)}</div>` : ''}
-                        ${ev.description ? `<p class="text-xs text-amber-100/70 whitespace-pre-wrap">${esc(ev.description)}</p>` : ''}
-                        <div class="flex flex-wrap gap-3 pt-1">
-                            ${ev.hangout_link ? `<a href="${esc(ev.hangout_link)}" target="_blank" class="text-xs font-mono-hud text-emerald-300 underline">JOIN MEET ↗</a>` : ''}
-                            ${ev.html_link ? `<a href="${esc(ev.html_link)}" target="_blank" class="text-xs font-mono-hud text-[#f5d061] underline">OPEN IN GOOGLE CALENDAR ↗</a>` : ''}
+            const eventAccentColors = ['#1a73e8', '#0b8043', '#8e24aa', '#e67c73', '#f4511e'];
+            list.innerHTML = events.map((ev, idx) => {
+                const barColor = eventAccentColors[idx % eventAccentColors.length];
+                return `
+                <div class="bg-white rounded-xl border border-[#dadce0] hover:shadow-sm p-4 flex flex-wrap items-start justify-between gap-3 transition" style="border-left: 4px solid ${barColor};">
+                    <div class="space-y-1.5 min-w-0">
+                        <div class="font-semibold text-[15px] text-[#202124]">${esc(ev.summary)}</div>
+                        <div class="text-xs font-medium text-[#1a73e8]">📅 ${esc(ev.start_formatted || ev.start || '')}</div>
+                        ${ev.location ? `<div class="text-xs text-[#5f6368]">📍 ${esc(ev.location)}</div>` : ''}
+                        ${ev.description ? `<p class="text-xs text-[#3c4043] whitespace-pre-wrap">${esc(ev.description)}</p>` : ''}
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            ${ev.hangout_link ? `<a href="${esc(ev.hangout_link)}" target="_blank" class="text-xs font-semibold px-3 py-1 rounded-full bg-[#e6f4ea] text-[#137333] hover:bg-[#ceead6]">🎥 Join Google Meet ↗</a>` : ''}
+                            ${ev.html_link ? `<a href="${esc(ev.html_link)}" target="_blank" class="text-xs font-medium px-3 py-1 rounded-full bg-[#e8f0fe] text-[#1967d2] hover:bg-[#d2e3fc]">Open in Google Calendar ↗</a>` : ''}
                         </div>
                     </div>
-                    <button onclick="deleteCalendarEvent('${esc(ev.id)}')" class="text-xs px-2.5 py-1.5 border border-[#d4af37]/25 bg-[#090704] text-amber-300/70 hover:text-rose-400">✕</button>
+                    <button onclick="deleteCalendarEvent('${esc(ev.id)}')" class="text-xs px-2.5 py-1.5 rounded-lg hover:bg-rose-50 text-gray-400 hover:text-rose-600">✕</button>
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
 
         document.getElementById('calendar-event-form').addEventListener('submit', async (e) => {
@@ -3545,7 +3839,7 @@
             }
         }
 
-        // Long-Term Memory Vault Actions
+        // Long-Term Memory Vault Actions (Notion / Apple Notes Light Cards)
         function renderMemories() {
             const el = document.getElementById('memories-list');
             if (!el || !state) return;
@@ -3557,23 +3851,23 @@
                     || (m.category || '').toLowerCase().includes(q);
             });
             if (!items.length) {
-                el.innerHTML = `<div class="p-8 text-center text-xs font-mono-hud text-amber-300/60 border border-dashed border-[#d4af37]/30">// NO MEMORIES SAVED YET — ADD ABOVE OR TELL Q.U.B.I.T. "MONE RAKHO..."</div>`;
+                el.innerHTML = `<div class="col-span-full p-10 text-center text-xs text-[#787774] bg-white rounded-xl border border-dashed border-[#e9e9e7]">No notes saved yet — add one above or tell Q.U.B.I.T. "Mone rakho..."</div>`;
                 return;
             }
             el.innerHTML = items.map(m => `
-                <div class="hud-card p-4 space-y-2 ${m.is_pinned ? 'border-[#f5d061]/70' : ''}">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex flex-wrap items-center gap-2">
-                            ${m.is_pinned ? `<span class="text-[10px] font-mono-hud px-2 py-0.5 bg-[#f5d061]/25 border border-[#f5d061] text-[#ffe594]">📌 PINNED</span>` : ''}
-                            <span class="font-semibold text-base text-amber-50">${esc(m.title)}</span>
-                            <span class="text-[10px] font-mono-hud uppercase px-2 py-0.5 bg-[#090704] border border-[#d4af37]/30 text-amber-300/80">${esc(m.category)}</span>
+                <div class="notion-card p-4 space-y-2 ${m.is_pinned ? 'notion-pinned' : ''}">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                            ${m.is_pinned ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">📌 Pinned</span>` : ''}
+                            <span class="font-semibold text-sm text-[#37352f]">${esc(m.title)}</span>
+                            <span class="text-[10px] font-medium uppercase px-2 py-0.5 rounded bg-[#f1f1ef] text-[#787774]">${esc(m.category)}</span>
                         </div>
-                        <div class="flex gap-2">
-                            <button onclick="toggleMemoryPin(${m.id})" class="text-xs font-mono-hud px-2.5 py-1 hud-btn">${m.is_pinned ? 'UNPIN' : '📌 PIN'}</button>
-                            <button onclick="deleteMemory(${m.id})" class="text-xs px-2.5 py-1 border border-[#d4af37]/25 bg-[#090704] text-amber-300/70 hover:text-rose-400">✕</button>
+                        <div class="flex gap-1.5 shrink-0">
+                            <button onclick="toggleMemoryPin(${m.id})" class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[#e9e9e7] bg-white hover:bg-[#f7f6f3] text-[#37352f]">${m.is_pinned ? 'Unpin' : '📌 Pin'}</button>
+                            <button onclick="deleteMemory(${m.id})" class="text-xs px-2 py-1 rounded-md hover:bg-rose-50 text-gray-400 hover:text-rose-600">✕</button>
                         </div>
                     </div>
-                    <p class="text-xs text-amber-100/85 whitespace-pre-wrap">${esc(m.content)}</p>
+                    <p class="text-xs text-[#55534e] whitespace-pre-wrap leading-relaxed">${esc(m.content)}</p>
                 </div>
             `).join('');
         }

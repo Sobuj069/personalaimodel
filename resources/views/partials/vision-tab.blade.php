@@ -1,82 +1,79 @@
-<!-- TAB: Q.U.B.I.T. LIVE CAMERA + VISUAL SCANNER + PERSONAL FACE ID -->
-<section id="tab-vision" class="tab-panel flex-1 flex-col min-h-0 overflow-hidden">
-    <div class="px-5 py-3 border-b border-[#d4af37]/20 flex flex-wrap items-center justify-between gap-2 bg-[#0e0b06]/75 shrink-0">
-        <div>
-            <h2 class="font-hud text-sm tracking-[0.18em] text-[#f5d061] uppercase">👁️ Q.U.B.I.T. Vision &amp; Personal Face ID</h2>
-            <p class="text-xs text-amber-100/60">Scan objects, products, landmarks, visiting cards (with live Google/Wikipedia info) + offline Personal Face ID for your consented contacts.</p>
+<!-- TAB: Q.U.B.I.T. VISION STUDIO (CLEAN APPLE CAMERA LIGHT UI) -->
+<section id="tab-vision" class="tab-panel native-app app-settings flex-1 flex-col min-h-0 overflow-hidden">
+    <div class="px-6 py-3 bg-white border-b border-[#e5e5ea] flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-[#1d1d1f] text-white inline-flex items-center justify-center text-sm shadow-sm">👁️</span>
+            <div>
+                <h2 class="text-base font-bold text-[#1d1d1f] leading-tight">Q.U.B.I.T. Vision &amp; Face ID</h2>
+                <p class="text-[11px] text-[#6e6e73]">Scan products, landmarks &amp; visiting cards with live Google/Wikipedia info + offline Personal Face ID.</p>
+            </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="vision-cam-btn" onclick="toggleJarvisCamera()" class="text-xs font-mono-hud px-3 py-1.5 hud-btn-primary">📷 START CAMERA</button>
-            <button type="button" id="vision-flip-btn" onclick="flipJarvisCamera()" class="hidden text-xs font-mono-hud px-3 py-1.5 hud-btn" title="Switch Front/Back Camera">🔄 FLIP CAM</button>
-            <button type="button" id="vision-faceid-btn" onclick="toggleJarvisFaceId()" class="text-xs font-mono-hud px-3 py-1.5 hud-btn">👤 FACE ID: OFF</button>
+            <button type="button" id="vision-cam-btn" onclick="toggleJarvisCamera()" class="text-xs px-3.5 py-1.5 settings-btn-primary">📷 Start Camera</button>
+            <button type="button" id="vision-flip-btn" onclick="flipJarvisCamera()" class="hidden text-xs px-3 py-1.5 rounded-lg border border-[#dadce0] bg-white hover:bg-[#f2f4f7] text-[#1d1d1f] font-medium" title="Switch Front/Back Camera">🔄 Flip Cam</button>
+            <button type="button" id="vision-faceid-btn" onclick="toggleJarvisFaceId()" class="text-xs px-3 py-1.5 rounded-lg border border-[#dadce0] bg-white hover:bg-[#f2f4f7] text-[#1d1d1f] font-medium">👤 Face ID: OFF</button>
         </div>
     </div>
 
-    <div class="flex-1 overflow-y-auto p-5 space-y-5">
+    <div class="flex-1 overflow-y-auto p-5 space-y-5 bg-[#f5f5f7]">
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
-            <!-- LEFT: LIVE JARVIS CAMERA VIEWPORT + VISUAL SCANNER -->
-            <div class="hud-card p-4 space-y-3">
+            <!-- LEFT: LIVE CAMERA VIEWPORT + VISUAL SCANNER -->
+            <div class="settings-card p-4 space-y-3">
                 <div class="flex items-center justify-between">
-                    <div class="font-hud text-xs tracking-[0.16em] text-[#f5d061] uppercase">◈ Live Optical Sensor</div>
-                    <span id="vision-sensor-status" class="text-[11px] font-mono-hud text-amber-200/70">STANDBY</span>
+                    <div class="text-xs font-bold text-[#1d1d1f] uppercase tracking-wider">Optical Camera Viewfinder</div>
+                    <span id="vision-sensor-status" class="text-[11px] font-mono text-[#6e6e73]">STANDBY</span>
                 </div>
 
                 <!-- Camera / Preview Viewport -->
-                <div class="relative w-full aspect-video bg-[#050402] border border-[#d4af37]/35 overflow-hidden flex items-center justify-center">
+                <div class="relative w-full aspect-video bg-[#111214] rounded-xl border border-[#d2d2d7] overflow-hidden flex items-center justify-center">
                     <video id="jarvis-cam-video" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
                     <img id="jarvis-preview-img" alt="Scan Preview" class="w-full h-full object-contain hidden">
                     <canvas id="jarvis-cam-overlay" class="pointer-events-none absolute inset-0 w-full h-full z-10"></canvas>
 
-                    <!-- JARVIS Corner HUD Reticles -->
-                    <div class="pointer-events-none absolute top-2 left-2 w-5 h-5 border-t-2 border-l-2 border-[#f5d061]/70 z-20"></div>
-                    <div class="pointer-events-none absolute top-2 right-2 w-5 h-5 border-t-2 border-r-2 border-[#f5d061]/70 z-20"></div>
-                    <div class="pointer-events-none absolute bottom-2 left-2 w-5 h-5 border-b-2 border-l-2 border-[#f5d061]/70 z-20"></div>
-                    <div class="pointer-events-none absolute bottom-2 right-2 w-5 h-5 border-b-2 border-r-2 border-[#f5d061]/70 z-20"></div>
-
                     <div id="jarvis-cam-placeholder" class="text-center px-6 py-8">
-                        <div class="text-3xl mb-2 opacity-80">👁️</div>
-                        <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061]">OPTICAL SENSOR STANDBY</div>
-                        <div class="text-xs text-amber-100/55 mt-1">Click <strong>START CAMERA</strong> for live Q.U.B.I.T. Vision HUD or upload any photo below.</div>
+                        <div class="text-3xl mb-2">📷</div>
+                        <div class="text-xs font-semibold text-white">Camera Ready</div>
+                        <div class="text-xs text-gray-400 mt-1">Click <strong>Start Camera</strong> or upload any photo below to scan.</div>
                     </div>
                 </div>
 
                 <!-- Scan Mode Selector -->
                 <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" onclick="setVisionScanMode('auto')" data-vmode="auto" class="vmode-btn active text-[11px] font-mono-hud px-2.5 py-1 border border-[#f5d061]/60 bg-[#d4af37]/20 text-[#ffe594]">✨ AUTO</button>
-                    <button type="button" onclick="setVisionScanMode('object')" data-vmode="object" class="vmode-btn text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/30 text-amber-200/75 hover:border-[#f5d061]">📦 OBJECT / PRODUCT</button>
-                    <button type="button" onclick="setVisionScanMode('landmark')" data-vmode="landmark" class="vmode-btn text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/30 text-amber-200/75 hover:border-[#f5d061]">🏛️ LANDMARK</button>
-                    <button type="button" onclick="setVisionScanMode('card')" data-vmode="card" class="vmode-btn text-[11px] font-mono-hud px-2.5 py-1 border border-[#d4af37]/30 text-amber-200/75 hover:border-[#f5d061]">🪪 VISITING CARD</button>
+                    <button type="button" onclick="setVisionScanMode('auto')" data-vmode="auto" class="vmode-btn active text-xs font-medium px-3 py-1 rounded-full border border-[#0071e3] bg-[#e8f0fe] text-[#0071e3]">✨ Auto</button>
+                    <button type="button" onclick="setVisionScanMode('object')" data-vmode="object" class="vmode-btn text-xs font-medium px-3 py-1 rounded-full border border-[#dadce0] bg-white text-[#5f6368] hover:bg-[#f2f4f7]">📦 Product</button>
+                    <button type="button" onclick="setVisionScanMode('landmark')" data-vmode="landmark" class="vmode-btn text-xs font-medium px-3 py-1 rounded-full border border-[#dadce0] bg-white text-[#5f6368] hover:bg-[#f2f4f7]">🏛️ Landmark</button>
+                    <button type="button" onclick="setVisionScanMode('card')" data-vmode="card" class="vmode-btn text-xs font-medium px-3 py-1 rounded-full border border-[#dadce0] bg-white text-[#5f6368] hover:bg-[#f2f4f7]">🪪 Visiting Card</button>
                 </div>
 
                 <!-- Optional Prompt + Action Buttons -->
                 <div class="flex flex-col sm:flex-row gap-2">
-                    <input id="vision-prompt-input" type="text" placeholder="Optional question (e.g., এটার দাম কত? / এটা কী জিনিস?)" class="flex-1 px-3 py-2 hud-input text-xs">
-                    <button type="button" id="vision-scan-cam-btn" onclick="scanLiveCameraFrame()" class="px-3.5 py-2 hud-btn-primary font-hud text-xs tracking-wider uppercase shrink-0">🔍 SCAN FRAME</button>
-                    <label class="px-3.5 py-2 hud-btn font-hud text-xs tracking-wider uppercase cursor-pointer text-center shrink-0">
-                        📤 UPLOAD
+                    <input id="vision-prompt-input" type="text" placeholder="Optional question (e.g., এটার দাম কত? / এটা কী জিনিস?)" class="flex-1 px-3 py-2 native-input text-xs">
+                    <button type="button" id="vision-scan-cam-btn" onclick="scanLiveCameraFrame()" class="px-4 py-2 settings-btn-primary text-xs shrink-0">🔍 Scan Frame</button>
+                    <label class="px-4 py-2 rounded-lg border border-[#dadce0] bg-white hover:bg-[#f2f4f7] text-[#1d1d1f] text-xs font-semibold cursor-pointer text-center shrink-0">
+                        📤 Upload
                         <input id="vision-file-input" type="file" accept="image/*" class="hidden" onchange="scanUploadedPhoto(this)">
                     </label>
                 </div>
 
                 <!-- Live Recognized Face Banner -->
-                <div id="vision-face-banner" class="hidden px-3.5 py-2.5 border border-emerald-400/50 bg-emerald-950/35 text-xs flex items-center justify-between gap-2">
+                <div id="vision-face-banner" class="hidden px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50 text-xs flex items-center justify-between gap-2">
                     <div>
-                        <div id="vision-face-match-title" class="font-hud text-xs text-emerald-300 tracking-wider"></div>
-                        <div id="vision-face-match-notes" class="text-[11px] text-amber-100/80 mt-0.5"></div>
+                        <div id="vision-face-match-title" class="font-bold text-emerald-800"></div>
+                        <div id="vision-face-match-notes" class="text-[11px] text-emerald-700 mt-0.5"></div>
                     </div>
-                    <span id="vision-face-match-score" class="font-mono-hud text-[11px] px-2 py-0.5 border border-emerald-400/40 text-emerald-200"></span>
+                    <span id="vision-face-match-score" class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold"></span>
                 </div>
             </div>
 
-            <!-- RIGHT: JARVIS VISUAL INTELLIGENCE REPORT -->
-            <div class="hud-card p-4 flex flex-col space-y-3">
-                <div class="flex items-center justify-between">
-                    <div class="font-hud text-xs tracking-[0.16em] text-[#f5d061] uppercase">◈ Q.U.B.I.T. Vision Readout</div>
-                    <span id="vision-result-engine" class="text-[10px] font-mono-hud text-amber-300/65">READY</span>
+            <!-- RIGHT: VISUAL INTELLIGENCE REPORT -->
+            <div class="settings-card p-4 flex flex-col space-y-3">
+                <div class="flex items-center justify-between border-b border-[#f0f0f5] pb-2">
+                    <div class="text-xs font-bold text-[#1d1d1f] uppercase tracking-wider">Q.U.B.I.T. Vision Readout</div>
+                    <span id="vision-result-engine" class="text-[11px] font-mono text-[#6e6e73]">READY</span>
                 </div>
 
-                <div id="vision-result-box" class="flex-1 text-sm text-amber-100/80 space-y-3">
-                    <div class="text-xs font-mono-hud text-amber-200/55 py-10 text-center border border-dashed border-[#d4af37]/25">
+                <div id="vision-result-box" class="flex-1 text-sm text-[#1d1d1f] space-y-3">
+                    <div class="text-xs text-[#6e6e73] py-12 text-center rounded-xl border border-dashed border-[#d2d2d7] bg-[#fafafa]">
                         Point your camera or upload any photo of a product, gadget, landmark, code screenshot, or visiting card — Q.U.B.I.T. will identify it &amp; pull live Google/Wikipedia info!
                     </div>
                 </div>
@@ -84,25 +81,25 @@
         </div>
 
         <!-- BOTTOM: PERSONAL CONSENTED FACE ID VAULT -->
-        <div class="hud-card p-5 space-y-4">
+        <div class="settings-card p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <div class="font-hud text-xs tracking-[0.18em] text-[#f5d061] uppercase">👤 Personal Face ID Vault (Consented Contacts — Runs Offline in Browser)</div>
-                    <p class="text-[11px] text-amber-100/60 mt-0.5">Enroll yourself (Boss) &amp; consented family/friends/team. When Live Face ID is ON, Q.U.B.I.T. recognizes them instantly — 100% private.</p>
+                    <div class="text-sm font-bold text-[#1d1d1f]">👤 Personal Face ID Contacts (Offline in Browser)</div>
+                    <p class="text-xs text-[#6e6e73] mt-0.5">Enroll yourself &amp; consented family/friends/team. When Live Face ID is ON, Q.U.B.I.T. recognizes them instantly — 100% private.</p>
                 </div>
-                <span id="vision-faceapi-status" class="text-[11px] font-mono-hud text-amber-300/75">Models: Standby</span>
+                <span id="vision-faceapi-status" class="text-xs font-mono text-[#6e6e73]">Models: Standby</span>
             </div>
 
             <!-- Enroll Form -->
             <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5">
-                <input id="enroll-face-name" type="text" placeholder="Name (e.g. Sobuj)" class="px-3 py-2 hud-input text-xs">
-                <input id="enroll-face-relation" type="text" placeholder="Role / Relation (e.g. Owner, Friend)" class="px-3 py-2 hud-input text-xs">
-                <input id="enroll-face-notes" type="text" placeholder="Notes Q.U.B.I.T. will show when recognized..." class="md:col-span-2 px-3 py-2 hud-input text-xs">
+                <input id="enroll-face-name" type="text" placeholder="Name (e.g. Sobuj)" class="px-3 py-2 native-input text-xs">
+                <input id="enroll-face-relation" type="text" placeholder="Role / Relation (e.g. Owner, Friend)" class="px-3 py-2 native-input text-xs">
+                <input id="enroll-face-notes" type="text" placeholder="Notes Q.U.B.I.T. will show when recognized..." class="md:col-span-2 px-3 py-2 native-input text-xs">
             </div>
             <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="enrollFaceFromCamera()" class="px-4 py-2 hud-btn-primary font-hud text-xs tracking-wider uppercase">📸 ENROLL FROM LIVE CAMERA</button>
-                <label class="px-4 py-2 hud-btn font-hud text-xs tracking-wider uppercase cursor-pointer">
-                    📁 ENROLL FROM PHOTO
+                <button type="button" onclick="enrollFaceFromCamera()" class="px-4 py-2 settings-btn-primary text-xs">📸 Enroll from Live Camera</button>
+                <label class="px-4 py-2 rounded-lg border border-[#dadce0] bg-white hover:bg-[#f2f4f7] text-[#1d1d1f] text-xs font-semibold cursor-pointer">
+                    📁 Enroll from Photo
                     <input id="enroll-face-file" type="file" accept="image/*" class="hidden" onchange="enrollFaceFromFile(this)">
                 </label>
             </div>
@@ -128,11 +125,9 @@
         jarvisScanMode = mode;
         document.querySelectorAll('.vmode-btn').forEach(btn => {
             const active = btn.dataset.vmode === mode;
-            btn.classList.toggle('border-[#f5d061]/60', active);
-            btn.classList.toggle('bg-[#d4af37]/20', active);
-            btn.classList.toggle('text-[#ffe594]', active);
-            btn.classList.toggle('border-[#d4af37]/30', !active);
-            btn.classList.toggle('text-amber-200/75', !active);
+            btn.className = 'vmode-btn text-xs font-medium px-3 py-1 rounded-full border transition ' + (active
+                ? 'border-[#0071e3] bg-[#e8f0fe] text-[#0071e3]'
+                : 'border-[#dadce0] bg-white text-[#5f6368] hover:bg-[#f2f4f7]');
         });
     }
 
@@ -148,21 +143,21 @@
         const grid = document.getElementById('known-faces-grid');
         if (!grid) return;
         if (!jarvisKnownFaces.length) {
-            grid.innerHTML = `<div class="col-span-full text-xs font-mono-hud text-amber-200/50 py-4 text-center border border-dashed border-[#d4af37]/20">No faces enrolled yet. Enter your name above and click ENROLL FROM LIVE CAMERA or ENROLL FROM PHOTO.</div>`;
+            grid.innerHTML = `<div class="col-span-full text-xs text-[#6e6e73] py-5 text-center rounded-xl border border-dashed border-[#d2d2d7] bg-[#fafafa]">No faces enrolled yet. Enter your name above and click <strong>Enroll from Live Camera</strong> or <strong>Enroll from Photo</strong>.</div>`;
             return;
         }
         grid.innerHTML = jarvisKnownFaces.map(f => `
-            <div class="p-3 bg-[#090704]/85 border border-[#d4af37]/30 flex items-center gap-3">
+            <div class="p-3 rounded-xl bg-[#fafafa] border border-[#e5e5ea] flex items-center gap-3">
                 ${f.avatar_base64
-                    ? `<img src="${esc(f.avatar_base64)}" alt="${esc(f.name)}" class="w-12 h-12 rounded-full object-cover border border-[#f5d061]/70 shrink-0">`
-                    : `<div class="w-12 h-12 rounded-full bg-[#d4af37]/15 border border-[#f5d061]/50 flex items-center justify-center text-lg shrink-0">👤</div>`}
+                    ? `<img src="${esc(f.avatar_base64)}" alt="${esc(f.name)}" class="w-12 h-12 rounded-full object-cover border-2 border-[#0071e3] shrink-0">`
+                    : `<div class="w-12 h-12 rounded-full bg-[#e8f0fe] border border-[#0071e3]/30 flex items-center justify-center text-lg shrink-0">👤</div>`}
                 <div class="min-w-0 flex-1">
-                    <div class="font-hud text-xs text-[#ffe594] truncate">${esc(f.name)}</div>
-                    ${f.relation ? `<div class="text-[10px] font-mono-hud text-[#d4af37]">${esc(f.relation)}</div>` : ''}
-                    ${f.notes ? `<div class="text-[11px] text-amber-100/70 truncate mt-0.5">${esc(f.notes)}</div>` : ''}
-                    <div class="text-[10px] font-mono-hud text-amber-200/45 mt-0.5">${f.last_seen_at ? 'Last seen: ' + esc(String(f.last_seen_at).slice(0, 16).replace('T', ' ')) : 'Ready for recognition'}</div>
+                    <div class="font-semibold text-sm text-[#1d1d1f] truncate">${esc(f.name)}</div>
+                    ${f.relation ? `<div class="text-[11px] font-medium text-[#0071e3]">${esc(f.relation)}</div>` : ''}
+                    ${f.notes ? `<div class="text-xs text-[#515154] truncate mt-0.5">${esc(f.notes)}</div>` : ''}
+                    <div class="text-[10px] text-[#86868b] mt-0.5">${f.last_seen_at ? 'Last seen: ' + esc(String(f.last_seen_at).slice(0, 16).replace('T', ' ')) : 'Ready for recognition'}</div>
                 </div>
-                <button type="button" onclick="deleteKnownFace(${f.id})" class="text-xs px-2 py-1 border border-rose-500/40 text-rose-300 hover:bg-rose-950/50 shrink-0" title="Remove">✕</button>
+                <button type="button" onclick="deleteKnownFace(${f.id})" class="text-xs px-2 py-1 rounded-lg hover:bg-rose-50 text-gray-400 hover:text-rose-600 shrink-0" title="Remove">✕</button>
             </div>
         `).join('');
     }
@@ -509,7 +504,7 @@
         if (eng) eng.textContent = 'ANALYZING...';
         if (typeof setQubitMode === 'function') setQubitMode('busy', 'VISUAL // SCANNING');
 
-        box.innerHTML = `<div class="py-10 text-center font-mono-hud text-xs text-[#ffe28a] animate-pulse">⚡ Scanning visual telemetry + fetching live Google/Wikipedia intelligence...</div>`;
+        box.innerHTML = `<div class="py-10 text-center text-xs text-[#0071e3] font-medium animate-pulse">⚡ Analyzing visual input &amp; fetching live Google/Wikipedia info...</div>`;
 
         let res;
         if (isFormData) {
@@ -528,7 +523,7 @@
         if (!res.ok) {
             if (eng) eng.textContent = 'SCAN ERROR';
             if (typeof setQubitMode === 'function') setQubitMode('error', 'VISION // ERROR');
-            box.innerHTML = `<div class="p-3 border border-rose-500/40 bg-rose-950/30 text-rose-200 text-xs font-mono-hud">${esc(res.error || 'Visual scan failed')}</div>`;
+            box.innerHTML = `<div class="p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs">${esc(res.error || 'Visual scan failed')}</div>`;
             return;
         }
 
@@ -536,29 +531,29 @@
         jarvisLastContact = res.contact || null;
 
         let html = `
-            <div class="p-3.5 bg-[#0a0804]/90 border border-[#f5d061]/45 space-y-2">
+            <div class="p-4 rounded-xl bg-[#fafafa] border border-[#e5e5ea] space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                    <div class="font-hud text-sm text-[#ffe594] tracking-wide">${esc(res.subject || 'Visual Match')}</div>
-                    <span class="text-[10px] font-mono-hud uppercase px-2 py-0.5 bg-[#d4af37]/20 border border-[#f5d061]/50 text-[#ffe28a]">${esc(res.category || 'scan')}</span>
+                    <div class="font-bold text-base text-[#1d1d1f]">${esc(res.subject || 'Visual Match')}</div>
+                    <span class="text-[10px] font-semibold uppercase px-2.5 py-0.5 rounded-full bg-[#e8f0fe] text-[#0071e3]">${esc(res.category || 'scan')}</span>
                 </div>
-                <div class="text-sm text-amber-50 leading-relaxed">${esc(res.summary_bn || '')}</div>
+                <div class="text-sm text-[#1d1d1f] leading-relaxed">${esc(res.summary_bn || '')}</div>
         `;
 
         if (Array.isArray(res.details) && res.details.length) {
-            html += `<ul class="list-disc pl-5 text-xs text-amber-200/80 space-y-1 pt-1">` +
+            html += `<ul class="list-disc pl-5 text-xs text-[#515154] space-y-1 pt-1">` +
                 res.details.map(d => `<li>${esc(d)}</li>`).join('') +
                 `</ul>`;
         }
 
         if (res.contact && Object.keys(res.contact).length) {
             html += `
-                <div class="mt-2 p-3 border border-emerald-400/40 bg-emerald-950/25 space-y-1.5">
+                <div class="mt-2 p-3 rounded-xl border border-emerald-200 bg-emerald-50 space-y-1.5">
                     <div class="flex items-center justify-between">
-                        <span class="font-hud text-[11px] text-emerald-300 uppercase">🪪 Visiting Card Extracted</span>
-                        <button type="button" onclick="saveScannedCardToMemory()" class="text-[11px] font-mono-hud px-2.5 py-1 hud-btn-primary">🧠 SAVE TO MEMORY</button>
+                        <span class="font-semibold text-xs text-emerald-800">🪪 Visiting Card Extracted</span>
+                        <button type="button" onclick="saveScannedCardToMemory()" class="text-[11px] font-semibold px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white">🧠 Save to Memory</button>
                     </div>
-                    <div class="text-xs font-mono-hud text-amber-100/90 space-y-0.5">
-                        ${Object.entries(res.contact).map(([k, v]) => `<div><span class="text-[#d4af37] uppercase">${esc(k)}:</span> ${esc(v)}</div>`).join('')}
+                    <div class="text-xs text-emerald-900 space-y-0.5">
+                        ${Object.entries(res.contact).map(([k, v]) => `<div><span class="font-semibold uppercase">${esc(k)}:</span> ${esc(v)}</div>`).join('')}
                     </div>
                 </div>
             `;
@@ -567,12 +562,12 @@
 
         if (Array.isArray(res.web_results) && res.web_results.length) {
             html += `<div class="space-y-1.5">
-                <div class="text-[10px] font-mono-hud tracking-[0.18em] text-[#d4af37] uppercase">🌐 Live Google / Wikipedia Intelligence (${esc(res.search_query || '')})</div>` +
+                <div class="text-[11px] font-bold text-[#6e6e73] uppercase tracking-wider">🌐 Live Google / Wikipedia Info (${esc(res.search_query || '')})</div>` +
                 res.web_results.map(w => `
-                    <a href="${esc(w.url || '#')}" target="_blank" class="block p-2.5 bg-[#090704]/80 border border-[#d4af37]/25 hover:border-[#f5d061]/70 transition">
-                        <div class="text-xs font-semibold text-[#ffe594]">${esc(w.title || '')}</div>
-                        <div class="text-[11px] text-amber-100/70 line-clamp-2 mt-0.5">${esc(w.snippet || '')}</div>
-                        <div class="text-[10px] font-mono-hud text-[#d4af37]/75 mt-1">${esc(w.source || 'Web')}</div>
+                    <a href="${esc(w.url || '#')}" target="_blank" class="block p-3 rounded-xl bg-white border border-[#e5e5ea] hover:border-[#0071e3] transition">
+                        <div class="text-xs font-semibold text-[#0071e3]">${esc(w.title || '')}</div>
+                        <div class="text-[11px] text-[#515154] line-clamp-2 mt-0.5">${esc(w.snippet || '')}</div>
+                        <div class="text-[10px] text-[#86868b] mt-1">${esc(w.source || 'Web')}</div>
                     </a>
                 `).join('') + `</div>`;
         }
