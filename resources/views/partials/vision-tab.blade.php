@@ -15,7 +15,7 @@
         </div>
     </div>
 
-    <div class="flex-1 overflow-y-auto p-5 space-y-5 bg-[#f5f5f7]">
+    <div class="flex-1 w-full min-w-0 overflow-y-auto p-5 space-y-5 bg-[#f5f5f7]">
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
             <!-- LEFT: LIVE CAMERA VIEWPORT + VISUAL SCANNER -->
             <div class="settings-card p-4 space-y-3">

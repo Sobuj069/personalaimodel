@@ -38,7 +38,7 @@
         .font-hud { font-family: 'Orbitron', sans-serif; }
         .font-mono-hud { font-family: 'JetBrains Mono', monospace; }
 
-        .tab-panel { display: none; }
+        .tab-panel { display: none; width: 100%; min-width: 0; }
         .tab-panel.active { display: flex; }
 
         .scanlines {
@@ -695,7 +695,7 @@
                     <button onclick="setDevTaskFilter('completed')" data-dt-filter="completed" class="dt-filter-btn px-3 py-1 rounded-full border border-[#dfe1e6] bg-white text-[#42526e] hover:bg-[#f4f5f7]">Completed <span id="dt-cnt-completed"></span></button>
                 </div>
 
-                <div id="devtasks-list" class="flex-1 overflow-y-auto p-5 space-y-3.5 bg-[#f4f5f7]"></div>
+                <div id="devtasks-list" class="flex-1 w-full min-w-0 overflow-y-auto p-5 space-y-3.5 bg-[#f4f5f7]"></div>
             </section>
 
             <!-- TAB 2: AUTHENTIC TODOIST LIGHT UI (TASK PROTOCOLS & APPROVALS) -->
@@ -713,7 +713,7 @@
                     </button>
                 </div>
 
-                <div class="flex-1 overflow-y-auto p-5 space-y-5 bg-[#fafafa]">
+                <div class="flex-1 w-full min-w-0 overflow-y-auto p-5 space-y-5 bg-[#fafafa]">
                     <form id="task-form" class="bg-white rounded-xl border border-[#e5e5e5] shadow-sm p-4 grid grid-cols-1 md:grid-cols-12 gap-2.5">
                         <input name="title" required placeholder="Add a task or reminder..." class="md:col-span-4 px-3 py-2 native-input text-sm">
                         <select name="type" class="md:col-span-2 px-3 py-2 native-input text-xs">
@@ -802,7 +802,7 @@
                     <span class="text-xs font-medium px-3 py-1 rounded-full bg-[#f2f2f2] text-[#606060] border border-[#e5e5e5]">Studio Creator Mode</span>
                 </div>
 
-                <div class="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 bg-[#f9f9f9]">
+                <div class="flex-1 w-full min-w-0 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 content-start gap-5 bg-[#f9f9f9]">
                     <div class="lg:col-span-5 space-y-4">
                         <div class="yt-light-card p-4 space-y-2.5">
                             <div class="flex items-center gap-2 text-xs font-semibold text-[#0f0f0f]">
@@ -1481,7 +1481,7 @@
                     <input id="memory-search" type="search" oninput="renderMemories()" placeholder="🔍 Search notes &amp; memories..." class="px-3.5 py-1.5 native-input text-xs w-60 bg-[#f7f6f3]">
                 </div>
 
-                <div class="flex-1 overflow-y-auto p-5 space-y-5 bg-[#fbfbfa]">
+                <div class="flex-1 w-full min-w-0 overflow-y-auto p-5 space-y-5 bg-[#fbfbfa]">
                     <form id="memory-form" class="bg-white rounded-xl border border-[#e9e9e7] shadow-sm p-4 space-y-3">
                         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
                             <input name="title" required placeholder="Untitled note (e.g. Fast IT Deploy Server)" class="md:col-span-2 px-3 py-2 native-input text-sm font-medium">
@@ -1521,7 +1521,7 @@
                     </div>
                     <button onclick="markAllRead()" class="text-xs px-3.5 py-1.5 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#0071e3] font-semibold">Mark all as read</button>
                 </div>
-                <div id="notifications-list" class="flex-1 overflow-y-auto p-5 space-y-2.5 max-w-4xl"></div>
+                <div id="notifications-list" class="flex-1 w-full min-w-0 overflow-y-auto p-5 space-y-2.5"></div>
             </section>
 
             <!-- TAB 6: CLEAN MACOS / GOOGLE LIGHT SETTINGS UI (SYSTEM CONFIG) -->
@@ -1534,15 +1534,15 @@
                     </div>
                 </div>
 
-                <div class="flex-1 overflow-y-auto p-5 space-y-5 max-w-4xl">
+                <div class="flex-1 w-full min-w-0 overflow-y-auto p-5 space-y-5">
                     <!-- Biometric-Only Lock (Fingerprint & Face ID) -->
                     <div class="settings-card p-5 space-y-4 border-indigo-200 bg-gradient-to-br from-white to-indigo-50/40">
-                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#ececf2] pb-3">
-                            <div>
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#ececf2] pb-3">
+                            <div class="min-w-0 flex-1">
                                 <div class="text-sm font-bold text-[#1d1d1f]">🔐 Biometric-Only Lock (Fingerprint &amp; Face ID)</div>
                                 <p class="text-[11px] text-[#5f6368] mt-0.5">একবার Fingerprint / Face ID এনরোল করলেই Password Login অটোমেটিক বন্ধ হয়ে যাবে — শুধু আপনার ফিঙ্গারপ্রিন্ট বা ফেস দিয়েই আনলক হবে।</p>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-2 shrink-0">
                                 <span id="bio-lock-badge" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
                                     CHECKING...
                                 </span>
